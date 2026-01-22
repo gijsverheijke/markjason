@@ -1,0 +1,211 @@
+import SwiftUI
+import AppKit
+
+struct SyntaxTextView: NSViewRepresentable {
+    @Binding var text: String
+    let language: String
+    let isEditable: Bool
+
+    init(text: Binding<String>, language: String, isEditable: Bool = true) {
+        self._text = text
+        self.language = language
+        self.isEditable = isEditable
+    }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scrollView = NSScrollView()
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = false
+        scrollView.autohidesScrollers = true
+        scrollView.borderType = .noBorder
+        scrollView.drawsBackground = true
+        scrollView.backgroundColor = Theme.editorBackgroundColor.nsColor
+
+        let contentSize = scrollView.contentSize
+        let textStorage = NSTextStorage()
+
+        let layoutManager = NSLayoutManager()
+        textStorage.addLayoutManager(layoutManager)
+
+        let textContainer = NSTextContainer(containerSize: NSSize(
+            width: contentSize.width,
+            height: CGFloat.greatestFiniteMagnitude
+        ))
+        textContainer.widthTracksTextView = true
+        layoutManager.addTextContainer(textContainer)
+
+        let textView = SyntaxHighlightingTextView(frame: .zero, textContainer: textContainer)
+        textView.minSize = NSSize(width: 0, height: 0)
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.delegate = context.coordinator
+
+        // Editor settings
+        textView.isEditable = isEditable
+        textView.isSelectable = true
+        textView.allowsUndo = true
+        textView.isRichText = false
+        textView.usesFontPanel = false
+        textView.drawsBackground = true
+        textView.backgroundColor = Theme.editorBackgroundColor.nsColor
+        textView.insertionPointColor = Theme.cursorColor.nsColor
+        textView.selectedTextAttributes = [
+            .backgroundColor: Theme.selectionColor.nsColor
+        ]
+        textView.textContainerInset = NSSize(width: 16, height: 16)
+
+        // Disable auto-corrections
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isAutomaticSpellingCorrectionEnabled = false
+        textView.isAutomaticTextCompletionEnabled = false
+        textView.isAutomaticLinkDetectionEnabled = false
+
+        textView.language = language
+
+        // Set initial text
+        textView.setTextWithoutNotification(text)
+        textView.applyHighlighting()
+
+        scrollView.documentView = textView
+        context.coordinator.textView = textView
+
+        return scrollView
+    }
+
+    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        guard let textView = scrollView.documentView as? SyntaxHighlightingTextView else { return }
+
+        // Update language if needed
+        if textView.language != language {
+            textView.language = language
+            textView.applyHighlighting()
+        }
+
+        // Only update text if it's different and not currently being edited
+        if textView.currentText != text && !context.coordinator.isEditing {
+            textView.setTextWithoutNotification(text)
+            textView.applyHighlighting()
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    class Coordinator: NSObject, NSTextViewDelegate {
+        var parent: SyntaxTextView
+        weak var textView: SyntaxHighlightingTextView?
+        var isEditing = false
+
+        init(_ parent: SyntaxTextView) {
+            self.parent = parent
+        }
+
+        func textDidBeginEditing(_ notification: Notification) {
+            isEditing = true
+        }
+
+        func textDidEndEditing(_ notification: Notification) {
+            isEditing = false
+        }
+
+        func textDidChange(_ notification: Notification) {
+            guard let textView = notification.object as? SyntaxHighlightingTextView else { return }
+
+            // Update the binding
+            let newText = textView.currentText
+            if parent.text != newText {
+                parent.text = newText
+            }
+
+            // Schedule highlighting
+            textView.scheduleHighlighting()
+        }
+
+        func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
+            return parent.isEditable
+        }
+    }
+}
+
+class SyntaxHighlightingTextView: NSTextView {
+    var language: String = "markdown"
+
+    private var highlightWorkItem: DispatchWorkItem?
+
+    // Get the current plain text without triggering any updates
+    var currentText: String {
+        return textStorage?.string ?? ""
+    }
+
+    // Set text without triggering delegate notifications
+    func setTextWithoutNotification(_ newText: String) {
+        let selectedRange = self.selectedRange()
+
+        // Clear and set new text
+        textStorage?.beginEditing()
+        textStorage?.replaceCharacters(in: NSRange(location: 0, length: textStorage?.length ?? 0), with: newText)
+        textStorage?.endEditing()
+
+        // Restore cursor position
+        let newLocation = min(selectedRange.location, newText.count)
+        setSelectedRange(NSRange(location: newLocation, length: 0))
+    }
+
+    func scheduleHighlighting() {
+        highlightWorkItem?.cancel()
+
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.applyHighlighting()
+        }
+
+        highlightWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
+    }
+
+    func applyHighlighting() {
+        guard let textStorage = self.textStorage else { return }
+
+        let text = textStorage.string
+        guard !text.isEmpty else { return }
+
+        // Save state
+        let selectedRange = self.selectedRange()
+        let scrollPosition = enclosingScrollView?.documentVisibleRect.origin ?? .zero
+
+        // Get highlighted attributed string from shared highlighter
+        let highlighted = SyntaxHighlighter.shared.highlight(code: text, language: language)
+
+        // Apply highlighting
+        textStorage.beginEditing()
+
+        let fullRange = NSRange(location: 0, length: textStorage.length)
+        textStorage.setAttributes([:], range: fullRange)
+
+        highlighted.enumerateAttributes(in: NSRange(location: 0, length: highlighted.length), options: []) { attrs, range, _ in
+            if range.location + range.length <= textStorage.length {
+                textStorage.addAttributes(attrs, range: range)
+            }
+        }
+
+        textStorage.endEditing()
+
+        // Restore state
+        if selectedRange.location <= text.count {
+            setSelectedRange(selectedRange)
+        }
+        enclosingScrollView?.documentView?.scroll(scrollPosition)
+    }
+}
+
+#Preview {
+    SyntaxTextView(
+        text: .constant("# Hello World\n\nThis is a **test**."),
+        language: "markdown"
+    )
+    .frame(width: 500, height: 300)
+}

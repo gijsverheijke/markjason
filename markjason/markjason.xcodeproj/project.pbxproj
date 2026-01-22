@@ -1,0 +1,651 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AAA00001001 /* MarkjasonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002001 /* MarkjasonApp.swift */; };
+		AAA00001002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002002 /* AppDelegate.swift */; };
+		AAA00001003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002003 /* ContentView.swift */; };
+		AAA00001004 /* MarkjasonDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002004 /* MarkjasonDocument.swift */; };
+		AAA00001005 /* DocumentType.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002005 /* DocumentType.swift */; };
+		AAA00001006 /* FileItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002006 /* FileItem.swift */; };
+		AAA00001007 /* FolderBookmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002007 /* FolderBookmark.swift */; };
+		AAA00001008 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002008 /* FileWatcher.swift */; };
+		AAA00001009 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002009 /* AppSettings.swift */; };
+		AAA00001010 /* DocumentViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002010 /* DocumentViewModel.swift */; };
+		AAA00001011 /* FileBrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002011 /* FileBrowserViewModel.swift */; };
+		AAA00001012 /* EditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002012 /* EditorViewModel.swift */; };
+		AAA00001013 /* JSONValidationViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002013 /* JSONValidationViewModel.swift */; };
+		AAA00001014 /* MainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002014 /* MainWindowView.swift */; };
+		AAA00001015 /* ToolbarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002015 /* ToolbarView.swift */; };
+		AAA00001016 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002016 /* FileBrowserView.swift */; };
+		AAA00001017 /* FileRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002017 /* FileRowView.swift */; };
+		AAA00001018 /* FolderRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002018 /* FolderRowView.swift */; };
+		AAA00001019 /* EditorContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002019 /* EditorContainerView.swift */; };
+		AAA00001020 /* MarkdownEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002020 /* MarkdownEditorView.swift */; };
+		AAA00001021 /* MarkdownPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002021 /* MarkdownPreviewView.swift */; };
+		AAA00001022 /* JSONEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002022 /* JSONEditorView.swift */; };
+		AAA00001023 /* SyntaxTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002023 /* SyntaxTextView.swift */; };
+		AAA00001024 /* AutoSaveIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002024 /* AutoSaveIndicator.swift */; };
+		AAA00001025 /* JSONValidityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002025 /* JSONValidityBadge.swift */; };
+		AAA00001026 /* ModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002026 /* ModeToggle.swift */; };
+		AAA00001027 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002027 /* EmptyStateView.swift */; };
+		AAA00001028 /* DefaultAppPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002028 /* DefaultAppPromptView.swift */; };
+		AAA00001029 /* SyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002029 /* SyntaxHighlighter.swift */; };
+		AAA00001030 /* MarkdownRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002030 /* MarkdownRenderer.swift */; };
+		AAA00001031 /* JSONValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002031 /* JSONValidator.swift */; };
+		AAA00001032 /* AutoSaveService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002032 /* AutoSaveService.swift */; };
+		AAA00001033 /* DefaultAppService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002033 /* DefaultAppService.swift */; };
+		AAA00001034 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002034 /* Constants.swift */; };
+		AAA00001035 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002035 /* Theme.swift */; };
+		AAA00001036 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AAA00002036 /* Assets.xcassets */; };
+		AAA00001040 /* DocumentManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002040 /* DocumentManager.swift */; };
+		AAA00001041 /* DocumentTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002041 /* DocumentTabBar.swift */; };
+		AAA00001042 /* LivePreviewTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002042 /* LivePreviewTextView.swift */; };
+		AAA00001043 /* LivePreviewRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002043 /* LivePreviewRenderer.swift */; };
+		AAA00001050 /* Markdown in Frameworks */ = {isa = PBXBuildFile; productRef = AAA00051001 /* Markdown */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AAA00002001 /* MarkjasonApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonApp.swift; sourceTree = "<group>"; };
+		AAA00002002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		AAA00002003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AAA00002004 /* MarkjasonDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonDocument.swift; sourceTree = "<group>"; };
+		AAA00002005 /* DocumentType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentType.swift; sourceTree = "<group>"; };
+		AAA00002006 /* FileItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileItem.swift; sourceTree = "<group>"; };
+		AAA00002007 /* FolderBookmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderBookmark.swift; sourceTree = "<group>"; };
+		AAA00002008 /* FileWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcher.swift; sourceTree = "<group>"; };
+		AAA00002009 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		AAA00002010 /* DocumentViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentViewModel.swift; sourceTree = "<group>"; };
+		AAA00002011 /* FileBrowserViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserViewModel.swift; sourceTree = "<group>"; };
+		AAA00002012 /* EditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorViewModel.swift; sourceTree = "<group>"; };
+		AAA00002013 /* JSONValidationViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidationViewModel.swift; sourceTree = "<group>"; };
+		AAA00002014 /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
+		AAA00002015 /* ToolbarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarView.swift; sourceTree = "<group>"; };
+		AAA00002016 /* FileBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserView.swift; sourceTree = "<group>"; };
+		AAA00002017 /* FileRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRowView.swift; sourceTree = "<group>"; };
+		AAA00002018 /* FolderRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderRowView.swift; sourceTree = "<group>"; };
+		AAA00002019 /* EditorContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorContainerView.swift; sourceTree = "<group>"; };
+		AAA00002020 /* MarkdownEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownEditorView.swift; sourceTree = "<group>"; };
+		AAA00002021 /* MarkdownPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownPreviewView.swift; sourceTree = "<group>"; };
+		AAA00002022 /* JSONEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONEditorView.swift; sourceTree = "<group>"; };
+		AAA00002023 /* SyntaxTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntaxTextView.swift; sourceTree = "<group>"; };
+		AAA00002024 /* AutoSaveIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveIndicator.swift; sourceTree = "<group>"; };
+		AAA00002025 /* JSONValidityBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidityBadge.swift; sourceTree = "<group>"; };
+		AAA00002026 /* ModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeToggle.swift; sourceTree = "<group>"; };
+		AAA00002027 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		AAA00002028 /* DefaultAppPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultAppPromptView.swift; sourceTree = "<group>"; };
+		AAA00002029 /* SyntaxHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntaxHighlighter.swift; sourceTree = "<group>"; };
+		AAA00002030 /* MarkdownRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownRenderer.swift; sourceTree = "<group>"; };
+		AAA00002031 /* JSONValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidator.swift; sourceTree = "<group>"; };
+		AAA00002032 /* AutoSaveService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveService.swift; sourceTree = "<group>"; };
+		AAA00002033 /* DefaultAppService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultAppService.swift; sourceTree = "<group>"; };
+		AAA00002034 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
+		AAA00002035 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		AAA00002036 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AAA00002037 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AAA00002038 /* markjason.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = markjason.entitlements; sourceTree = "<group>"; };
+		AAA00002039 /* markjason.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = markjason.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAA00002040 /* DocumentManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentManager.swift; sourceTree = "<group>"; };
+		AAA00002041 /* DocumentTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentTabBar.swift; sourceTree = "<group>"; };
+		AAA00002042 /* LivePreviewTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePreviewTextView.swift; sourceTree = "<group>"; };
+		AAA00002043 /* LivePreviewRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePreviewRenderer.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AAA00004001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAA00001050 /* Markdown in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AAA00005001 = {
+			isa = PBXGroup;
+			children = (
+				AAA00005002 /* markjason */,
+				AAA00005003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AAA00005002 /* markjason */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00005004 /* App */,
+				AAA00005005 /* Models */,
+				AAA00005006 /* ViewModels */,
+				AAA00005007 /* Views */,
+				AAA00005008 /* Services */,
+				AAA00005009 /* Utilities */,
+				AAA00005010 /* Resources */,
+				AAA00002037 /* Info.plist */,
+				AAA00002038 /* markjason.entitlements */,
+			);
+			path = markjason;
+			sourceTree = "<group>";
+		};
+		AAA00005003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002039 /* markjason.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AAA00005004 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002001 /* MarkjasonApp.swift */,
+				AAA00002002 /* AppDelegate.swift */,
+				AAA00002003 /* ContentView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		AAA00005005 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00005011 /* Document */,
+				AAA00005012 /* FileSystem */,
+				AAA00005013 /* Settings */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		AAA00005006 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002010 /* DocumentViewModel.swift */,
+				AAA00002011 /* FileBrowserViewModel.swift */,
+				AAA00002012 /* EditorViewModel.swift */,
+				AAA00002013 /* JSONValidationViewModel.swift */,
+				AAA00002040 /* DocumentManager.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		AAA00005007 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00005014 /* MainWindow */,
+				AAA00005015 /* Sidebar */,
+				AAA00005016 /* Editor */,
+				AAA00005017 /* Components */,
+				AAA00005018 /* Onboarding */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		AAA00005008 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002029 /* SyntaxHighlighter.swift */,
+				AAA00002030 /* MarkdownRenderer.swift */,
+				AAA00002031 /* JSONValidator.swift */,
+				AAA00002032 /* AutoSaveService.swift */,
+				AAA00002033 /* DefaultAppService.swift */,
+				AAA00002043 /* LivePreviewRenderer.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		AAA00005009 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002034 /* Constants.swift */,
+				AAA00002035 /* Theme.swift */,
+				AAA00005019 /* Extensions */,
+			);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		AAA00005010 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002036 /* Assets.xcassets */,
+				AAA00005020 /* Themes */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AAA00005011 /* Document */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002004 /* MarkjasonDocument.swift */,
+				AAA00002005 /* DocumentType.swift */,
+			);
+			path = Document;
+			sourceTree = "<group>";
+		};
+		AAA00005012 /* FileSystem */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002006 /* FileItem.swift */,
+				AAA00002007 /* FolderBookmark.swift */,
+				AAA00002008 /* FileWatcher.swift */,
+			);
+			path = FileSystem;
+			sourceTree = "<group>";
+		};
+		AAA00005013 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002009 /* AppSettings.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		AAA00005014 /* MainWindow */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002014 /* MainWindowView.swift */,
+				AAA00002015 /* ToolbarView.swift */,
+			);
+			path = MainWindow;
+			sourceTree = "<group>";
+		};
+		AAA00005015 /* Sidebar */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002016 /* FileBrowserView.swift */,
+				AAA00002017 /* FileRowView.swift */,
+				AAA00002018 /* FolderRowView.swift */,
+			);
+			path = Sidebar;
+			sourceTree = "<group>";
+		};
+		AAA00005016 /* Editor */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002019 /* EditorContainerView.swift */,
+				AAA00002020 /* MarkdownEditorView.swift */,
+				AAA00002021 /* MarkdownPreviewView.swift */,
+				AAA00002022 /* JSONEditorView.swift */,
+				AAA00002023 /* SyntaxTextView.swift */,
+				AAA00002042 /* LivePreviewTextView.swift */,
+			);
+			path = Editor;
+			sourceTree = "<group>";
+		};
+		AAA00005017 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002024 /* AutoSaveIndicator.swift */,
+				AAA00002025 /* JSONValidityBadge.swift */,
+				AAA00002026 /* ModeToggle.swift */,
+				AAA00002027 /* EmptyStateView.swift */,
+				AAA00002041 /* DocumentTabBar.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		AAA00005018 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				AAA00002028 /* DefaultAppPromptView.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+		AAA00005019 /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Extensions;
+			sourceTree = "<group>";
+		};
+		AAA00005020 /* Themes */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Themes;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AAA00006001 /* markjason */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAA00007001 /* Build configuration list for PBXNativeTarget "markjason" */;
+			buildPhases = (
+				AAA00008001 /* Sources */,
+				AAA00004001 /* Frameworks */,
+				AAA00009001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = markjason;
+			packageProductDependencies = (
+				AAA00051001 /* Markdown */,
+			);
+			productName = markjason;
+			productReference = AAA00002039 /* markjason.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AAA0000A001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					AAA00006001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = AAA0000B001 /* Build configuration list for PBXProject "markjason" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AAA00005001;
+			productRefGroup = AAA00005003 /* Products */;
+			packageReferences = (
+				AAA00050001 /* XCRemoteSwiftPackageReference "swift-markdown" */,
+			);
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AAA00006001 /* markjason */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AAA00009001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAA00001036 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AAA00008001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAA00001001 /* MarkjasonApp.swift in Sources */,
+				AAA00001002 /* AppDelegate.swift in Sources */,
+				AAA00001003 /* ContentView.swift in Sources */,
+				AAA00001004 /* MarkjasonDocument.swift in Sources */,
+				AAA00001005 /* DocumentType.swift in Sources */,
+				AAA00001006 /* FileItem.swift in Sources */,
+				AAA00001007 /* FolderBookmark.swift in Sources */,
+				AAA00001008 /* FileWatcher.swift in Sources */,
+				AAA00001009 /* AppSettings.swift in Sources */,
+				AAA00001010 /* DocumentViewModel.swift in Sources */,
+				AAA00001011 /* FileBrowserViewModel.swift in Sources */,
+				AAA00001012 /* EditorViewModel.swift in Sources */,
+				AAA00001013 /* JSONValidationViewModel.swift in Sources */,
+				AAA00001014 /* MainWindowView.swift in Sources */,
+				AAA00001015 /* ToolbarView.swift in Sources */,
+				AAA00001016 /* FileBrowserView.swift in Sources */,
+				AAA00001017 /* FileRowView.swift in Sources */,
+				AAA00001018 /* FolderRowView.swift in Sources */,
+				AAA00001019 /* EditorContainerView.swift in Sources */,
+				AAA00001020 /* MarkdownEditorView.swift in Sources */,
+				AAA00001021 /* MarkdownPreviewView.swift in Sources */,
+				AAA00001022 /* JSONEditorView.swift in Sources */,
+				AAA00001023 /* SyntaxTextView.swift in Sources */,
+				AAA00001024 /* AutoSaveIndicator.swift in Sources */,
+				AAA00001025 /* JSONValidityBadge.swift in Sources */,
+				AAA00001026 /* ModeToggle.swift in Sources */,
+				AAA00001027 /* EmptyStateView.swift in Sources */,
+				AAA00001028 /* DefaultAppPromptView.swift in Sources */,
+				AAA00001029 /* SyntaxHighlighter.swift in Sources */,
+				AAA00001030 /* MarkdownRenderer.swift in Sources */,
+				AAA00001031 /* JSONValidator.swift in Sources */,
+				AAA00001032 /* AutoSaveService.swift in Sources */,
+				AAA00001033 /* DefaultAppService.swift in Sources */,
+				AAA00001034 /* Constants.swift in Sources */,
+				AAA00001035 /* Theme.swift in Sources */,
+				AAA00001040 /* DocumentManager.swift in Sources */,
+				AAA00001041 /* DocumentTabBar.swift in Sources */,
+				AAA00001042 /* LivePreviewTextView.swift in Sources */,
+				AAA00001043 /* LivePreviewRenderer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AAA0000D001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AAA0000D002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		AAA0000E001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = markjason/markjason.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = markjason/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = markjason;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AAA0000E002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = markjason/markjason.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = markjason/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = markjason;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AAA00007001 /* Build configuration list for PBXNativeTarget "markjason" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAA0000E001 /* Debug */,
+				AAA0000E002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAA0000B001 /* Build configuration list for PBXProject "markjason" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAA0000D001 /* Debug */,
+				AAA0000D002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AAA00050001 /* XCRemoteSwiftPackageReference "swift-markdown" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-markdown.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.4.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AAA00051001 /* Markdown */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AAA00050001 /* XCRemoteSwiftPackageReference "swift-markdown" */;
+			productName = Markdown;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = AAA0000A001 /* Project object */;
+}

@@ -1,0 +1,296 @@
+import SwiftUI
+
+struct ContentView: View {
+    @State private var documentManager = DocumentManager.shared
+    @State private var fileBrowserViewModel = FileBrowserViewModel()
+    @State private var selectedFileURL: URL?
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+
+    var body: some View {
+        @Bindable var bindableManager = documentManager
+
+        VStack(spacing: 0) {
+            // Tab bar
+            if !documentManager.openDocuments.isEmpty {
+                DocumentTabBar(documentManager: documentManager)
+                Divider()
+                    .background(Theme.dividerColor)
+            }
+
+            // Main content
+            NavigationSplitView(columnVisibility: $columnVisibility) {
+                FileBrowserView(viewModel: fileBrowserViewModel, selectedFileURL: $selectedFileURL)
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
+            } detail: {
+                if let document = documentManager.selectedDocument {
+                    DocumentEditorView(document: document)
+                } else {
+                    WelcomeView(onOpenFolder: {
+                        fileBrowserViewModel.openFolderPicker()
+                    }, onNewDocument: {
+                        documentManager.newDocument()
+                    })
+                }
+            }
+            .toolbarBackground(Theme.secondaryBackgroundColor, for: .windowToolbar)
+            .toolbarBackground(.visible, for: .windowToolbar)
+        }
+        .background(Theme.backgroundColor)
+        .onChange(of: selectedFileURL) { _, newURL in
+            if let url = newURL {
+                documentManager.openDocument(at: url)
+            }
+        }
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            handleDrop(providers: providers)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
+            if let url = notification.object as? URL {
+                documentManager.openDocument(at: url)
+                fileBrowserViewModel.revealFile(at: url)
+                selectedFileURL = url
+            }
+        }
+        .onAppear {
+            // Force dark appearance for the window
+            DispatchQueue.main.async {
+                if let window = NSApp.windows.first {
+                    window.appearance = NSAppearance(named: .darkAqua)
+                    window.backgroundColor = NSColor(Theme.backgroundColor)
+                    window.titlebarAppearsTransparent = true
+                    window.titleVisibility = .visible
+                }
+            }
+        }
+    }
+
+    private func handleDrop(providers: [NSItemProvider]) -> Bool {
+        for provider in providers {
+            provider.loadItem(forTypeIdentifier: "public.file-url", options: nil) { item, error in
+                guard let data = item as? Data,
+                      let url = URL(dataRepresentation: data, relativeTo: nil) else {
+                    return
+                }
+
+                let ext = url.pathExtension.lowercased()
+                if ext == "md" || ext == "markdown" || ext == "json" {
+                    DispatchQueue.main.async {
+                        documentManager.openDocument(at: url)
+                        fileBrowserViewModel.revealFile(at: url)
+                    }
+                }
+            }
+        }
+        return true
+    }
+}
+
+struct DocumentEditorView: View {
+    @ObservedObject var document: OpenDocument
+    @State private var autoSaveService = AutoSaveService()
+    @State private var jsonValidationViewModel = JSONValidationViewModel()
+
+    var body: some View {
+        @Bindable var bindableAutoSave = autoSaveService
+
+        VStack(spacing: 0) {
+            // Toolbar
+            DocumentToolbarView(
+                document: document,
+                autoSaveState: autoSaveService.state,
+                autoSaveEnabled: $bindableAutoSave.isEnabled,
+                validationResult: document.documentType == .json ? jsonValidationViewModel.validationResult : nil
+            )
+
+            Divider()
+                .background(Theme.dividerColor)
+
+            // Editor content
+            if document.text.isEmpty && !document.isRenderMode {
+                EmptyStateView(documentType: document.documentType)
+            } else {
+                editorContent
+            }
+        }
+        .background(Theme.editorBackgroundColor)
+        .onChange(of: document.text) { _, newValue in
+            handleTextChange(newValue)
+        }
+        .onAppear {
+            if document.documentType == .json {
+                jsonValidationViewModel.validateImmediately(document.text)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var editorContent: some View {
+        switch document.documentType {
+        case .markdown:
+            if document.isRenderMode {
+                // Live Preview mode: Obsidian-style editing with rendered markdown
+                // that reveals raw syntax around cursor
+                LivePreviewTextView(
+                    text: Binding(
+                        get: { document.text },
+                        set: { document.updateText($0) }
+                    ),
+                    language: "markdown"
+                )
+                .background(Theme.editorBackgroundColor)
+            } else {
+                // Raw mode: Full syntax visible
+                markdownEditor
+            }
+        case .json:
+            JSONEditorView(
+                text: Binding(
+                    get: { document.text },
+                    set: { document.updateText($0) }
+                ),
+                validationResult: jsonValidationViewModel.validationResult
+            )
+        }
+    }
+
+    private var markdownEditor: some View {
+        SyntaxTextView(
+            text: Binding(
+                get: { document.text },
+                set: { document.updateText($0) }
+            ),
+            language: "markdown"
+        )
+        .background(Theme.editorBackgroundColor)
+    }
+
+    private func handleTextChange(_ newText: String) {
+        // Trigger auto-save
+        if let url = document.url {
+            autoSaveService.documentDidChange {
+                try? newText.write(to: url, atomically: true, encoding: .utf8)
+                document.hasUnsavedChanges = false
+                document.originalText = newText
+            }
+        }
+
+        // Validate JSON
+        if document.documentType == .json {
+            jsonValidationViewModel.validate(newText)
+        }
+    }
+}
+
+struct DocumentToolbarView: View {
+    @ObservedObject var document: OpenDocument
+    let autoSaveState: AutoSaveState
+    @Binding var autoSaveEnabled: Bool
+    let validationResult: JSONValidationResult?
+
+    var body: some View {
+        HStack(spacing: Theme.mediumPadding) {
+            // Document type badge
+            documentTypeBadge
+
+            Spacer()
+
+            // Mode toggle for Markdown
+            if document.documentType == .markdown {
+                ModeToggle(isRenderMode: Binding(
+                    get: { document.isRenderMode },
+                    set: { document.isRenderMode = $0 }
+                ))
+            }
+
+            // JSON validity badge
+            if document.documentType == .json, let result = validationResult {
+                JSONValidityBadge(result: result)
+            }
+
+            // Auto-save indicator
+            AutoSaveIndicator(state: autoSaveState, isEnabled: $autoSaveEnabled)
+        }
+        .padding(.horizontal, Theme.mediumPadding)
+        .padding(.vertical, Theme.smallPadding)
+        .background(Theme.secondaryBackgroundColor)
+    }
+
+    private var documentTypeBadge: some View {
+        Text(document.documentType.displayName)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundColor(document.documentType == .markdown ? Theme.markdownColor : Theme.jsonColor)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill((document.documentType == .markdown ? Theme.markdownColor : Theme.jsonColor).opacity(0.15))
+            )
+    }
+}
+
+struct WelcomeView: View {
+    let onOpenFolder: () -> Void
+    let onNewDocument: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer()
+
+            Image(systemName: "doc.text")
+                .font(.system(size: 64, weight: .ultraLight))
+                .foregroundColor(Theme.tertiaryTextColor)
+
+            Text("markjason")
+                .font(.system(size: 28, weight: .medium))
+                .foregroundColor(Theme.primaryTextColor)
+
+            Text("Lightweight Markdown & JSON editor")
+                .font(.system(size: 14))
+                .foregroundColor(Theme.secondaryTextColor)
+
+            VStack(spacing: 12) {
+                Button {
+                    onNewDocument()
+                } label: {
+                    HStack {
+                        Image(systemName: "plus")
+                        Text("New Document")
+                    }
+                    .frame(width: 160)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accentColor)
+
+                Button {
+                    onOpenFolder()
+                } label: {
+                    HStack {
+                        Image(systemName: "folder")
+                        Text("Open Folder")
+                    }
+                    .frame(width: 160)
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(.top, 8)
+
+            Text("Or drag files here")
+                .font(.system(size: 12))
+                .foregroundColor(Theme.tertiaryTextColor)
+                .padding(.top, 4)
+
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.editorBackgroundColor)
+    }
+}
+
+extension Notification.Name {
+    static let openDocument = Notification.Name("openDocument")
+}
+
+#Preview {
+    ContentView()
+        .frame(width: 1000, height: 700)
+}

@@ -1,0 +1,89 @@
+/*
+ * markjason Dark Theme
+ * A custom dark theme for syntax highlighting
+ */
+
+.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 0.5em;
+  color: #e0e0e0;
+  background: #1e1e1e;
+}
+
+/* Comments */
+.hljs-comment,
+.hljs-quote {
+  color: #6a737d;
+  font-style: italic;
+}
+
+/* Red - Tags, attributes */
+.hljs-doctag,
+.hljs-keyword,
+.hljs-formula {
+  color: #f97583;
+}
+
+/* Blue - Variables, template variables */
+.hljs-section,
+.hljs-name,
+.hljs-selector-tag,
+.hljs-deletion,
+.hljs-subst {
+  color: #60a5fa;
+}
+
+/* Green - Strings */
+.hljs-literal {
+  color: #4ade80;
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta-string {
+  color: #9ecbff;
+}
+
+/* Orange - Numbers, built-in */
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: #fb923c;
+}
+
+/* Yellow - Function names */
+.hljs-attr,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-type,
+.hljs-selector-class,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-number {
+  color: #fbbf24;
+}
+
+/* Purple - symbols, links */
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-meta,
+.hljs-selector-id,
+.hljs-title {
+  color: #c084fc;
+}
+
+/* Emphasis */
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: bold;
+}
+
+.hljs-link {
+  text-decoration: underline;
+}
