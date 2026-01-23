@@ -273,6 +273,7 @@ class OpenDocument: Identifiable, ObservableObject {
     @Published var hasUnsavedChanges: Bool = false
     @Published var originalText: String
     @Published var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
+    @Published var scrollPercentage: CGFloat = 0
 
     var displayName: String {
         if let url = url {

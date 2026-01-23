@@ -65,6 +65,23 @@ struct MarkjasonApp: App {
                 }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(DocumentManager.shared.selectedDocument?.url == nil)
+
+                Divider()
+
+                Button("Toggle Preview Mode") {
+                    if let doc = DocumentManager.shared.selectedDocument,
+                       doc.documentType == .markdown {
+                        withAnimation(Theme.defaultAnimation) {
+                            doc.isRenderMode.toggle()
+                            AppSettings.shared.markdownPreviewMode = doc.isRenderMode
+                        }
+                        if !doc.isRenderMode {
+                            NotificationCenter.default.post(name: .focusEditor, object: doc.id)
+                        }
+                    }
+                }
+                .keyboardShortcut("e", modifiers: .command)
+                .disabled(DocumentManager.shared.selectedDocument?.documentType != .markdown)
             }
         }
 

@@ -83,13 +83,18 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            // Force dark appearance for the window
+            // Force dark appearance for the window and maximize
             DispatchQueue.main.async {
                 if let window = NSApp.windows.first {
                     window.appearance = NSAppearance(named: .darkAqua)
                     window.backgroundColor = NSColor(Theme.backgroundColor)
                     window.titlebarAppearsTransparent = true
                     window.titleVisibility = .visible
+
+                    // Maximize window to fill the screen (but stay in windowed mode)
+                    if let screen = window.screen ?? NSScreen.main {
+                        window.setFrame(screen.visibleFrame, display: true)
+                    }
                 }
             }
         }
@@ -157,7 +162,31 @@ struct DocumentEditorView: View {
         case .markdown:
             if document.isRenderMode {
                 // Read mode: Rendered markdown, read-only, selectable
-                MarkdownPreviewView(text: document.text)
+                // Double-click anywhere to switch to raw/edit mode
+                MarkdownPreviewView(
+                    text: document.text,
+                    documentId: document.id,
+                    initialScrollPercent: document.scrollPercentage
+                ) { scrollPercent in
+                    // Store scroll position before switching
+                    document.scrollPercentage = scrollPercent
+
+                    withAnimation(Theme.defaultAnimation) {
+                        document.isRenderMode = false
+                        AppSettings.shared.markdownPreviewMode = false
+                    }
+                    // Delay notification to allow SyntaxTextView to be created
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        NotificationCenter.default.post(
+                            name: .focusEditor,
+                            object: document.id,
+                            userInfo: [
+                                "scrollPercent": scrollPercent,
+                                "placeCursorAtVisibleStart": true
+                            ]
+                        )
+                    }
+                }
             } else {
                 // Raw mode: Full syntax visible
                 markdownEditor
@@ -218,10 +247,13 @@ struct DocumentToolbarView: View {
 
             // Mode toggle for Markdown
             if document.documentType == .markdown {
-                ModeToggle(isRenderMode: Binding(
-                    get: { document.isRenderMode },
-                    set: { document.isRenderMode = $0 }
-                ))
+                ModeToggle(
+                    isRenderMode: Binding(
+                        get: { document.isRenderMode },
+                        set: { document.isRenderMode = $0 }
+                    ),
+                    documentId: document.id
+                )
             }
 
             // JSON validity badge
@@ -313,6 +345,7 @@ extension Notification.Name {
     static let focusEditor = Notification.Name("focusEditor")
     static let newMarkdownCreated = Notification.Name("newMarkdownCreated")
     static let fileBrowserShouldRefresh = Notification.Name("fileBrowserShouldRefresh")
+    static let captureScrollPosition = Notification.Name("captureScrollPosition")
 }
 
 #Preview {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ModeToggle: View {
     @Binding var isRenderMode: Bool
+    var documentId: UUID?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -10,10 +11,7 @@ struct ModeToggle: View {
                 icon: "chevron.left.forwardslash.chevron.right",
                 isSelected: !isRenderMode
             ) {
-                withAnimation(Theme.defaultAnimation) {
-                    isRenderMode = false
-                    AppSettings.shared.markdownPreviewMode = false
-                }
+                captureScrollAndSwitchMode(toRenderMode: false)
             }
 
             toggleButton(
@@ -21,16 +19,31 @@ struct ModeToggle: View {
                 icon: "book",
                 isSelected: isRenderMode
             ) {
-                withAnimation(Theme.defaultAnimation) {
-                    isRenderMode = true
-                    AppSettings.shared.markdownPreviewMode = true
-                }
+                captureScrollAndSwitchMode(toRenderMode: true)
             }
         }
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)
                 .fill(Theme.tertiaryBackgroundColor)
         )
+    }
+
+    private func captureScrollAndSwitchMode(toRenderMode: Bool) {
+        // Don't switch if already in desired mode
+        guard isRenderMode != toRenderMode else { return }
+
+        // Post notification to capture scroll position before switching
+        if let docId = documentId {
+            NotificationCenter.default.post(name: .captureScrollPosition, object: docId)
+        }
+
+        // Small delay to allow scroll capture, then switch mode
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+            withAnimation(Theme.defaultAnimation) {
+                isRenderMode = toRenderMode
+                AppSettings.shared.markdownPreviewMode = toRenderMode
+            }
+        }
     }
 
     private func toggleButton(
@@ -49,6 +62,8 @@ struct ModeToggle: View {
             .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
+            .frame(minWidth: 50, minHeight: 24)
+            .contentShape(Rectangle())
             .background(
                 RoundedRectangle(cornerRadius: Theme.smallRadius - 1)
                     .fill(isSelected ? Theme.secondaryBackgroundColor : Color.clear)
@@ -60,8 +75,8 @@ struct ModeToggle: View {
 
 #Preview {
     VStack(spacing: 20) {
-        ModeToggle(isRenderMode: .constant(false))
-        ModeToggle(isRenderMode: .constant(true))
+        ModeToggle(isRenderMode: .constant(false), documentId: nil)
+        ModeToggle(isRenderMode: .constant(true), documentId: nil)
     }
     .padding()
     .background(Theme.secondaryBackgroundColor)

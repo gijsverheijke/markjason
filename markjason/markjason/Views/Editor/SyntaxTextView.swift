@@ -107,20 +107,58 @@ struct SyntaxTextView: NSViewRepresentable {
         weak var textView: SyntaxHighlightingTextView?
         var isEditing = false
         private var focusObserver: NSObjectProtocol?
+        private var scrollCaptureObserver: NSObjectProtocol?
+        private var newMarkdownObserver: NSObjectProtocol?
 
         init(_ parent: SyntaxTextView) {
             self.parent = parent
             super.init()
-            setupFocusObserver()
+            setupObservers()
         }
 
         deinit {
             if let observer = focusObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
+            if let observer = scrollCaptureObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = newMarkdownObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
         }
 
-        private func setupFocusObserver() {
+        private func setupObservers() {
+            // Observer for capturing scroll position before mode switch
+            scrollCaptureObserver = NotificationCenter.default.addObserver(
+                forName: .captureScrollPosition,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let documentId = notification.object as? UUID,
+                      documentId == self.parent.documentId,
+                      let textView = self.textView,
+                      let scrollView = textView.enclosingScrollView else { return }
+
+                // Calculate and store scroll percentage on the document
+                let contentHeight = textView.frame.height
+                let visibleHeight = scrollView.contentView.bounds.height
+                let scrollableHeight = contentHeight - visibleHeight
+
+                var scrollPercent: CGFloat = 0
+                if scrollableHeight > 0 {
+                    let currentScroll = scrollView.documentVisibleRect.origin.y
+                    scrollPercent = currentScroll / scrollableHeight
+                }
+
+                // Store on document via DocumentManager
+                if let document = DocumentManager.shared.openDocuments.first(where: { $0.id == documentId }) {
+                    document.scrollPercentage = scrollPercent
+                }
+            }
+
+            // Observer for focusing editor with optional cursor positioning
             focusObserver = NotificationCenter.default.addObserver(
                 forName: .focusEditor,
                 object: nil,
@@ -131,14 +169,65 @@ struct SyntaxTextView: NSViewRepresentable {
                       documentId == self.parent.documentId,
                       let textView = self.textView else { return }
 
-                // Make the text view first responder
+                // Get cursor position and scroll percent from userInfo if provided
+                let cursorPosition = notification.userInfo?["cursorPosition"] as? Int
+                let scrollPercent = notification.userInfo?["scrollPercent"] as? CGFloat
+                let placeCursorAtVisibleStart = notification.userInfo?["placeCursorAtVisibleStart"] as? Bool ?? false
+
+                // Make the text view first responder, set cursor position, and restore scroll
                 DispatchQueue.main.async {
                     textView.window?.makeFirstResponder(textView)
+
+                    // Restore scroll position first (as percentage)
+                    if let percent = scrollPercent,
+                       let scrollView = textView.enclosingScrollView {
+                        let contentHeight = textView.frame.height
+                        let visibleHeight = scrollView.contentView.bounds.height
+                        let scrollableHeight = contentHeight - visibleHeight
+                        if scrollableHeight > 0 {
+                            let targetY = percent * scrollableHeight
+                            textView.scroll(NSPoint(x: 0, y: targetY))
+                        }
+                    }
+
+                    // Place cursor at start of first visible line if requested
+                    if placeCursorAtVisibleStart,
+                       let scrollView = textView.enclosingScrollView,
+                       let layoutManager = textView.layoutManager,
+                       let textContainer = textView.textContainer {
+                        // Get the visible rect in text view coordinates
+                        let visibleRect = scrollView.documentVisibleRect
+                        let topPoint = NSPoint(x: textView.textContainerInset.width, y: visibleRect.origin.y + textView.textContainerInset.height)
+
+                        // Find character at top of visible area
+                        let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
+                        let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
+
+                        // Find start of this line
+                        let text = textView.string
+                        var lineStart = charIndex
+                        if lineStart > 0 {
+                            let nsString = text as NSString
+                            let range = NSRange(location: 0, length: min(lineStart, nsString.length))
+                            if let lastNewline = text.range(of: "\n", options: .backwards, range: Range(range, in: text)!) {
+                                lineStart = text.distance(from: text.startIndex, to: lastNewline.upperBound)
+                            } else {
+                                lineStart = 0
+                            }
+                        }
+
+                        textView.setSelectedRange(NSRange(location: lineStart, length: 0))
+                    } else if let position = cursorPosition {
+                        // Use explicit cursor position if provided
+                        let textLength = textView.string.count
+                        let safePosition = min(max(0, position), textLength)
+                        textView.setSelectedRange(NSRange(location: safePosition, length: 0))
+                    }
                 }
             }
 
-            // Also observe newMarkdownCreated to position cursor after "# "
-            NotificationCenter.default.addObserver(
+            // Observer for new markdown file creation
+            newMarkdownObserver = NotificationCenter.default.addObserver(
                 forName: .newMarkdownCreated,
                 object: nil,
                 queue: .main

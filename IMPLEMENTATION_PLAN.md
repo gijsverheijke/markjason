@@ -18,11 +18,11 @@ A native macOS app for reading and editing Markdown and JSON files.
 	- Start typing content ✅ (fixed - now focuses editor after naming)
 
 **small things**
-- For some reason Autosave was off when the app first opened. Double check that it's on by default
-- For some reason it is sometimes hard to switch between render and raw. Button seems not always to respond
+- For some reason Autosave was off when the app first opened. Double check that it's on by default ✅
+- For some reason it is sometimes hard to switch between render and raw. Button seems not always to respond ✅
 
-**Logic to swith raw and render**
-- It should remember the last choice
+**Logic to swith raw and render** --- WIP
+- It should remember the last choice 
 - When I'm in reader mode, and I click anywhere in the file it should just switch to raw mode and allow me to edit
 - We need a hotkey to switch ,something that doesn't conflict with other shortcuts. 
 
