@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var fileBrowserViewModel = FileBrowserViewModel()
     @State private var selectedFileURL: URL?
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var showMarkdownGuide = false
 
     var body: some View {
         @Bindable var bindableManager = documentManager
@@ -64,8 +65,21 @@ struct ContentView: View {
                 )
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
+
+            // Markdown syntax guide overlay
+            if showMarkdownGuide {
+                Color.black.opacity(0.5)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        showMarkdownGuide = false
+                    }
+
+                MarkdownSyntaxGuideView(isPresented: $showMarkdownGuide)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+            }
         }
         .animation(Theme.quickAnimation, value: documentManager.fileNamingState.isPresented)
+        .animation(Theme.quickAnimation, value: showMarkdownGuide)
         .background(Theme.backgroundColor)
         .onChange(of: selectedFileURL) { _, newURL in
             if let url = newURL {
@@ -81,6 +95,9 @@ struct ContentView: View {
                 fileBrowserViewModel.revealFile(at: url)
                 selectedFileURL = url
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleMarkdownGuide)) { _ in
+            showMarkdownGuide.toggle()
         }
         .onAppear {
             // Force dark appearance for the window and maximize
@@ -346,6 +363,7 @@ extension Notification.Name {
     static let newMarkdownCreated = Notification.Name("newMarkdownCreated")
     static let fileBrowserShouldRefresh = Notification.Name("fileBrowserShouldRefresh")
     static let captureScrollPosition = Notification.Name("captureScrollPosition")
+    static let toggleMarkdownGuide = Notification.Name("toggleMarkdownGuide")
 }
 
 #Preview {

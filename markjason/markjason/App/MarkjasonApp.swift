@@ -83,6 +83,13 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("e", modifiers: .command)
                 .disabled(DocumentManager.shared.selectedDocument?.documentType != .markdown)
             }
+
+            CommandGroup(replacing: .help) {
+                Button("Markdown Syntax Guide") {
+                    NotificationCenter.default.post(name: .toggleMarkdownGuide, object: nil)
+                }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+            }
         }
 
         Settings {
