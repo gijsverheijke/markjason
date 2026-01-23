@@ -275,6 +275,151 @@ class SyntaxHighlightingTextView: NSTextView {
         return textStorage?.string ?? ""
     }
 
+    // MARK: - Markdown Editing Shortcuts
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // Only handle markdown shortcuts for markdown files
+        guard language == "markdown" else {
+            return super.performKeyEquivalent(with: event)
+        }
+
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+
+        // Cmd+B → Bold
+        if flags == .command && key == "b" {
+            insertMarkdownSyntax(prefix: "**", suffix: "**")
+            return true
+        }
+
+        // Cmd+I → Italic
+        if flags == .command && key == "i" {
+            insertMarkdownSyntax(prefix: "*", suffix: "*")
+            return true
+        }
+
+        // Cmd+K → Link
+        if flags == .command && key == "k" {
+            insertLinkSyntax()
+            return true
+        }
+
+        // Cmd+Shift+K → Inline Code
+        if flags == [.command, .shift] && key == "k" {
+            insertMarkdownSyntax(prefix: "`", suffix: "`")
+            return true
+        }
+
+        // Cmd+Shift+C → Code Block
+        if flags == [.command, .shift] && key == "c" {
+            insertCodeBlock()
+            return true
+        }
+
+        return super.performKeyEquivalent(with: event)
+    }
+
+    /// Wraps selection with prefix/suffix, or inserts with cursor in middle if no selection
+    private func insertMarkdownSyntax(prefix: String, suffix: String) {
+        guard let textStorage = self.textStorage else { return }
+
+        let selectedRange = self.selectedRange()
+        let selectedText = (textStorage.string as NSString).substring(with: selectedRange)
+
+        undoManager?.beginUndoGrouping()
+
+        if selectedRange.length > 0 {
+            // Wrap selection: **selected**
+            let replacement = prefix + selectedText + suffix
+            if shouldChangeText(in: selectedRange, replacementString: replacement) {
+                textStorage.replaceCharacters(in: selectedRange, with: replacement)
+                didChangeText()
+                // Position cursor after the wrapped text
+                let newCursorPos = selectedRange.location + replacement.count
+                setSelectedRange(NSRange(location: newCursorPos, length: 0))
+            }
+        } else {
+            // No selection: insert **|** with cursor in middle
+            let insertion = prefix + suffix
+            if shouldChangeText(in: selectedRange, replacementString: insertion) {
+                textStorage.replaceCharacters(in: selectedRange, with: insertion)
+                didChangeText()
+                // Position cursor between prefix and suffix
+                let cursorPos = selectedRange.location + prefix.count
+                setSelectedRange(NSRange(location: cursorPos, length: 0))
+            }
+        }
+
+        undoManager?.endUndoGrouping()
+        scheduleHighlighting()
+    }
+
+    /// Inserts link syntax: [selection](|) or [](|)
+    private func insertLinkSyntax() {
+        guard let textStorage = self.textStorage else { return }
+
+        let selectedRange = self.selectedRange()
+        let selectedText = (textStorage.string as NSString).substring(with: selectedRange)
+
+        undoManager?.beginUndoGrouping()
+
+        if selectedRange.length > 0 {
+            // Wrap selection as link text: [selection](|)
+            let replacement = "[" + selectedText + "]()"
+            if shouldChangeText(in: selectedRange, replacementString: replacement) {
+                textStorage.replaceCharacters(in: selectedRange, with: replacement)
+                didChangeText()
+                // Position cursor inside the parentheses for URL entry
+                let cursorPos = selectedRange.location + selectedText.count + 3 // after "[text]("
+                setSelectedRange(NSRange(location: cursorPos, length: 0))
+            }
+        } else {
+            // No selection: insert [](|) with cursor in URL position
+            let insertion = "[]()"
+            if shouldChangeText(in: selectedRange, replacementString: insertion) {
+                textStorage.replaceCharacters(in: selectedRange, with: insertion)
+                didChangeText()
+                // Position cursor inside brackets for link text
+                let cursorPos = selectedRange.location + 1 // after "["
+                setSelectedRange(NSRange(location: cursorPos, length: 0))
+            }
+        }
+
+        undoManager?.endUndoGrouping()
+        scheduleHighlighting()
+    }
+
+    /// Inserts a fenced code block with cursor inside
+    private func insertCodeBlock() {
+        guard let textStorage = self.textStorage else { return }
+
+        let selectedRange = self.selectedRange()
+        let text = textStorage.string
+
+        undoManager?.beginUndoGrouping()
+
+        // Determine if we need newlines before/after
+        let needsNewlineBefore = selectedRange.location > 0 && 
+            !(text as NSString).substring(with: NSRange(location: selectedRange.location - 1, length: 1)).hasSuffix("\n")
+        
+        var insertion = ""
+        if needsNewlineBefore {
+            insertion += "\n"
+        }
+        insertion += "```\n\n```"
+
+        if shouldChangeText(in: selectedRange, replacementString: insertion) {
+            textStorage.replaceCharacters(in: selectedRange, with: insertion)
+            didChangeText()
+            // Position cursor on the empty line inside the code block
+            let cursorPos = selectedRange.location + (needsNewlineBefore ? 1 : 0) + 4 // after "```\n"
+            setSelectedRange(NSRange(location: cursorPos, length: 0))
+        }
+
+        undoManager?.endUndoGrouping()
+        scheduleHighlighting()
+    }
+
     // Set text without triggering delegate notifications
     func setTextWithoutNotification(_ newText: String) {
         let selectedRange = self.selectedRange()

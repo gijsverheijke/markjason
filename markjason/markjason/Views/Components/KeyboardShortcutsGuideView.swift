@@ -78,6 +78,17 @@ struct KeyboardShortcutsGuideView: View {
                     )
                     
                     shortcutSection(
+                        title: "Markdown Editing",
+                        shortcuts: [
+                            ShortcutItem(keys: "⌘B", description: "Bold (**text**)"),
+                            ShortcutItem(keys: "⌘I", description: "Italic (*text*)"),
+                            ShortcutItem(keys: "⌘K", description: "Insert link ([text](url))"),
+                            ShortcutItem(keys: "⌘⇧K", description: "Inline code (`code`)"),
+                            ShortcutItem(keys: "⌘⇧C", description: "Code block (``` fences)"),
+                        ]
+                    )
+                    
+                    shortcutSection(
                         title: "Help",
                         shortcuts: [
                             ShortcutItem(keys: "⌘⇧M", description: "Markdown Syntax Guide"),
