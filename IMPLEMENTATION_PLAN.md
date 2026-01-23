@@ -34,9 +34,13 @@ A native macOS app for reading and editing Markdown and JSON files.
 - A simple, nice looking markdown syntax guide that opens up. Easily accessible ✅
 - Keyboard shortcuts to switch tabs, what are they? Create another simple keyboard shortcut guide under "CMD+?" ✅
   - Tab navigation: Cmd+Shift+] (next), Cmd+Shift+[ (previous), Cmd+1-9 (switch to tab)
-  - Keyboard shortcuts guide accessible via Cmd+/ or Help menu
+  - Keyboard shortcuts guide accessible via Cmd+/ or Help menu ✅
 - We should be able to use common shortcuts like CMD+B to make bold text. It should immediately create the syntax with the cursor in the right place, so that the user can just keep typing, e.g. for bold: **{cursor}** ✅
 
+## Bugs
+- Content from one file got saved into a different file (via tabs I think when switching tabs fast). It caused a loss of content in the latter file, obviously this should be impossible
+- The app crashed once
+- It's not FAST ENOUGH'
 
 
 ## Project Structure
