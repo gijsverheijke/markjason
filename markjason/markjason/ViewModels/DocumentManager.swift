@@ -247,6 +247,40 @@ class DocumentManager {
         openDocuments.contains { !$0.hasUnsavedChanges }
     }
 
+    /// Select the next tab
+    func selectNextTab() {
+        guard !openDocuments.isEmpty else { return }
+        guard let currentId = selectedDocumentId,
+              let currentIndex = openDocuments.firstIndex(where: { $0.id == currentId }) else {
+            // Select first if none selected
+            selectedDocumentId = openDocuments.first?.id
+            return
+        }
+        
+        let nextIndex = (currentIndex + 1) % openDocuments.count
+        selectedDocumentId = openDocuments[nextIndex].id
+    }
+
+    /// Select the previous tab
+    func selectPreviousTab() {
+        guard !openDocuments.isEmpty else { return }
+        guard let currentId = selectedDocumentId,
+              let currentIndex = openDocuments.firstIndex(where: { $0.id == currentId }) else {
+            // Select last if none selected
+            selectedDocumentId = openDocuments.last?.id
+            return
+        }
+        
+        let previousIndex = currentIndex == 0 ? openDocuments.count - 1 : currentIndex - 1
+        selectedDocumentId = openDocuments[previousIndex].id
+    }
+
+    /// Select tab at specific index (0-based)
+    func selectTab(at index: Int) {
+        guard index >= 0 && index < openDocuments.count else { return }
+        selectedDocumentId = openDocuments[index].id
+    }
+
     /// Save the specified document
     func saveDocument(id: UUID) {
         guard let document = openDocuments.first(where: { $0.id == id }) else { return }

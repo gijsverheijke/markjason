@@ -82,6 +82,28 @@ struct MarkjasonApp: App {
                 }
                 .keyboardShortcut("e", modifiers: .command)
                 .disabled(DocumentManager.shared.selectedDocument?.documentType != .markdown)
+
+                Divider()
+
+                Button("Next Tab") {
+                    DocumentManager.shared.selectNextTab()
+                }
+                .keyboardShortcut("]", modifiers: [.command, .shift])
+
+                Button("Previous Tab") {
+                    DocumentManager.shared.selectPreviousTab()
+                }
+                .keyboardShortcut("[", modifiers: [.command, .shift])
+
+                Divider()
+
+                // Tab 1-9 shortcuts
+                ForEach(1...9, id: \.self) { index in
+                    Button("Show Tab \(index)") {
+                        DocumentManager.shared.selectTab(at: index - 1)
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index)")), modifiers: .command)
+                }
             }
 
             CommandGroup(replacing: .help) {
@@ -89,6 +111,11 @@ struct MarkjasonApp: App {
                     NotificationCenter.default.post(name: .toggleMarkdownGuide, object: nil)
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
+                
+                Button("Keyboard Shortcuts") {
+                    NotificationCenter.default.post(name: .toggleKeyboardShortcutsGuide, object: nil)
+                }
+                .keyboardShortcut("/", modifiers: .command)
             }
         }
 

@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var selectedFileURL: URL?
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var showMarkdownGuide = false
+    @State private var showKeyboardShortcutsGuide = false
 
     var body: some View {
         @Bindable var bindableManager = documentManager
@@ -77,9 +78,22 @@ struct ContentView: View {
                 MarkdownSyntaxGuideView(isPresented: $showMarkdownGuide)
                     .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
+
+            // Keyboard shortcuts guide overlay
+            if showKeyboardShortcutsGuide {
+                Color.black.opacity(0.5)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        showKeyboardShortcutsGuide = false
+                    }
+
+                KeyboardShortcutsGuideView(isPresented: $showKeyboardShortcutsGuide)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+            }
         }
         .animation(Theme.quickAnimation, value: documentManager.fileNamingState.isPresented)
         .animation(Theme.quickAnimation, value: showMarkdownGuide)
+        .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
         .background(Theme.backgroundColor)
         .onChange(of: selectedFileURL) { _, newURL in
             if let url = newURL {
@@ -98,6 +112,9 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleMarkdownGuide)) { _ in
             showMarkdownGuide.toggle()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleKeyboardShortcutsGuide)) { _ in
+            showKeyboardShortcutsGuide.toggle()
         }
         .onAppear {
             // Force dark appearance for the window and maximize
@@ -364,6 +381,7 @@ extension Notification.Name {
     static let fileBrowserShouldRefresh = Notification.Name("fileBrowserShouldRefresh")
     static let captureScrollPosition = Notification.Name("captureScrollPosition")
     static let toggleMarkdownGuide = Notification.Name("toggleMarkdownGuide")
+    static let toggleKeyboardShortcutsGuide = Notification.Name("toggleKeyboardShortcutsGuide")
 }
 
 #Preview {
