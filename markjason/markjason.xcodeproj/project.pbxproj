@@ -25,7 +25,6 @@
 		AAA00001016 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002016 /* FileBrowserView.swift */; };
 		AAA00001017 /* FileRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002017 /* FileRowView.swift */; };
 		AAA00001018 /* FolderRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002018 /* FolderRowView.swift */; };
-		AAA00001019 /* EditorContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002019 /* EditorContainerView.swift */; };
 		AAA00001020 /* MarkdownEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002020 /* MarkdownEditorView.swift */; };
 		AAA00001021 /* MarkdownPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002021 /* MarkdownPreviewView.swift */; };
 		AAA00001022 /* JSONEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002022 /* JSONEditorView.swift */; };
@@ -69,7 +68,6 @@
 		AAA00002016 /* FileBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserView.swift; sourceTree = "<group>"; };
 		AAA00002017 /* FileRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRowView.swift; sourceTree = "<group>"; };
 		AAA00002018 /* FolderRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderRowView.swift; sourceTree = "<group>"; };
-		AAA00002019 /* EditorContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorContainerView.swift; sourceTree = "<group>"; };
 		AAA00002020 /* MarkdownEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownEditorView.swift; sourceTree = "<group>"; };
 		AAA00002021 /* MarkdownPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownPreviewView.swift; sourceTree = "<group>"; };
 		AAA00002022 /* JSONEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONEditorView.swift; sourceTree = "<group>"; };
@@ -265,7 +263,6 @@
 		AAA00005016 /* Editor */ = {
 			isa = PBXGroup;
 			children = (
-				AAA00002019 /* EditorContainerView.swift */,
 				AAA00002020 /* MarkdownEditorView.swift */,
 				AAA00002021 /* MarkdownPreviewView.swift */,
 				AAA00002022 /* JSONEditorView.swift */,
@@ -402,7 +399,6 @@
 				AAA00001016 /* FileBrowserView.swift in Sources */,
 				AAA00001017 /* FileRowView.swift in Sources */,
 				AAA00001018 /* FolderRowView.swift in Sources */,
-				AAA00001019 /* EditorContainerView.swift in Sources */,
 				AAA00001020 /* MarkdownEditorView.swift in Sources */,
 				AAA00001021 /* MarkdownPreviewView.swift in Sources */,
 				AAA00001022 /* JSONEditorView.swift in Sources */,

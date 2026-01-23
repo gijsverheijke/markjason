@@ -149,21 +149,31 @@ class LivePreviewNSTextView: NSTextView {
     private var livePreviewWorkItem: DispatchWorkItem?
     private var currentCursorBlockRange: NSRange?
 
-    // Get the current plain text without triggering any updates
+    // MARK: - Cached Resources (static to avoid per-instance allocation)
+
+    private static let cachedBaseFont = NSFont.systemFont(ofSize: 14, weight: .regular)
+    private static let cachedMonoFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+    private static let cachedBoldFont = NSFont.systemFont(ofSize: 14, weight: .bold)
+    private static let cachedItalicFont: NSFont = {
+        NSFontManager.shared.font(
+            withFamily: NSFont.systemFont(ofSize: 14).familyName ?? "System",
+            traits: .italicFontMask,
+            weight: 5,
+            size: 14
+        ) ?? NSFont.systemFont(ofSize: 14)
+    }()
+
     var currentText: String {
-        return textStorage?.string ?? ""
+        textStorage?.string ?? ""
     }
 
-    // Set text without triggering delegate notifications
     func setTextWithoutNotification(_ newText: String) {
         let selectedRange = self.selectedRange()
 
-        // Clear and set new text
         textStorage?.beginEditing()
         textStorage?.replaceCharacters(in: NSRange(location: 0, length: textStorage?.length ?? 0), with: newText)
         textStorage?.endEditing()
 
-        // Restore cursor position
         let newLocation = min(selectedRange.location, newText.count)
         setSelectedRange(NSRange(location: newLocation, length: 0))
     }
@@ -176,7 +186,6 @@ class LivePreviewNSTextView: NSTextView {
         }
 
         livePreviewWorkItem = workItem
-        // 50ms debounce for smooth cursor movement
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: workItem)
     }
 
@@ -186,46 +195,38 @@ class LivePreviewNSTextView: NSTextView {
         let text = textStorage.string
         guard !text.isEmpty else { return }
 
-        // Save state
         let selectedRange = self.selectedRange()
         let scrollPosition = enclosingScrollView?.documentVisibleRect.origin ?? .zero
 
-        // Find the current cursor block using swift-markdown
         let cursorPosition = selectedRange.location
         let cursorBlockRange = LivePreviewRenderer.shared.findBlockRange(cursorPosition: cursorPosition, in: text)
         currentCursorBlockRange = cursorBlockRange
 
         textStorage.beginEditing()
 
-        // Apply base font to everything first
         let fullRange = NSRange(location: 0, length: textStorage.length)
         textStorage.setAttributes([
-            .font: baseFont,
-            .foregroundColor: colors.text
+            .font: Self.cachedBaseFont,
+            .foregroundColor: Colors.text
         ], range: fullRange)
 
-        // Get all blocks from swift-markdown
         let blocks = LivePreviewRenderer.shared.parseBlocks(in: text)
 
         for block in blocks {
             guard block.range.location + block.range.length <= textStorage.length else { continue }
 
-            // Check if this block contains the cursor
             let isCursorBlock = rangesOverlap(block.range, cursorBlockRange) ||
                                (selectedRange.length > 0 && rangesOverlap(block.range, selectedRange))
 
             if isCursorBlock {
-                // Apply raw syntax highlighting
                 applySyntaxHighlighting(to: block.range, in: textStorage)
             } else {
-                // Apply rendered formatting based on block type
                 applyRenderedFormatting(block: block, in: textStorage, text: text)
             }
         }
 
         textStorage.endEditing()
 
-        // Restore state
         if selectedRange.location <= text.count {
             setSelectedRange(selectedRange)
         }
@@ -274,50 +275,56 @@ class LivePreviewNSTextView: NSTextView {
         }
     }
 
+    // MARK: - Pre-compiled Regex (static to avoid recompilation)
+
+    private static let headingPrefixRegex = try! NSRegularExpression(pattern: #"^(#{1,6})\s+"#)
+    private static let unorderedListRegex = try! NSRegularExpression(pattern: #"^(\s*)([-*+])\s+"#)
+    private static let orderedListRegex = try! NSRegularExpression(pattern: #"^(\s*)(\d+\.)\s+"#)
+    private static let inlineCodeRegex = try! NSRegularExpression(pattern: #"`([^`]+)`"#)
+    private static let boldAsteriskRegex = try! NSRegularExpression(pattern: #"\*\*([^*]+)\*\*"#)
+    private static let boldUnderscoreRegex = try! NSRegularExpression(pattern: #"__([^_]+)__"#)
+    private static let italicAsteriskRegex = try! NSRegularExpression(pattern: #"(?<!\*)\*([^*]+)\*(?!\*)"#)
+    private static let italicUnderscoreRegex = try! NSRegularExpression(pattern: #"(?<!_)_([^_]+)_(?!_)"#)
+    private static let linkRegex = try! NSRegularExpression(pattern: #"\[([^\]]+)\]\(([^)]+)\)"#)
+
+    // Cached heading fonts
+    private static let headingFonts: [Int: NSFont] = [
+        1: NSFont.systemFont(ofSize: 28, weight: .bold),
+        2: NSFont.systemFont(ofSize: 24, weight: .bold),
+        3: NSFont.systemFont(ofSize: 20, weight: .semibold),
+        4: NSFont.systemFont(ofSize: 18, weight: .semibold),
+        5: NSFont.systemFont(ofSize: 16, weight: .medium),
+        6: NSFont.systemFont(ofSize: 14, weight: .medium)
+    ]
+
+    private static let hiddenAttrs: [NSAttributedString.Key: Any] = [
+        .font: NSFont.systemFont(ofSize: 1),
+        .foregroundColor: NSColor.clear
+    ]
+
     // MARK: - Heading Formatting
 
     private func formatHeading(at range: NSRange, level: Int, in textStorage: NSTextStorage, text: NSString) {
         let blockText = text.substring(with: range)
 
-        // Find the # prefix
-        let pattern = #"^(#{1,6})\s+"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: blockText, range: NSRange(location: 0, length: blockText.count)) else {
+        guard let match = Self.headingPrefixRegex.firstMatch(in: blockText, range: NSRange(location: 0, length: blockText.count)) else {
             return
         }
 
-        let fontSize: CGFloat
-        let weight: NSFont.Weight
+        let headingFont = Self.headingFonts[level] ?? Self.headingFonts[6]!
 
-        switch level {
-        case 1: fontSize = 28; weight = .bold
-        case 2: fontSize = 24; weight = .bold
-        case 3: fontSize = 20; weight = .semibold
-        case 4: fontSize = 18; weight = .semibold
-        case 5: fontSize = 16; weight = .medium
-        default: fontSize = 14; weight = .medium
-        }
-
-        let headingFont = NSFont.systemFont(ofSize: fontSize, weight: weight)
-
-        // Hide the # symbols
         let hashRange = NSRange(location: range.location, length: match.range.length)
-        textStorage.addAttributes([
-            .font: NSFont.systemFont(ofSize: 1),
-            .foregroundColor: NSColor.clear
-        ], range: hashRange)
+        textStorage.addAttributes(Self.hiddenAttrs, range: hashRange)
 
-        // Style the content
         let contentStart = range.location + match.range.length
         let contentLength = range.length - match.range.length
         if contentLength > 0 && contentStart + contentLength <= textStorage.length {
             let contentRange = NSRange(location: contentStart, length: contentLength)
             textStorage.addAttributes([
                 .font: headingFont,
-                .foregroundColor: colors.heading
+                .foregroundColor: Colors.heading
             ], range: contentRange)
 
-            // Apply inline formatting to heading content
             formatInlineElements(at: contentRange, in: textStorage, text: text)
         }
     }
@@ -334,19 +341,12 @@ class LivePreviewNSTextView: NSTextView {
             guard lineRange.location + lineRange.length <= textStorage.length else { break }
 
             if line.hasPrefix("> ") {
-                // Hide the > prefix
                 let prefixRange = NSRange(location: lineStart, length: min(2, line.count))
-                textStorage.addAttributes([
-                    .font: NSFont.systemFont(ofSize: 1),
-                    .foregroundColor: NSColor.clear
-                ], range: prefixRange)
+                textStorage.addAttributes(Self.hiddenAttrs, range: prefixRange)
 
-                // Style the content
                 if line.count > 2 {
                     let contentRange = NSRange(location: lineStart + 2, length: line.count - 2)
-                    textStorage.addAttributes([
-                        .foregroundColor: colors.blockquote
-                    ], range: contentRange)
+                    textStorage.addAttribute(.foregroundColor, value: Colors.blockquote, range: contentRange)
                 }
             }
 
@@ -358,9 +358,9 @@ class LivePreviewNSTextView: NSTextView {
 
     private func formatCodeBlock(at range: NSRange, in textStorage: NSTextStorage, text: NSString) {
         textStorage.addAttributes([
-            .font: monoFont,
-            .foregroundColor: colors.code,
-            .backgroundColor: colors.codeBackground
+            .font: Self.cachedMonoFont,
+            .foregroundColor: Colors.code,
+            .backgroundColor: Colors.codeBackground
         ], range: range)
     }
 
@@ -381,14 +381,9 @@ class LivePreviewNSTextView: NSTextView {
     }
 
     private func formatListItem(_ line: String, at range: NSRange, in textStorage: NSTextStorage, text: NSString) {
-        // Match unordered list: - * +
-        let unorderedPattern = #"^(\s*)([-*+])\s+"#
-        if let regex = try? NSRegularExpression(pattern: unorderedPattern),
-           let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: line.count)) {
+        if let match = Self.unorderedListRegex.firstMatch(in: line, range: NSRange(location: 0, length: line.count)) {
             let prefixRange = NSRange(location: range.location, length: match.range.length)
-            textStorage.addAttributes([
-                .foregroundColor: colors.listBullet
-            ], range: prefixRange)
+            textStorage.addAttribute(.foregroundColor, value: Colors.listBullet, range: prefixRange)
 
             let contentStart = range.location + match.range.length
             let contentLength = range.length - match.range.length
@@ -398,14 +393,9 @@ class LivePreviewNSTextView: NSTextView {
             return
         }
 
-        // Match ordered list: 1. 2. etc
-        let orderedPattern = #"^(\s*)(\d+\.)\s+"#
-        if let regex = try? NSRegularExpression(pattern: orderedPattern),
-           let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: line.count)) {
+        if let match = Self.orderedListRegex.firstMatch(in: line, range: NSRange(location: 0, length: line.count)) {
             let prefixRange = NSRange(location: range.location, length: match.range.length)
-            textStorage.addAttributes([
-                .foregroundColor: colors.listBullet
-            ], range: prefixRange)
+            textStorage.addAttribute(.foregroundColor, value: Colors.listBullet, range: prefixRange)
 
             let contentStart = range.location + match.range.length
             let contentLength = range.length - match.range.length
@@ -424,33 +414,21 @@ class LivePreviewNSTextView: NSTextView {
     // MARK: - Thematic Break Formatting
 
     private func formatThematicBreak(at range: NSRange, in textStorage: NSTextStorage) {
-        textStorage.addAttributes([
-            .foregroundColor: colors.divider
-        ], range: range)
+        textStorage.addAttribute(.foregroundColor, value: Colors.divider, range: range)
     }
 
     // MARK: - Inline Element Formatting
 
     private func formatInlineElements(at range: NSRange, in textStorage: NSTextStorage, text: NSString) {
-        // Format code first (to protect its content)
         formatInlineCode(at: range, in: textStorage, text: text)
-
-        // Format bold
         formatBold(at: range, in: textStorage, text: text)
-
-        // Format italic
         formatItalic(at: range, in: textStorage, text: text)
-
-        // Format links
         formatLinks(at: range, in: textStorage, text: text)
     }
 
     private func formatInlineCode(at range: NSRange, in textStorage: NSTextStorage, text: NSString) {
-        let pattern = #"`([^`]+)`"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
-
         let searchText = text.substring(with: range)
-        let matches = regex.matches(in: searchText, range: NSRange(location: 0, length: searchText.count))
+        let matches = Self.inlineCodeRegex.matches(in: searchText, range: NSRange(location: 0, length: searchText.count))
 
         for match in matches {
             let fullMatchRange = NSRange(location: range.location + match.range.location, length: match.range.length)
@@ -458,35 +436,24 @@ class LivePreviewNSTextView: NSTextView {
 
             guard fullMatchRange.location + fullMatchRange.length <= textStorage.length else { continue }
 
-            // Hide backticks
             let openBacktick = NSRange(location: fullMatchRange.location, length: 1)
             let closeBacktick = NSRange(location: fullMatchRange.location + fullMatchRange.length - 1, length: 1)
 
-            textStorage.addAttributes([
-                .font: NSFont.systemFont(ofSize: 1),
-                .foregroundColor: NSColor.clear
-            ], range: openBacktick)
+            textStorage.addAttributes(Self.hiddenAttrs, range: openBacktick)
+            textStorage.addAttributes(Self.hiddenAttrs, range: closeBacktick)
 
             textStorage.addAttributes([
-                .font: NSFont.systemFont(ofSize: 1),
-                .foregroundColor: NSColor.clear
-            ], range: closeBacktick)
-
-            // Style the code content
-            textStorage.addAttributes([
-                .font: monoFont,
-                .foregroundColor: colors.code,
-                .backgroundColor: colors.codeBackground
+                .font: Self.cachedMonoFont,
+                .foregroundColor: Colors.code,
+                .backgroundColor: Colors.codeBackground
             ], range: contentRange)
         }
     }
 
     private func formatBold(at range: NSRange, in textStorage: NSTextStorage, text: NSString) {
-        let patterns = [#"\*\*([^*]+)\*\*"#, #"__([^_]+)__"#]
+        let regexes = [Self.boldAsteriskRegex, Self.boldUnderscoreRegex]
 
-        for pattern in patterns {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-
+        for regex in regexes {
             let searchText = text.substring(with: range)
             let matches = regex.matches(in: searchText, range: NSRange(location: 0, length: searchText.count))
 
@@ -496,35 +463,20 @@ class LivePreviewNSTextView: NSTextView {
 
                 guard fullMatchRange.location + fullMatchRange.length <= textStorage.length else { continue }
 
-                // Hide markers
                 let openMarker = NSRange(location: fullMatchRange.location, length: 2)
                 let closeMarker = NSRange(location: fullMatchRange.location + fullMatchRange.length - 2, length: 2)
 
-                textStorage.addAttributes([
-                    .font: NSFont.systemFont(ofSize: 1),
-                    .foregroundColor: NSColor.clear
-                ], range: openMarker)
-
-                textStorage.addAttributes([
-                    .font: NSFont.systemFont(ofSize: 1),
-                    .foregroundColor: NSColor.clear
-                ], range: closeMarker)
-
-                // Style bold content
-                let boldFont = NSFont.systemFont(ofSize: 14, weight: .bold)
-                textStorage.addAttributes([
-                    .font: boldFont
-                ], range: contentRange)
+                textStorage.addAttributes(Self.hiddenAttrs, range: openMarker)
+                textStorage.addAttributes(Self.hiddenAttrs, range: closeMarker)
+                textStorage.addAttribute(.font, value: Self.cachedBoldFont, range: contentRange)
             }
         }
     }
 
     private func formatItalic(at range: NSRange, in textStorage: NSTextStorage, text: NSString) {
-        let patterns = [#"(?<!\*)\*([^*]+)\*(?!\*)"#, #"(?<!_)_([^_]+)_(?!_)"#]
+        let regexes = [Self.italicAsteriskRegex, Self.italicUnderscoreRegex]
 
-        for pattern in patterns {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-
+        for regex in regexes {
             let searchText = text.substring(with: range)
             let matches = regex.matches(in: searchText, range: NSRange(location: 0, length: searchText.count))
 
@@ -534,41 +486,19 @@ class LivePreviewNSTextView: NSTextView {
 
                 guard fullMatchRange.location + fullMatchRange.length <= textStorage.length else { continue }
 
-                // Hide markers
                 let openMarker = NSRange(location: fullMatchRange.location, length: 1)
                 let closeMarker = NSRange(location: fullMatchRange.location + fullMatchRange.length - 1, length: 1)
 
-                textStorage.addAttributes([
-                    .font: NSFont.systemFont(ofSize: 1),
-                    .foregroundColor: NSColor.clear
-                ], range: openMarker)
-
-                textStorage.addAttributes([
-                    .font: NSFont.systemFont(ofSize: 1),
-                    .foregroundColor: NSColor.clear
-                ], range: closeMarker)
-
-                // Style italic content
-                let italicFont = NSFontManager.shared.font(
-                    withFamily: NSFont.systemFont(ofSize: 14).familyName ?? "System",
-                    traits: .italicFontMask,
-                    weight: 5,
-                    size: 14
-                ) ?? NSFont.systemFont(ofSize: 14)
-
-                textStorage.addAttributes([
-                    .font: italicFont
-                ], range: contentRange)
+                textStorage.addAttributes(Self.hiddenAttrs, range: openMarker)
+                textStorage.addAttributes(Self.hiddenAttrs, range: closeMarker)
+                textStorage.addAttribute(.font, value: Self.cachedItalicFont, range: contentRange)
             }
         }
     }
 
     private func formatLinks(at range: NSRange, in textStorage: NSTextStorage, text: NSString) {
-        let pattern = #"\[([^\]]+)\]\(([^)]+)\)"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
-
         let searchText = text.substring(with: range)
-        let matches = regex.matches(in: searchText, range: NSRange(location: 0, length: searchText.count))
+        let matches = Self.linkRegex.matches(in: searchText, range: NSRange(location: 0, length: searchText.count))
 
         for match in matches {
             let fullMatchRange = NSRange(location: range.location + match.range.location, length: match.range.length)
@@ -577,27 +507,17 @@ class LivePreviewNSTextView: NSTextView {
 
             guard fullMatchRange.location + fullMatchRange.length <= textStorage.length else { continue }
 
-            // Hide [
             let openBracket = NSRange(location: fullMatchRange.location, length: 1)
-            textStorage.addAttributes([
-                .font: NSFont.systemFont(ofSize: 1),
-                .foregroundColor: NSColor.clear
-            ], range: openBracket)
+            textStorage.addAttributes(Self.hiddenAttrs, range: openBracket)
 
-            // Hide ](url)
             let linkSuffix = NSRange(location: textRange.location + textRange.length, length: fullMatchRange.length - textRange.length - 1)
-            textStorage.addAttributes([
-                .font: NSFont.systemFont(ofSize: 1),
-                .foregroundColor: NSColor.clear
-            ], range: linkSuffix)
+            textStorage.addAttributes(Self.hiddenAttrs, range: linkSuffix)
 
-            // Style the link text
             textStorage.addAttributes([
-                .foregroundColor: colors.link,
+                .foregroundColor: Colors.link,
                 .underlineStyle: NSUnderlineStyle.single.rawValue
             ], range: textRange)
 
-            // Add actual link if valid URL
             let urlString = text.substring(with: urlRange)
             if let url = URL(string: urlString) {
                 textStorage.addAttribute(.link, value: url, range: textRange)
@@ -608,40 +528,21 @@ class LivePreviewNSTextView: NSTextView {
     // MARK: - Helpers
 
     private func rangesOverlap(_ range1: NSRange, _ range2: NSRange) -> Bool {
-        let start1 = range1.location
-        let end1 = range1.location + range1.length
-        let start2 = range2.location
-        let end2 = range2.location + range2.length
-
-        return start1 < end2 && start2 < end1
+        range1.location < range2.location + range2.length && range2.location < range1.location + range1.length
     }
 
-    // MARK: - Fonts & Colors
+    // MARK: - Static Colors (zero allocation)
 
-    private var baseFont: NSFont {
-        NSFont.systemFont(ofSize: 14, weight: .regular)
+    private enum Colors {
+        static let text = NSColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)
+        static let heading = NSColor(red: 0.93, green: 0.93, blue: 0.93, alpha: 1)
+        static let code = NSColor(red: 0.29, green: 0.85, blue: 0.50, alpha: 1)
+        static let codeBackground = NSColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)
+        static let link = NSColor(red: 0.29, green: 0.62, blue: 1.0, alpha: 1)
+        static let blockquote = NSColor(red: 0.60, green: 0.65, blue: 0.70, alpha: 1)
+        static let listBullet = NSColor(red: 0.55, green: 0.55, blue: 0.55, alpha: 1)
+        static let divider = NSColor(red: 0.30, green: 0.30, blue: 0.30, alpha: 1)
     }
-
-    private var monoFont: NSFont {
-        NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-    }
-
-    private var colors: LivePreviewColors {
-        LivePreviewColors()
-    }
-}
-
-// MARK: - Colors
-
-private struct LivePreviewColors {
-    let text = NSColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)        // #e0e0e0
-    let heading = NSColor(red: 0.93, green: 0.93, blue: 0.93, alpha: 1)     // #ededed
-    let code = NSColor(red: 0.29, green: 0.85, blue: 0.50, alpha: 1)        // #4ade80
-    let codeBackground = NSColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)
-    let link = NSColor(red: 0.29, green: 0.62, blue: 1.0, alpha: 1)         // #4a9eff
-    let blockquote = NSColor(red: 0.60, green: 0.65, blue: 0.70, alpha: 1)  // Muted gray-blue
-    let listBullet = NSColor(red: 0.55, green: 0.55, blue: 0.55, alpha: 1)  // #8c8c8c
-    let divider = NSColor(red: 0.30, green: 0.30, blue: 0.30, alpha: 1)     // #4d4d4d
 }
 
 #Preview {

@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Alternative window layout (currently unused - ContentView is the main entry point)
 struct MainWindowView: View {
     @Binding var document: MarkjasonDocument
     @State private var fileBrowserViewModel = FileBrowserViewModel()
@@ -15,7 +16,7 @@ struct MainWindowView: View {
                     max: Constants.sidebarMaxWidth
                 )
         } detail: {
-            EditorContainerView(document: $document)
+            Text("Editor placeholder")
         }
         .background(Theme.backgroundColor)
     }

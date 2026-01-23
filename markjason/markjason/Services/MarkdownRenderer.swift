@@ -68,70 +68,50 @@ private struct MarkdownWalker: MarkupWalker {
     private var orderedListCounter = 0
     private var isInBlockquote = false
 
-    // MARK: - Styling Constants
+    // MARK: - Cached Static Resources
 
-    private let colors = RendererColors()
+    private static let baseFont = NSFont.systemFont(ofSize: 15, weight: .regular)
+    private static let monoFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
 
-    private var baseFont: NSFont {
-        NSFont.systemFont(ofSize: 15, weight: .regular)
-    }
+    private static let baseParagraphStyle: NSParagraphStyle = {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 4
+        style.paragraphSpacing = 8
+        return style
+    }()
 
-    private var monoFont: NSFont {
-        NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
-    }
+    private static let baseAttributes: [NSAttributedString.Key: Any] = [
+        .font: baseFont,
+        .foregroundColor: Colors.text,
+        .paragraphStyle: baseParagraphStyle
+    ]
 
-    private var baseAttributes: [NSAttributedString.Key: Any] {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineSpacing = 4
-        paragraphStyle.paragraphSpacing = 8
-        return [
-            .font: baseFont,
-            .foregroundColor: colors.text,
-            .paragraphStyle: paragraphStyle
-        ]
-    }
+    private static let headingFonts: [Int: NSFont] = [
+        1: NSFont.systemFont(ofSize: 28, weight: .bold),
+        2: NSFont.systemFont(ofSize: 24, weight: .bold),
+        3: NSFont.systemFont(ofSize: 20, weight: .semibold),
+        4: NSFont.systemFont(ofSize: 18, weight: .semibold),
+        5: NSFont.systemFont(ofSize: 16, weight: .medium),
+        6: NSFont.systemFont(ofSize: 15, weight: .medium)
+    ]
+
+    private static let headingSpacings: [Int: (top: CGFloat, bottom: CGFloat)] = [
+        1: (24, 12), 2: (20, 12), 3: (16, 12), 4: (14, 12), 5: (12, 12), 6: (10, 12)
+    ]
 
     // MARK: - Block Elements
 
     mutating func visitHeading(_ heading: Heading) -> () {
-        let fontSize: CGFloat
-        let weight: NSFont.Weight
-        let topSpacing: CGFloat
-
-        switch heading.level {
-        case 1:
-            fontSize = 28
-            weight = .bold
-            topSpacing = 24
-        case 2:
-            fontSize = 24
-            weight = .bold
-            topSpacing = 20
-        case 3:
-            fontSize = 20
-            weight = .semibold
-            topSpacing = 16
-        case 4:
-            fontSize = 18
-            weight = .semibold
-            topSpacing = 14
-        case 5:
-            fontSize = 16
-            weight = .medium
-            topSpacing = 12
-        default:
-            fontSize = 15
-            weight = .medium
-            topSpacing = 10
-        }
+        let level = min(heading.level, 6)
+        let spacing = Self.headingSpacings[level] ?? (10, 12)
 
         let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.paragraphSpacingBefore = topSpacing
-        paragraphStyle.paragraphSpacing = 12
+        paragraphStyle.paragraphSpacingBefore = spacing.top
+        paragraphStyle.paragraphSpacing = spacing.bottom
 
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: fontSize, weight: weight),
-            .foregroundColor: colors.heading,
+            .font: Self.headingFonts[level] ?? Self.baseFont,
+            .foregroundColor: Colors.heading,
             .paragraphStyle: paragraphStyle
         ]
 
@@ -152,10 +132,10 @@ private struct MarkdownWalker: MarkupWalker {
             result.append(NSAttributedString(string: "\n"))
         }
 
-        var attrs = baseAttributes
+        var attrs = Self.baseAttributes
 
         if isInBlockquote {
-            attrs[.foregroundColor] = colors.blockquote
+            attrs[.foregroundColor] = Colors.blockquote
             let paragraphStyle = NSMutableParagraphStyle()
             paragraphStyle.headIndent = 20
             paragraphStyle.firstLineHeadIndent = 20
@@ -176,10 +156,9 @@ private struct MarkdownWalker: MarkupWalker {
             result.append(NSAttributedString(string: "\n"))
         }
 
-        // Add visual indicator
         let indicatorAttrs: [NSAttributedString.Key: Any] = [
-            .font: baseFont,
-            .foregroundColor: colors.blockquoteBorder
+            .font: Self.baseFont,
+            .foregroundColor: Colors.blockquoteBorder
         ]
         result.append(NSAttributedString(string: "│ ", attributes: indicatorAttrs))
 
@@ -203,9 +182,9 @@ private struct MarkdownWalker: MarkupWalker {
         paragraphStyle.tailIndent = -12
 
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: monoFont,
-            .foregroundColor: colors.code,
-            .backgroundColor: colors.codeBackground,
+            .font: Self.monoFont,
+            .foregroundColor: Colors.code,
+            .backgroundColor: Colors.codeBackground,
             .paragraphStyle: paragraphStyle
         ]
 
@@ -244,8 +223,8 @@ private struct MarkdownWalker: MarkupWalker {
         let bullet = ordered ? "\(index). " : "• "
 
         let bulletAttrs: [NSAttributedString.Key: Any] = [
-            .font: baseFont,
-            .foregroundColor: colors.listBullet
+            .font: Self.baseFont,
+            .foregroundColor: Colors.listBullet
         ]
 
         result.append(NSAttributedString(string: indent + bullet, attributes: bulletAttrs))
@@ -253,7 +232,7 @@ private struct MarkdownWalker: MarkupWalker {
         for child in item.children {
             if let paragraph = child as? Paragraph {
                 for inlineChild in paragraph.children {
-                    result.append(renderInlineContent(inlineChild, baseAttributes: baseAttributes))
+                    result.append(renderInlineContent(inlineChild, baseAttributes: Self.baseAttributes))
                 }
             } else {
                 visit(child)
@@ -269,7 +248,7 @@ private struct MarkdownWalker: MarkupWalker {
 
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 8),
-            .foregroundColor: colors.divider,
+            .foregroundColor: Colors.divider,
             .paragraphStyle: paragraphStyle
         ]
 
@@ -290,7 +269,7 @@ private struct MarkdownWalker: MarkupWalker {
 
         case let strong as Strong:
             var boldAttrs = baseAttributes
-            let currentFont = baseAttributes[.font] as? NSFont ?? baseFont
+            let currentFont = baseAttributes[.font] as? NSFont ?? Self.baseFont
             boldAttrs[.font] = NSFont.systemFont(ofSize: currentFont.pointSize, weight: .bold)
             for child in strong.children {
                 result.append(renderInlineContent(child, baseAttributes: boldAttrs))
@@ -298,7 +277,7 @@ private struct MarkdownWalker: MarkupWalker {
 
         case let emphasis as Emphasis:
             var italicAttrs = baseAttributes
-            let currentFont = baseAttributes[.font] as? NSFont ?? baseFont
+            let currentFont = baseAttributes[.font] as? NSFont ?? Self.baseFont
             if let italicFont = NSFontManager.shared.font(
                 withFamily: currentFont.familyName ?? "System",
                 traits: .italicFontMask,
@@ -313,14 +292,14 @@ private struct MarkdownWalker: MarkupWalker {
 
         case let inlineCode as InlineCode:
             var codeAttrs = baseAttributes
-            codeAttrs[.font] = monoFont
-            codeAttrs[.foregroundColor] = colors.inlineCode
-            codeAttrs[.backgroundColor] = colors.inlineCodeBackground
+            codeAttrs[.font] = Self.monoFont
+            codeAttrs[.foregroundColor] = Colors.inlineCode
+            codeAttrs[.backgroundColor] = Colors.inlineCodeBackground
             result.append(NSAttributedString(string: " " + inlineCode.code + " ", attributes: codeAttrs))
 
         case let link as Markdown.Link:
             var linkAttrs = baseAttributes
-            linkAttrs[.foregroundColor] = colors.link
+            linkAttrs[.foregroundColor] = Colors.link
             linkAttrs[.underlineStyle] = NSUnderlineStyle.single.rawValue
             if let destination = link.destination, let url = URL(string: destination) {
                 linkAttrs[.link] = url
@@ -331,18 +310,17 @@ private struct MarkdownWalker: MarkupWalker {
 
         case let image as Markdown.Image:
             var linkAttrs = baseAttributes
-            linkAttrs[.foregroundColor] = colors.link
+            linkAttrs[.foregroundColor] = Colors.link
             let altText = image.plainText.isEmpty ? "[image]" : "[\(image.plainText)]"
             result.append(NSAttributedString(string: altText, attributes: linkAttrs))
 
-        case let softBreak as SoftBreak:
+        case _ as SoftBreak:
             result.append(NSAttributedString(string: " ", attributes: baseAttributes))
 
-        case let lineBreak as LineBreak:
+        case _ as LineBreak:
             result.append(NSAttributedString(string: "\n", attributes: baseAttributes))
 
         default:
-            // For any unhandled markup, try to render children
             if let container = markup as? any BlockContainer {
                 for child in container.blockChildren {
                     result.append(renderInlineContent(child, baseAttributes: baseAttributes))
@@ -357,27 +335,25 @@ private struct MarkdownWalker: MarkupWalker {
         return result
     }
 
-    // MARK: - Skip default traversal for handled elements
-
     mutating func visitDocument(_ document: Document) -> () {
         for child in document.children {
             visit(child)
         }
     }
-}
 
-// MARK: - Colors
+    // MARK: - Static Colors (zero allocation)
 
-private struct RendererColors {
-    let text = NSColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)           // #e0e0e0
-    let heading = NSColor(red: 0.93, green: 0.93, blue: 0.93, alpha: 1)        // #ededed (slightly brighter)
-    let code = NSColor(red: 0.29, green: 0.85, blue: 0.50, alpha: 1)           // #4ade80
-    let codeBackground = NSColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1) // Darker background
-    let inlineCode = NSColor(red: 0.29, green: 0.85, blue: 0.50, alpha: 1)     // #4ade80
-    let inlineCodeBackground = NSColor(red: 0.15, green: 0.15, blue: 0.15, alpha: 1)
-    let link = NSColor(red: 0.29, green: 0.62, blue: 1.0, alpha: 1)            // #4a9eff
-    let blockquote = NSColor(red: 0.60, green: 0.65, blue: 0.70, alpha: 1)     // Muted gray-blue
-    let blockquoteBorder = NSColor(red: 0.40, green: 0.40, blue: 0.40, alpha: 1)
-    let listBullet = NSColor(red: 0.55, green: 0.55, blue: 0.55, alpha: 1)     // #8c8c8c
-    let divider = NSColor(red: 0.30, green: 0.30, blue: 0.30, alpha: 1)        // #4d4d4d
+    private enum Colors {
+        static let text = NSColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)
+        static let heading = NSColor(red: 0.93, green: 0.93, blue: 0.93, alpha: 1)
+        static let code = NSColor(red: 0.29, green: 0.85, blue: 0.50, alpha: 1)
+        static let codeBackground = NSColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)
+        static let inlineCode = NSColor(red: 0.29, green: 0.85, blue: 0.50, alpha: 1)
+        static let inlineCodeBackground = NSColor(red: 0.15, green: 0.15, blue: 0.15, alpha: 1)
+        static let link = NSColor(red: 0.29, green: 0.62, blue: 1.0, alpha: 1)
+        static let blockquote = NSColor(red: 0.60, green: 0.65, blue: 0.70, alpha: 1)
+        static let blockquoteBorder = NSColor(red: 0.40, green: 0.40, blue: 0.40, alpha: 1)
+        static let listBullet = NSColor(red: 0.55, green: 0.55, blue: 0.55, alpha: 1)
+        static let divider = NSColor(red: 0.30, green: 0.30, blue: 0.30, alpha: 1)
+    }
 }

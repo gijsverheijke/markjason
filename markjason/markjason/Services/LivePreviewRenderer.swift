@@ -1,8 +1,7 @@
 import AppKit
 import Markdown
 
-/// Fast block detection and styling for Live Preview mode using swift-markdown.
-/// Parses markdown in microseconds and provides source ranges for styling.
+/// Fast block detection for Live Preview mode using swift-markdown.
 final class LivePreviewRenderer {
     static let shared = LivePreviewRenderer()
 
@@ -16,47 +15,36 @@ final class LivePreviewRenderer {
 
     // MARK: - Block Detection
 
-    /// Information about a parsed markdown block.
     struct BlockInfo {
         let range: NSRange
         let type: BlockType
-        let level: Int  // For headings
+        let level: Int
     }
 
     enum BlockType {
-        case heading
-        case paragraph
-        case codeBlock
-        case blockquote
-        case listItem
-        case thematicBreak
-        case unknown
+        case heading, paragraph, codeBlock, blockquote, listItem, thematicBreak, unknown
     }
 
-    /// Parses the markdown and returns block information with source ranges.
-    /// Results are cached for instant re-queries.
     func parseBlocks(in text: String) -> [BlockInfo] {
         let hash = text.hashValue
 
-        // Check cache
         if let cached = cacheQueue.sync(execute: { blockRangeCache[hash] }) {
             return cached
         }
 
-        // Parse with swift-markdown
+        // Build line offset table once for O(1) line lookups
+        let lineOffsets = buildLineOffsets(text)
         let document = Document(parsing: text)
         var blocks: [BlockInfo] = []
 
-        // Walk the AST to collect block information
         for child in document.children {
-            if let blockInfo = extractBlockInfo(from: child, in: text) {
+            if let blockInfo = extractBlockInfo(from: child, lineOffsets: lineOffsets, textLength: text.count) {
                 blocks.append(blockInfo)
             }
         }
 
-        // Cache results
         cacheQueue.async { [weak self] in
-            guard let self = self else { return }
+            guard let self else { return }
             if self.blockRangeCache.count > self.maxCacheSize {
                 self.blockRangeCache.removeAll()
             }
@@ -66,10 +54,23 @@ final class LivePreviewRenderer {
         return blocks
     }
 
-    private func extractBlockInfo(from markup: any Markup, in text: String) -> BlockInfo? {
+    /// Builds array of character offsets for each line start (O(n) once, enables O(1) lookups)
+    private func buildLineOffsets(_ text: String) -> [Int] {
+        var offsets = [0]
+        var offset = 0
+        for char in text {
+            offset += 1
+            if char == "\n" {
+                offsets.append(offset)
+            }
+        }
+        return offsets
+    }
+
+    private func extractBlockInfo(from markup: any Markup, lineOffsets: [Int], textLength: Int) -> BlockInfo? {
         guard let range = markup.range else { return nil }
 
-        let nsRange = sourceRangeToNSRange(range, in: text)
+        let nsRange = sourceRangeToNSRange(range, lineOffsets: lineOffsets, textLength: textLength)
         guard nsRange.location != NSNotFound else { return nil }
 
         switch markup {
@@ -83,75 +84,60 @@ final class LivePreviewRenderer {
             return BlockInfo(range: nsRange, type: .blockquote, level: 0)
         case _ as ThematicBreak:
             return BlockInfo(range: nsRange, type: .thematicBreak, level: 0)
-        case let list as UnorderedList:
-            // Return each list item separately
-            return BlockInfo(range: nsRange, type: .listItem, level: 0)
-        case let list as OrderedList:
+        case _ as UnorderedList, _ as OrderedList:
             return BlockInfo(range: nsRange, type: .listItem, level: 0)
         default:
             return BlockInfo(range: nsRange, type: .unknown, level: 0)
         }
     }
 
-    /// Converts swift-markdown SourceRange to NSRange.
-    private func sourceRangeToNSRange(_ range: SourceRange, in text: String) -> NSRange {
-        let lines = text.components(separatedBy: "\n")
+    /// O(1) conversion using pre-computed line offsets
+    private func sourceRangeToNSRange(_ range: SourceRange, lineOffsets: [Int], textLength: Int) -> NSRange {
+        let startLine = range.lowerBound.line - 1
+        let endLine = range.upperBound.line - 1
 
-        // Calculate start offset
-        var startOffset = 0
-        for i in 0..<(range.lowerBound.line - 1) {
-            if i < lines.count {
-                startOffset += lines[i].count + 1  // +1 for newline
-            }
+        let startOffset: Int
+        if startLine < lineOffsets.count {
+            startOffset = lineOffsets[startLine] + range.lowerBound.column - 1
+        } else {
+            startOffset = textLength
         }
-        startOffset += range.lowerBound.column - 1
 
-        // Calculate end offset
-        var endOffset = 0
-        for i in 0..<(range.upperBound.line - 1) {
-            if i < lines.count {
-                endOffset += lines[i].count + 1
-            }
+        let endOffset: Int
+        if endLine < lineOffsets.count {
+            endOffset = lineOffsets[endLine] + range.upperBound.column - 1
+        } else {
+            endOffset = textLength
         }
-        endOffset += range.upperBound.column - 1
 
-        let location = max(0, min(startOffset, text.count))
-        let length = max(0, endOffset - startOffset)
+        let location = max(0, min(startOffset, textLength))
+        let length = max(0, min(endOffset - startOffset, textLength - location))
 
-        return NSRange(location: location, length: min(length, text.count - location))
+        return NSRange(location: location, length: length)
     }
 
-    /// Finds the block range containing the cursor position.
     func findBlockRange(cursorPosition: Int, in text: String) -> NSRange {
-        guard !text.isEmpty else {
-            return NSRange(location: 0, length: 0)
-        }
+        guard !text.isEmpty else { return NSRange(location: 0, length: 0) }
 
         let blocks = parseBlocks(in: text)
 
-        // Find the block containing the cursor
         for block in blocks {
             if block.range.contains(cursorPosition) ||
-               (cursorPosition == block.range.location + block.range.length) {
+               cursorPosition == block.range.location + block.range.length {
                 return block.range
             }
         }
 
-        // Fallback: find block by line analysis
         return findBlockRangeByLine(cursorPosition: cursorPosition, in: text)
     }
 
-    /// Fallback block detection for edge cases.
     private func findBlockRangeByLine(cursorPosition: Int, in text: String) -> NSRange {
         let nsText = text as NSString
         let length = nsText.length
-
-        // Clamp cursor position
         let position = max(0, min(cursorPosition, length))
 
-        // Find line boundaries
         var lineStart = position
-        while lineStart > 0 && nsText.character(at: lineStart - 1) != 10 { // \n
+        while lineStart > 0 && nsText.character(at: lineStart - 1) != 10 {
             lineStart -= 1
         }
 
@@ -163,7 +149,6 @@ final class LivePreviewRenderer {
         return NSRange(location: lineStart, length: lineEnd - lineStart)
     }
 
-    /// Clears the block range cache.
     func clearCache() {
         cacheQueue.async { [weak self] in
             self?.blockRangeCache.removeAll()
@@ -171,10 +156,8 @@ final class LivePreviewRenderer {
     }
 }
 
-// MARK: - NSRange Extension
-
 extension NSRange {
     func contains(_ location: Int) -> Bool {
-        return location >= self.location && location < self.location + self.length
+        location >= self.location && location < self.location + self.length
     }
 }
