@@ -228,6 +228,25 @@ class DocumentManager {
         }
     }
 
+    /// Close all open documents
+    func closeAllDocuments() {
+        openDocuments.removeAll()
+        selectedDocumentId = nil
+    }
+
+    /// Close only documents without unsaved changes
+    func closeSavedDocuments() {
+        let savedDocIds = openDocuments.filter { !$0.hasUnsavedChanges }.map { $0.id }
+        for id in savedDocIds {
+            closeDocument(id: id)
+        }
+    }
+
+    /// Check if there are any saved (closeable) documents
+    var hasSavedDocuments: Bool {
+        openDocuments.contains { !$0.hasUnsavedChanges }
+    }
+
     /// Save the specified document
     func saveDocument(id: UUID) {
         guard let document = openDocuments.first(where: { $0.id == id }) else { return }

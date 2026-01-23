@@ -4,37 +4,71 @@ struct DocumentTabBar: View {
     @Bindable var documentManager: DocumentManager
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                ForEach(documentManager.openDocuments) { doc in
-                    DocumentTab(
-                        document: doc,
-                        isSelected: documentManager.selectedDocumentId == doc.id,
-                        onSelect: {
-                            documentManager.selectedDocumentId = doc.id
-                        },
-                        onClose: {
-                            documentManager.closeDocument(id: doc.id)
-                        },
-                        onRename: {
-                            documentManager.startRename(document: doc)
-                        }
-                    )
-                }
+        HStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(documentManager.openDocuments) { doc in
+                        DocumentTab(
+                            document: doc,
+                            isSelected: documentManager.selectedDocumentId == doc.id,
+                            onSelect: {
+                                documentManager.selectedDocumentId = doc.id
+                            },
+                            onClose: {
+                                documentManager.closeDocument(id: doc.id)
+                            },
+                            onRename: {
+                                documentManager.startRename(document: doc)
+                            }
+                        )
+                    }
 
-                // New tab button
-                Button {
-                    documentManager.newDocument()
+                    // New tab button
+                    Button {
+                        documentManager.newDocument()
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.secondaryTextColor)
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .help("New document")
+
+                    Spacer()
+                }
+            }
+
+            // Tab management buttons (right side)
+            if !documentManager.openDocuments.isEmpty {
+                Divider()
+                    .frame(height: 20)
+                    .padding(.horizontal, 4)
+
+                Menu {
+                    Button {
+                        documentManager.closeSavedDocuments()
+                    } label: {
+                        Label("Close Saved", systemImage: "doc.badge.ellipsis")
+                    }
+                    .disabled(!documentManager.hasSavedDocuments)
+
+                    Button(role: .destructive) {
+                        documentManager.closeAllDocuments()
+                    } label: {
+                        Label("Close All", systemImage: "xmark.circle")
+                    }
                 } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "ellipsis")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.secondaryTextColor)
                         .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.plain)
-                .help("New document")
-
-                Spacer()
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("Tab actions")
+                .padding(.trailing, 8)
             }
         }
         .frame(height: 36)
