@@ -96,11 +96,16 @@ struct DocumentTab: View {
                 .font(.system(size: 11))
                 .foregroundColor(document.documentType == .markdown ? Theme.markdownColor : Theme.jsonColor)
 
-            // Document name
+            // Document name (double-click to rename)
             Text(document.displayName)
                 .font(.system(size: 12))
                 .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
                 .lineLimit(1)
+                .onTapGesture(count: 2) {
+                    if canRename {
+                        onRename()
+                    }
+                }
 
             // Unsaved indicator or close button
             if document.hasUnsavedChanges && !isHovering {
