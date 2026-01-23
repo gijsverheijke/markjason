@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct FileBrowserView: View {
     @Bindable var viewModel: FileBrowserViewModel
@@ -20,6 +21,19 @@ struct FileBrowserView: View {
             }
         }
         .background(Theme.sidebarBackgroundColor)
+        .alert("Delete \(viewModel.itemToDelete?.isDirectory == true ? "Folder" : "File")?",
+               isPresented: $viewModel.showDeleteConfirmation) {
+            Button("Cancel", role: .cancel) {
+                viewModel.cancelDelete()
+            }
+            Button("Move to Trash", role: .destructive) {
+                viewModel.confirmDelete()
+            }
+        } message: {
+            if let item = viewModel.itemToDelete {
+                Text("Are you sure you want to move \"\(item.name)\" to the Trash?")
+            }
+        }
     }
 
     private var headerView: some View {
@@ -31,6 +45,42 @@ struct FileBrowserView: View {
                     .lineLimit(1)
 
                 Spacer()
+                
+                // New file menu
+                Menu {
+                    Button {
+                        if let folder = viewModel.currentFolderURL {
+                            viewModel.createFile(type: .markdown, inFolder: folder)
+                        }
+                    } label: {
+                        Label("New Markdown File", systemImage: "doc.text")
+                    }
+                    
+                    Button {
+                        if let folder = viewModel.currentFolderURL {
+                            viewModel.createFile(type: .json, inFolder: folder)
+                        }
+                    } label: {
+                        Label("New JSON File", systemImage: "curlybraces")
+                    }
+                    
+                    Divider()
+                    
+                    Button {
+                        if let folder = viewModel.currentFolderURL {
+                            viewModel.createFolder(inFolder: folder)
+                        }
+                    } label: {
+                        Label("New Folder", systemImage: "folder.badge.plus")
+                    }
+                } label: {
+                    Image(systemName: "plus")
+                        .foregroundColor(Theme.accentColor)
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("New file or folder")
 
                 Button {
                     viewModel.closeFolder()
@@ -141,6 +191,8 @@ struct FileTreeRow: View {
     @Binding var selectedFileURL: URL?
     var viewModel: FileBrowserViewModel
     let depth: Int
+    
+    @State private var isDropTargeted: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -185,7 +237,7 @@ struct FileTreeRow: View {
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(selectedFileURL == item.url ? Theme.sidebarSelectedColor : Color.clear)
+                    .fill(backgroundColor)
             )
             .contentShape(Rectangle())
             .onTapGesture {
@@ -198,26 +250,33 @@ struct FileTreeRow: View {
                 }
             }
             .contextMenu {
-                if !item.isDirectory, item.fileType != nil {
-                    Button("Open") {
-                        selectedFileURL = item.url
-                    }
-
-                    Divider()
-
-                    Button("Rename...") {
-                        // Find if this document is open, or open it first then rename
-                        let documentManager = DocumentManager.shared
-                        if let existingDoc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
-                            documentManager.startRename(document: existingDoc)
-                        } else {
-                            // Open the document first, then start rename
-                            documentManager.openDocument(at: item.url)
-                            if let doc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
-                                documentManager.startRename(document: doc)
-                            }
-                        }
-                    }
+                contextMenuContent
+            }
+            // Drag source for files and folders
+            .draggable(item.url) {
+                // Drag preview
+                HStack(spacing: 4) {
+                    iconView
+                    Text(item.name)
+                        .font(Theme.sidebarFont)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Theme.sidebarBackgroundColor)
+                .cornerRadius(4)
+            }
+            // Drop target for folders
+            .dropDestination(for: URL.self) { droppedURLs, _ in
+                guard item.isDirectory, let sourceURL = droppedURLs.first else { return false }
+                // Don't allow dropping onto itself or its own children
+                if sourceURL == item.url || item.url.path.hasPrefix(sourceURL.path) {
+                    return false
+                }
+                viewModel.moveItem(from: sourceURL, to: item.url)
+                return true
+            } isTargeted: { targeted in
+                if item.isDirectory {
+                    isDropTargeted = targeted
                 }
             }
 
@@ -231,6 +290,94 @@ struct FileTreeRow: View {
                         depth: depth + 1
                     )
                 }
+            }
+        }
+    }
+    
+    private var backgroundColor: Color {
+        if isDropTargeted {
+            return Theme.accentColor.opacity(0.3)
+        } else if selectedFileURL == item.url {
+            return Theme.sidebarSelectedColor
+        }
+        return Color.clear
+    }
+    
+    @ViewBuilder
+    private var contextMenuContent: some View {
+        if item.isDirectory {
+            // Folder context menu
+            Button {
+                viewModel.createFile(type: .markdown, inFolder: item.url)
+            } label: {
+                Label("New Markdown File", systemImage: "doc.text")
+            }
+            
+            Button {
+                viewModel.createFile(type: .json, inFolder: item.url)
+            } label: {
+                Label("New JSON File", systemImage: "curlybraces")
+            }
+            
+            Button {
+                viewModel.createFolder(inFolder: item.url)
+            } label: {
+                Label("New Folder", systemImage: "folder.badge.plus")
+            }
+            
+            Divider()
+            
+            Button {
+                NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: item.url.path)
+            } label: {
+                Label("Show in Finder", systemImage: "folder")
+            }
+            
+            Divider()
+            
+            Button(role: .destructive) {
+                viewModel.requestDelete(item: item)
+            } label: {
+                Label("Move to Trash", systemImage: "trash")
+            }
+        } else if item.fileType != nil {
+            // File context menu
+            Button {
+                selectedFileURL = item.url
+            } label: {
+                Label("Open", systemImage: "doc")
+            }
+            
+            Divider()
+            
+            Button {
+                // Find if this document is open, or open it first then rename
+                let documentManager = DocumentManager.shared
+                if let existingDoc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
+                    documentManager.startRename(document: existingDoc)
+                } else {
+                    // Open the document first, then start rename
+                    documentManager.openDocument(at: item.url)
+                    if let doc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
+                        documentManager.startRename(document: doc)
+                    }
+                }
+            } label: {
+                Label("Rename...", systemImage: "pencil")
+            }
+            
+            Button {
+                NSWorkspace.shared.activateFileViewerSelecting([item.url])
+            } label: {
+                Label("Show in Finder", systemImage: "folder")
+            }
+            
+            Divider()
+            
+            Button(role: .destructive) {
+                viewModel.requestDelete(item: item)
+            } label: {
+                Label("Move to Trash", systemImage: "trash")
             }
         }
     }

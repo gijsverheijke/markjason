@@ -9,6 +9,10 @@ class FileBrowserViewModel {
     var rootItem: FileItem?
     var isLoading: Bool = false
     var errorMessage: String?
+    
+    // Delete confirmation state
+    var showDeleteConfirmation: Bool = false
+    var itemToDelete: FileItem?
 
     private var fileWatcher: FileWatcher?
     private(set) var currentFolderURL: URL?
@@ -195,6 +199,135 @@ class FileBrowserViewModel {
         if securityScopedAccess, let url = currentFolderURL {
             url.stopAccessingSecurityScopedResource()
             securityScopedAccess = false
+        }
+    }
+    
+    // MARK: - File Operations
+    
+    /// Create a new file of the specified type in the given folder
+    func createFile(type: DocumentType, inFolder folderURL: URL) {
+        let ext = type == .markdown ? "md" : "json"
+        var filename = "Untitled.\(ext)"
+        var counter = 1
+        var fileURL = folderURL.appendingPathComponent(filename)
+        
+        // Find unique filename
+        while FileManager.default.fileExists(atPath: fileURL.path) {
+            filename = "Untitled \(counter).\(ext)"
+            fileURL = folderURL.appendingPathComponent(filename)
+            counter += 1
+        }
+        
+        // Create file with initial content
+        let initialContent = type == .markdown ? "# " : "{}"
+        do {
+            try initialContent.write(to: fileURL, atomically: true, encoding: .utf8)
+            refresh()
+            
+            // Open the new file in the editor
+            DocumentManager.shared.openDocument(at: fileURL)
+            
+            // Start rename so user can name it
+            if let doc = DocumentManager.shared.openDocuments.first(where: { $0.url == fileURL }) {
+                DocumentManager.shared.startRename(document: doc)
+            }
+        } catch {
+            errorMessage = "Failed to create file: \(error.localizedDescription)"
+        }
+    }
+    
+    /// Create a new folder in the given parent folder
+    func createFolder(inFolder parentURL: URL) {
+        var folderName = "New Folder"
+        var counter = 1
+        var folderURL = parentURL.appendingPathComponent(folderName)
+        
+        // Find unique folder name
+        while FileManager.default.fileExists(atPath: folderURL.path) {
+            folderName = "New Folder \(counter)"
+            folderURL = parentURL.appendingPathComponent(folderName)
+            counter += 1
+        }
+        
+        do {
+            try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: false)
+            refresh()
+        } catch {
+            errorMessage = "Failed to create folder: \(error.localizedDescription)"
+        }
+    }
+    
+    /// Request to delete an item (shows confirmation)
+    func requestDelete(item: FileItem) {
+        itemToDelete = item
+        showDeleteConfirmation = true
+    }
+    
+    /// Confirm and execute deletion
+    func confirmDelete() {
+        guard let item = itemToDelete else { return }
+        
+        do {
+            // Close the document if it's open
+            if !item.isDirectory {
+                if let doc = DocumentManager.shared.openDocuments.first(where: { $0.url == item.url }) {
+                    DocumentManager.shared.closeDocument(id: doc.id)
+                }
+            }
+            
+            // Move to trash instead of permanent delete
+            try FileManager.default.trashItem(at: item.url, resultingItemURL: nil)
+            refresh()
+        } catch {
+            errorMessage = "Failed to delete: \(error.localizedDescription)"
+        }
+        
+        itemToDelete = nil
+        showDeleteConfirmation = false
+    }
+    
+    /// Cancel deletion
+    func cancelDelete() {
+        itemToDelete = nil
+        showDeleteConfirmation = false
+    }
+    
+    /// Move a file or folder to a new location
+    func moveItem(from sourceURL: URL, to destinationFolderURL: URL) {
+        let filename = sourceURL.lastPathComponent
+        let destinationURL = destinationFolderURL.appendingPathComponent(filename)
+        
+        // Don't move to same location
+        if sourceURL.deletingLastPathComponent() == destinationFolderURL {
+            return
+        }
+        
+        // Check if destination already exists
+        if FileManager.default.fileExists(atPath: destinationURL.path) {
+            errorMessage = "A file with this name already exists in the destination"
+            return
+        }
+        
+        do {
+            try FileManager.default.moveItem(at: sourceURL, to: destinationURL)
+            
+            // Update any open document's URL
+            if let doc = DocumentManager.shared.openDocuments.first(where: { $0.url == sourceURL }) {
+                doc.url = destinationURL
+            }
+            
+            refresh()
+        } catch {
+            errorMessage = "Failed to move: \(error.localizedDescription)"
+        }
+    }
+    
+    /// Get the parent folder URL for an item (or the item itself if it's a folder)
+    func getTargetFolder(for item: FileItem) -> URL {
+        if item.isDirectory {
+            return item.url
+        } else {
+            return item.url.deletingLastPathComponent()
         }
     }
 }

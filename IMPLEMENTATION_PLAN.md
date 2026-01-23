@@ -28,8 +28,8 @@ A native macOS app for reading and editing Markdown and JSON files.
 
 **Additional functions to add:**
 - close all, close saved buttons in the tabs bar (what UI? Familiar pattern from VS Code) ✅
-- Ability to move files in the file browser
-- Create and rename files in the file browser
+- Ability to move files in the file browser ✅
+- Create and rename files in the file browser ✅
 - Rename files in the tabs bar
 - A simple, nice looking markdown syntax guide that opens up. Easily accessible
 - Keyboard shortcuts to switch tabs, what are they? Create another simple keyboard shortcut guide under "CMD+?"
