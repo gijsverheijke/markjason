@@ -44,9 +44,12 @@
 		AAA00001036 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AAA00002036 /* Assets.xcassets */; };
 		AAA00001040 /* DocumentManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002040 /* DocumentManager.swift */; };
 		AAA00001041 /* DocumentTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002041 /* DocumentTabBar.swift */; };
-		AAA00001042 /* LivePreviewTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002042 /* LivePreviewTextView.swift */; };
-		AAA00001043 /* LivePreviewRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002043 /* LivePreviewRenderer.swift */; };
 		AAA00001050 /* Markdown in Frameworks */ = {isa = PBXBuildFile; productRef = AAA00051001 /* Markdown */; };
+		AAA00001060 /* ResourcePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002060 /* ResourcePool.swift */; };
+		AAA00001061 /* AttributedStringBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002061 /* AttributedStringBuilder.swift */; };
+		AAA00001062 /* CodeBlockHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002062 /* CodeBlockHighlighter.swift */; };
+		AAA00001063 /* TableRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002063 /* TableRenderer.swift */; };
+		AAA00001064 /* LRUCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002064 /* LRUCache.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -90,8 +93,11 @@
 		AAA00002039 /* markjason.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = markjason.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AAA00002040 /* DocumentManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentManager.swift; sourceTree = "<group>"; };
 		AAA00002041 /* DocumentTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentTabBar.swift; sourceTree = "<group>"; };
-		AAA00002042 /* LivePreviewTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePreviewTextView.swift; sourceTree = "<group>"; };
-		AAA00002043 /* LivePreviewRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePreviewRenderer.swift; sourceTree = "<group>"; };
+		AAA00002060 /* ResourcePool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourcePool.swift; sourceTree = "<group>"; };
+		AAA00002061 /* AttributedStringBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttributedStringBuilder.swift; sourceTree = "<group>"; };
+		AAA00002062 /* CodeBlockHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeBlockHighlighter.swift; sourceTree = "<group>"; };
+		AAA00002063 /* TableRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableRenderer.swift; sourceTree = "<group>"; };
+		AAA00002064 /* LRUCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LRUCache.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -190,7 +196,11 @@
 				AAA00002031 /* JSONValidator.swift */,
 				AAA00002032 /* AutoSaveService.swift */,
 				AAA00002033 /* DefaultAppService.swift */,
-				AAA00002043 /* LivePreviewRenderer.swift */,
+				AAA00002060 /* ResourcePool.swift */,
+				AAA00002061 /* AttributedStringBuilder.swift */,
+				AAA00002062 /* CodeBlockHighlighter.swift */,
+				AAA00002063 /* TableRenderer.swift */,
+				AAA00002064 /* LRUCache.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -267,7 +277,6 @@
 				AAA00002021 /* MarkdownPreviewView.swift */,
 				AAA00002022 /* JSONEditorView.swift */,
 				AAA00002023 /* SyntaxTextView.swift */,
-				AAA00002042 /* LivePreviewTextView.swift */,
 			);
 			path = Editor;
 			sourceTree = "<group>";
@@ -417,8 +426,11 @@
 				AAA00001035 /* Theme.swift in Sources */,
 				AAA00001040 /* DocumentManager.swift in Sources */,
 				AAA00001041 /* DocumentTabBar.swift in Sources */,
-				AAA00001042 /* LivePreviewTextView.swift in Sources */,
-				AAA00001043 /* LivePreviewRenderer.swift in Sources */,
+				AAA00001060 /* ResourcePool.swift in Sources */,
+				AAA00001061 /* AttributedStringBuilder.swift in Sources */,
+				AAA00001062 /* CodeBlockHighlighter.swift in Sources */,
+				AAA00001063 /* TableRenderer.swift in Sources */,
+				AAA00001064 /* LRUCache.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

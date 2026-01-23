@@ -1,0 +1,162 @@
+import AppKit
+
+/// Reusable attributed string builder that minimizes allocations.
+/// Uses a single internal buffer that can be reset and reused.
+final class AttributedStringBuilder {
+    private var buffer: NSMutableAttributedString
+    private let pool = ResourcePool.shared
+
+    init() {
+        buffer = NSMutableAttributedString()
+    }
+
+    // MARK: - Buffer Management
+
+    /// Clears the buffer for reuse without deallocating memory.
+    func reset() {
+        if buffer.length > 0 {
+            buffer.deleteCharacters(in: NSRange(location: 0, length: buffer.length))
+        }
+    }
+
+    /// Returns the current length of the buffer.
+    var length: Int {
+        buffer.length
+    }
+
+    /// Returns true if the buffer is empty.
+    var isEmpty: Bool {
+        buffer.length == 0
+    }
+
+    /// Returns the underlying string content.
+    var string: String {
+        buffer.string
+    }
+
+    /// Returns true if the buffer ends with a newline.
+    var endsWithNewline: Bool {
+        buffer.string.hasSuffix("\n")
+    }
+
+    // MARK: - Append Operations
+
+    /// Appends a string with the given attributes.
+    func append(_ string: String, attributes: [NSAttributedString.Key: Any]) {
+        buffer.append(NSAttributedString(string: string, attributes: attributes))
+    }
+
+    /// Appends a string with base attributes from the resource pool.
+    func appendText(_ string: String) {
+        buffer.append(NSAttributedString(string: string, attributes: pool.baseAttributes))
+    }
+
+    /// Appends an attributed string.
+    func append(_ attributedString: NSAttributedString) {
+        buffer.append(attributedString)
+    }
+
+    /// Appends a newline with base attributes.
+    func appendNewline() {
+        buffer.append(pool.newline)
+    }
+
+    /// Ensures the buffer ends with a newline.
+    func ensureNewline() {
+        if buffer.length > 0 && !buffer.string.hasSuffix("\n") {
+            appendNewline()
+        }
+    }
+
+    // MARK: - Block Element Helpers
+
+    /// Appends a heading with proper styling.
+    func appendHeading(level: Int, content: NSAttributedString) {
+        ensureNewline()
+        let clampedLevel = min(max(level, 1), 6)
+        if let attrs = pool.headingAttributes[clampedLevel] {
+            let heading = NSMutableAttributedString(attributedString: content)
+            heading.addAttributes(attrs, range: NSRange(location: 0, length: heading.length))
+            buffer.append(heading)
+        } else {
+            buffer.append(content)
+        }
+        appendNewline()
+    }
+
+    /// Appends a code block with syntax highlighting.
+    func appendCodeBlock(_ code: String, language: String?) {
+        ensureNewline()
+
+        // Get highlighted code from CodeBlockHighlighter
+        let highlightedCode = CodeBlockHighlighter.shared.highlight(code: code, language: language)
+
+        // Apply code block paragraph style
+        let styledCode = NSMutableAttributedString(attributedString: highlightedCode)
+        styledCode.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: NSRange(location: 0, length: styledCode.length))
+        styledCode.addAttribute(.paragraphStyle, value: pool.codeBlockParagraphStyle, range: NSRange(location: 0, length: styledCode.length))
+
+        buffer.append(styledCode)
+
+        if !styledCode.string.hasSuffix("\n") {
+            append("\n", attributes: pool.codeBlockAttributes)
+        }
+    }
+
+    /// Appends a blockquote indicator.
+    func appendBlockquoteIndicator() {
+        ensureNewline()
+        append(pool.blockquoteIndicator, attributes: pool.blockquoteIndicatorAttributes)
+    }
+
+    /// Appends a list bullet or number.
+    func appendListMarker(ordered: Bool, index: Int, depth: Int) {
+        let indent = pool.listIndent(depth: depth)
+        let marker = ordered ? pool.numberedMarker(index) : pool.bullet
+        append(indent + marker, attributes: pool.listBulletAttributes)
+    }
+
+    /// Appends a thematic break (horizontal rule).
+    func appendThematicBreak() {
+        ensureNewline()
+        append(pool.thematicBreak + "\n", attributes: pool.thematicBreakAttributes)
+    }
+
+    // MARK: - Inline Element Helpers
+
+    /// Appends inline code.
+    func appendInlineCode(_ code: String) {
+        var attrs = pool.inlineCodeAttributes
+        attrs[.font] = pool.monoFont
+        append(" " + code + " ", attributes: attrs)
+    }
+
+    /// Appends a link.
+    func appendLink(text: String, url: URL?) {
+        var attrs = pool.baseAttributes
+        attrs[.foregroundColor] = ResourcePool.Colors.link
+        attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue
+        if let url = url {
+            attrs[.link] = url
+        }
+        append(text, attributes: attrs)
+    }
+
+    // MARK: - Result Extraction
+
+    /// Returns the result without copying (caller must not modify).
+    /// Use this when you immediately copy/cache the result.
+    func borrowResult() -> NSAttributedString {
+        buffer
+    }
+
+    /// Returns a copy of the result that the caller owns.
+    func copyResult() -> NSAttributedString {
+        buffer.copy() as! NSAttributedString
+    }
+
+    /// Returns the result as a mutable string for further modification.
+    func mutableResult() -> NSMutableAttributedString {
+        buffer.mutableCopy() as! NSMutableAttributedString
+    }
+}
