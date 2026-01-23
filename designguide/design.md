@@ -11,5 +11,10 @@ VS Code / Cursor is a reference because that is what our users will be used to. 
 
 Svtle: https://svbtle.com/signup
 
+There are two screenshots in this folder with some guidance as well. 
 
+## Typography
+Choose a readable but distinctive, memorable font! No stale choices, Dare to be Different
+
+## 
 

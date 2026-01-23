@@ -64,6 +64,10 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.isAutomaticTextCompletionEnabled = false
         textView.isAutomaticLinkDetectionEnabled = false
 
+        // Set typing attributes to match syntax highlighting font
+        // This ensures text appears in the correct font immediately while typing
+        textView.typingAttributes = SyntaxHighlightingTextView.baseAttributes
+
         textView.language = language
 
         // Set initial text
@@ -137,6 +141,14 @@ class SyntaxHighlightingTextView: NSTextView {
 
     private var highlightWorkItem: DispatchWorkItem?
 
+    // Base attributes that match the typing attributes and syntax highlighter
+    static let baseFont = NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+    static let baseTextColor = NSColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)
+    static let baseAttributes: [NSAttributedString.Key: Any] = [
+        .font: baseFont,
+        .foregroundColor: baseTextColor
+    ]
+
     // Get the current plain text without triggering any updates
     var currentText: String {
         return textStorage?.string ?? ""
@@ -146,9 +158,12 @@ class SyntaxHighlightingTextView: NSTextView {
     func setTextWithoutNotification(_ newText: String) {
         let selectedRange = self.selectedRange()
 
-        // Clear and set new text
+        // Create attributed string with base font/color so text displays correctly immediately
+        let attributed = NSAttributedString(string: newText, attributes: Self.baseAttributes)
+
+        // Clear and set new text with attributes
         textStorage?.beginEditing()
-        textStorage?.replaceCharacters(in: NSRange(location: 0, length: textStorage?.length ?? 0), with: newText)
+        textStorage?.replaceCharacters(in: NSRange(location: 0, length: textStorage?.length ?? 0), with: attributed)
         textStorage?.endEditing()
 
         // Restore cursor position
@@ -171,7 +186,11 @@ class SyntaxHighlightingTextView: NSTextView {
         guard let textStorage = self.textStorage else { return }
 
         let text = textStorage.string
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty else {
+            // Even for empty text, ensure typing attributes are set
+            self.typingAttributes = Self.baseAttributes
+            return
+        }
 
         // Save state
         let selectedRange = self.selectedRange()
@@ -193,6 +212,9 @@ class SyntaxHighlightingTextView: NSTextView {
         }
 
         textStorage.endEditing()
+
+        // Ensure typing attributes remain consistent after highlighting
+        self.typingAttributes = Self.baseAttributes
 
         // Restore state
         if selectedRange.location <= text.count {
