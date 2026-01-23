@@ -20,11 +20,8 @@
 		AAA00001007 /* FolderBookmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002007 /* FolderBookmark.swift */; };
 		AAA00001008 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002008 /* FileWatcher.swift */; };
 		AAA00001009 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002009 /* AppSettings.swift */; };
-		AAA00001010 /* DocumentViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002010 /* DocumentViewModel.swift */; };
 		AAA00001011 /* FileBrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002011 /* FileBrowserViewModel.swift */; };
-		AAA00001012 /* EditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002012 /* EditorViewModel.swift */; };
 		AAA00001013 /* JSONValidationViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002013 /* JSONValidationViewModel.swift */; };
-		AAA00001014 /* MainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002014 /* MainWindowView.swift */; };
 		AAA00001015 /* ToolbarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002015 /* ToolbarView.swift */; };
 		AAA00001016 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002016 /* FileBrowserView.swift */; };
 		AAA00001017 /* FileRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002017 /* FileRowView.swift */; };
@@ -66,11 +63,8 @@
 		AAA00002007 /* FolderBookmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderBookmark.swift; sourceTree = "<group>"; };
 		AAA00002008 /* FileWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcher.swift; sourceTree = "<group>"; };
 		AAA00002009 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
-		AAA00002010 /* DocumentViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentViewModel.swift; sourceTree = "<group>"; };
 		AAA00002011 /* FileBrowserViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserViewModel.swift; sourceTree = "<group>"; };
-		AAA00002012 /* EditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorViewModel.swift; sourceTree = "<group>"; };
 		AAA00002013 /* JSONValidationViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidationViewModel.swift; sourceTree = "<group>"; };
-		AAA00002014 /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
 		AAA00002015 /* ToolbarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarView.swift; sourceTree = "<group>"; };
 		AAA00002016 /* FileBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserView.swift; sourceTree = "<group>"; };
 		AAA00002017 /* FileRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRowView.swift; sourceTree = "<group>"; };
@@ -176,9 +170,7 @@
 		AAA00005006 /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
-				AAA00002010 /* DocumentViewModel.swift */,
 				AAA00002011 /* FileBrowserViewModel.swift */,
-				AAA00002012 /* EditorViewModel.swift */,
 				AAA00002013 /* JSONValidationViewModel.swift */,
 				AAA00002040 /* DocumentManager.swift */,
 			);
@@ -263,7 +255,6 @@
 		AAA00005014 /* MainWindow */ = {
 			isa = PBXGroup;
 			children = (
-				AAA00002014 /* MainWindowView.swift */,
 				AAA00002015 /* ToolbarView.swift */,
 			);
 			path = MainWindow;
@@ -411,11 +402,8 @@
 				AAA00001007 /* FolderBookmark.swift in Sources */,
 				AAA00001008 /* FileWatcher.swift in Sources */,
 				AAA00001009 /* AppSettings.swift in Sources */,
-				AAA00001010 /* DocumentViewModel.swift in Sources */,
 				AAA00001011 /* FileBrowserViewModel.swift in Sources */,
-				AAA00001012 /* EditorViewModel.swift in Sources */,
 				AAA00001013 /* JSONValidationViewModel.swift in Sources */,
-				AAA00001014 /* MainWindowView.swift in Sources */,
 				AAA00001015 /* ToolbarView.swift in Sources */,
 				AAA00001016 /* FileBrowserView.swift in Sources */,
 				AAA00001017 /* FileRowView.swift in Sources */,
