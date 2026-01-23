@@ -9,32 +9,63 @@ struct ContentView: View {
     var body: some View {
         @Bindable var bindableManager = documentManager
 
-        VStack(spacing: 0) {
-            // Tab bar
-            if !documentManager.openDocuments.isEmpty {
-                DocumentTabBar(documentManager: documentManager)
-                Divider()
-                    .background(Theme.dividerColor)
+        ZStack {
+            VStack(spacing: 0) {
+                // Tab bar
+                if !documentManager.openDocuments.isEmpty {
+                    DocumentTabBar(documentManager: documentManager)
+                    Divider()
+                        .background(Theme.dividerColor)
+                }
+
+                // Main content
+                NavigationSplitView(columnVisibility: $columnVisibility) {
+                    FileBrowserView(viewModel: fileBrowserViewModel, selectedFileURL: $selectedFileURL)
+                        .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
+                } detail: {
+                    if let document = documentManager.selectedDocument {
+                        DocumentEditorView(document: document)
+                    } else {
+                        WelcomeView(onOpenFolder: {
+                            fileBrowserViewModel.openFolderPicker()
+                        }, onNewDocument: {
+                            documentManager.newDocument()
+                        })
+                    }
+                }
+                .toolbarBackground(Theme.secondaryBackgroundColor, for: .windowToolbar)
+                .toolbarBackground(.visible, for: .windowToolbar)
             }
 
-            // Main content
-            NavigationSplitView(columnVisibility: $columnVisibility) {
-                FileBrowserView(viewModel: fileBrowserViewModel, selectedFileURL: $selectedFileURL)
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
-            } detail: {
-                if let document = documentManager.selectedDocument {
-                    DocumentEditorView(document: document)
-                } else {
-                    WelcomeView(onOpenFolder: {
-                        fileBrowserViewModel.openFolderPicker()
-                    }, onNewDocument: {
-                        documentManager.newDocument()
-                    })
-                }
+            // File naming dialog overlay
+            if documentManager.fileNamingState.isPresented {
+                Color.black.opacity(0.5)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        documentManager.cancelFileNaming()
+                    }
+
+                FileNamingDialog(
+                    state: Binding(
+                        get: { documentManager.fileNamingState },
+                        set: { documentManager.fileNamingState = $0 }
+                    ),
+                    onConfirm: { filename in
+                        switch documentManager.fileNamingState.mode {
+                        case .create:
+                            documentManager.confirmFileCreation(filename: filename)
+                        case .rename:
+                            documentManager.confirmRename(newFilename: filename)
+                        }
+                    },
+                    onCancel: {
+                        documentManager.cancelFileNaming()
+                    }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
-            .toolbarBackground(Theme.secondaryBackgroundColor, for: .windowToolbar)
-            .toolbarBackground(.visible, for: .windowToolbar)
         }
+        .animation(Theme.quickAnimation, value: documentManager.fileNamingState.isPresented)
         .background(Theme.backgroundColor)
         .onChange(of: selectedFileURL) { _, newURL in
             if let url = newURL {
@@ -105,12 +136,9 @@ struct DocumentEditorView: View {
             Divider()
                 .background(Theme.dividerColor)
 
-            // Editor content
-            if document.text.isEmpty && !document.isRenderMode {
-                EmptyStateView(documentType: document.documentType)
-            } else {
-                editorContent
-            }
+            // Editor content - always show the editor to allow typing
+            // Empty state hints are shown as overlay in the editor
+            editorContent
         }
         .background(Theme.editorBackgroundColor)
         .onChange(of: document.text) { _, newValue in
@@ -140,7 +168,8 @@ struct DocumentEditorView: View {
                     get: { document.text },
                     set: { document.updateText($0) }
                 ),
-                validationResult: jsonValidationViewModel.validationResult
+                validationResult: jsonValidationViewModel.validationResult,
+                documentId: document.id
             )
         }
     }
@@ -151,7 +180,8 @@ struct DocumentEditorView: View {
                 get: { document.text },
                 set: { document.updateText($0) }
             ),
-            language: "markdown"
+            language: "markdown",
+            documentId: document.id
         )
         .background(Theme.editorBackgroundColor)
     }
@@ -280,6 +310,9 @@ struct WelcomeView: View {
 
 extension Notification.Name {
     static let openDocument = Notification.Name("openDocument")
+    static let focusEditor = Notification.Name("focusEditor")
+    static let newMarkdownCreated = Notification.Name("newMarkdownCreated")
+    static let fileBrowserShouldRefresh = Notification.Name("fileBrowserShouldRefresh")
 }
 
 #Preview {

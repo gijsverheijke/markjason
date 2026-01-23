@@ -3,6 +3,9 @@ import AppKit
 
 @Observable
 class FileBrowserViewModel {
+    /// Weak reference to the active view model for DocumentManager to access
+    static weak var shared: FileBrowserViewModel?
+
     var rootItem: FileItem?
     var isLoading: Bool = false
     var errorMessage: String?
@@ -10,12 +13,28 @@ class FileBrowserViewModel {
     private var fileWatcher: FileWatcher?
     private(set) var currentFolderURL: URL?
     private var securityScopedAccess: Bool = false
+    private var refreshObserver: NSObjectProtocol?
 
     init() {
+        FileBrowserViewModel.shared = self
         loadInitialFolder()
+        setupRefreshObserver()
+    }
+
+    private func setupRefreshObserver() {
+        refreshObserver = NotificationCenter.default.addObserver(
+            forName: .fileBrowserShouldRefresh,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.refresh()
+        }
     }
 
     deinit {
+        if let observer = refreshObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         stopAccessingSecurityScopedResource()
     }
 

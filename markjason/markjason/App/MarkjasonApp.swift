@@ -57,6 +57,14 @@ struct MarkjasonApp: App {
                     }
                 }
                 .keyboardShortcut("w", modifiers: .command)
+
+                Button("Rename...") {
+                    if let doc = DocumentManager.shared.selectedDocument, doc.url != nil {
+                        DocumentManager.shared.startRename(document: doc)
+                    }
+                }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(DocumentManager.shared.selectedDocument?.url == nil)
             }
         }
 

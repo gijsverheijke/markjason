@@ -197,6 +197,29 @@ struct FileTreeRow: View {
                     selectedFileURL = item.url
                 }
             }
+            .contextMenu {
+                if !item.isDirectory, item.fileType != nil {
+                    Button("Open") {
+                        selectedFileURL = item.url
+                    }
+
+                    Divider()
+
+                    Button("Rename...") {
+                        // Find if this document is open, or open it first then rename
+                        let documentManager = DocumentManager.shared
+                        if let existingDoc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
+                            documentManager.startRename(document: existingDoc)
+                        } else {
+                            // Open the document first, then start rename
+                            documentManager.openDocument(at: item.url)
+                            if let doc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
+                                documentManager.startRename(document: doc)
+                            }
+                        }
+                    }
+                }
+            }
 
             // Children (if expanded)
             if item.isDirectory && item.isExpanded, let children = item.children {

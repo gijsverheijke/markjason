@@ -12,6 +12,8 @@
 		AAA00001003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002003 /* ContentView.swift */; };
 		AAA00001004 /* MarkjasonDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002004 /* MarkjasonDocument.swift */; };
 		AAA00001005 /* DocumentType.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002005 /* DocumentType.swift */; };
+		AAA00001070 /* FileNamingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002070 /* FileNamingState.swift */; };
+		AAA00001071 /* FileNamingDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002071 /* FileNamingDialog.swift */; };
 		AAA00001006 /* FileItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002006 /* FileItem.swift */; };
 		AAA00001007 /* FolderBookmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002007 /* FolderBookmark.swift */; };
 		AAA00001008 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002008 /* FileWatcher.swift */; };
@@ -98,6 +100,8 @@
 		AAA00002062 /* CodeBlockHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeBlockHighlighter.swift; sourceTree = "<group>"; };
 		AAA00002063 /* TableRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableRenderer.swift; sourceTree = "<group>"; };
 		AAA00002064 /* LRUCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LRUCache.swift; sourceTree = "<group>"; };
+		AAA00002070 /* FileNamingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNamingState.swift; sourceTree = "<group>"; };
+		AAA00002071 /* FileNamingDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNamingDialog.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -160,6 +164,7 @@
 				AAA00005011 /* Document */,
 				AAA00005012 /* FileSystem */,
 				AAA00005013 /* Settings */,
+				AAA00002070 /* FileNamingState.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -289,6 +294,7 @@
 				AAA00002026 /* ModeToggle.swift */,
 				AAA00002027 /* EmptyStateView.swift */,
 				AAA00002041 /* DocumentTabBar.swift */,
+				AAA00002071 /* FileNamingDialog.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -431,6 +437,8 @@
 				AAA00001062 /* CodeBlockHighlighter.swift in Sources */,
 				AAA00001063 /* TableRenderer.swift in Sources */,
 				AAA00001064 /* LRUCache.swift in Sources */,
+				AAA00001070 /* FileNamingState.swift in Sources */,
+				AAA00001071 /* FileNamingDialog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

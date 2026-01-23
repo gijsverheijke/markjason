@@ -3,10 +3,11 @@ import SwiftUI
 struct JSONEditorView: View {
     @Binding var text: String
     let validationResult: JSONValidationResult
+    var documentId: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
-            SyntaxTextView(text: $text, language: "json")
+            SyntaxTextView(text: $text, language: "json", documentId: documentId)
                 .background(Theme.editorBackgroundColor)
 
             // Error bar at bottom

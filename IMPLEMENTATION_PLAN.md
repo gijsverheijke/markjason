@@ -7,15 +7,15 @@ A native macOS app for reading and editing Markdown and JSON files.
 ## TODO
 
 **Editing:**
-- Editing currently is weird. When typing the font is different (smaller) and then it changes after a while. Typing experience should be improved -- fast, smooth perfect.
+- Editing currently is weird. When typing the font is different (smaller) and then it changes after a while. Typing experience should be improved -- fast, smooth perfect. ✅ DONE
 
-**File creation:** 
+**File creation:** ✅ DONE
 - When creating a new file, we need to give it a filename that should be the first step:
 
-	- Create file
-	- Type for filename
-	- Enter
-	- Start typing content (this currently doesn't work)
+	- Create file ✅
+	- Type for filename ✅
+	- Enter ✅
+	- Start typing content ✅ (fixed - now focuses editor after naming)
 
 **small things**
 - For some reason Autosave was off when the app first opened. Double check that it's on by default

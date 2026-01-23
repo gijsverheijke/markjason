@@ -5,11 +5,13 @@ struct SyntaxTextView: NSViewRepresentable {
     @Binding var text: String
     let language: String
     let isEditable: Bool
+    var documentId: UUID?
 
-    init(text: Binding<String>, language: String, isEditable: Bool = true) {
+    init(text: Binding<String>, language: String, isEditable: Bool = true, documentId: UUID? = nil) {
         self._text = text
         self.language = language
         self.isEditable = isEditable
+        self.documentId = documentId
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -104,9 +106,56 @@ struct SyntaxTextView: NSViewRepresentable {
         var parent: SyntaxTextView
         weak var textView: SyntaxHighlightingTextView?
         var isEditing = false
+        private var focusObserver: NSObjectProtocol?
 
         init(_ parent: SyntaxTextView) {
             self.parent = parent
+            super.init()
+            setupFocusObserver()
+        }
+
+        deinit {
+            if let observer = focusObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+        }
+
+        private func setupFocusObserver() {
+            focusObserver = NotificationCenter.default.addObserver(
+                forName: .focusEditor,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let documentId = notification.object as? UUID,
+                      documentId == self.parent.documentId,
+                      let textView = self.textView else { return }
+
+                // Make the text view first responder
+                DispatchQueue.main.async {
+                    textView.window?.makeFirstResponder(textView)
+                }
+            }
+
+            // Also observe newMarkdownCreated to position cursor after "# "
+            NotificationCenter.default.addObserver(
+                forName: .newMarkdownCreated,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let documentId = notification.object as? UUID,
+                      documentId == self.parent.documentId,
+                      let textView = self.textView else { return }
+
+                // Make first responder and position cursor at character 2 (after "# ")
+                DispatchQueue.main.async {
+                    textView.window?.makeFirstResponder(textView)
+                    // Position cursor at the end (after "# ")
+                    let textLength = textView.string.count
+                    textView.setSelectedRange(NSRange(location: textLength, length: 0))
+                }
+            }
         }
 
         func textDidBeginEditing(_ notification: Notification) {

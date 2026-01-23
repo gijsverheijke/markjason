@@ -8,6 +8,7 @@ class DocumentManager {
 
     var openDocuments: [OpenDocument] = []
     var selectedDocumentId: UUID?
+    var fileNamingState = FileNamingDialogState()
 
     var selectedDocument: OpenDocument? {
         guard let id = selectedDocumentId else { return nil }
@@ -42,15 +43,165 @@ class DocumentManager {
         selectedDocumentId = document.id
     }
 
-    /// Create a new untitled document
+    /// Show dialog to create a new document
     func newDocument(type: DocumentType = .markdown) {
+        startFileCreation(type: type)
+    }
+
+    /// Start file creation flow - shows the naming dialog
+    func startFileCreation(type: DocumentType, folderURL: URL? = nil) {
+        let folder = folderURL ?? FileBrowserViewModel.shared?.currentFolderURL ?? defaultDocumentsURL()
+        fileNamingState.mode = .create(type: type)
+        fileNamingState.filename = "Untitled"
+        fileNamingState.folderURL = folder
+        fileNamingState.errorMessage = nil
+        fileNamingState.isPresented = true
+    }
+
+    /// Start rename flow - shows the naming dialog for an existing document
+    func startRename(document: OpenDocument) {
+        guard let url = document.url else { return }
+        let nameWithoutExtension = url.deletingPathExtension().lastPathComponent
+        fileNamingState.mode = .rename(documentId: document.id, currentName: url.lastPathComponent)
+        fileNamingState.filename = nameWithoutExtension
+        fileNamingState.folderURL = url.deletingLastPathComponent()
+        fileNamingState.errorMessage = nil
+        fileNamingState.isPresented = true
+    }
+
+    /// Confirm file creation - validates and creates the file on disk
+    func confirmFileCreation(filename: String) {
+        guard case .create(let type) = fileNamingState.mode else { return }
+
+        // Validate filename
+        if let error = validateFilename(filename) {
+            fileNamingState.errorMessage = error
+            return
+        }
+
+        let folder = fileNamingState.folderURL ?? defaultDocumentsURL()
+        let ext = type == .markdown ? "md" : "json"
+        let fullFilename = "\(filename).\(ext)"
+        let fileURL = folder.appendingPathComponent(fullFilename)
+
+        // Check if file exists
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            fileNamingState.errorMessage = "A file with this name already exists"
+            return
+        }
+
+        // Create the file with initial content
+        let initialContent = type == .markdown ? "# " : ""
+        do {
+            try initialContent.write(to: fileURL, atomically: true, encoding: .utf8)
+        } catch {
+            fileNamingState.errorMessage = "Failed to create file: \(error.localizedDescription)"
+            return
+        }
+
+        // Create and open the document
         let document = OpenDocument(
-            url: nil,
-            text: "",
+            url: fileURL,
+            text: initialContent,
             documentType: type
         )
+        document.isRenderMode = false // Force RAW mode for new files
+        document.hasUnsavedChanges = false
+        document.originalText = initialContent
+
         openDocuments.append(document)
         selectedDocumentId = document.id
+
+        // Close the dialog
+        fileNamingState.reset()
+
+        // Post notification for post-creation automation
+        if type == .markdown {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                NotificationCenter.default.post(name: .newMarkdownCreated, object: document.id)
+            }
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                NotificationCenter.default.post(name: .focusEditor, object: document.id)
+            }
+        }
+
+        // Notify file browser to refresh
+        NotificationCenter.default.post(name: .fileBrowserShouldRefresh, object: nil)
+    }
+
+    /// Confirm rename - validates and renames the file on disk
+    func confirmRename(newFilename: String) {
+        guard case .rename(let documentId, let currentName) = fileNamingState.mode,
+              let document = openDocuments.first(where: { $0.id == documentId }),
+              let oldURL = document.url else { return }
+
+        // Validate filename
+        if let error = validateFilename(newFilename) {
+            fileNamingState.errorMessage = error
+            return
+        }
+
+        let folder = oldURL.deletingLastPathComponent()
+        let ext = oldURL.pathExtension
+        let fullFilename = "\(newFilename).\(ext)"
+        let newURL = folder.appendingPathComponent(fullFilename)
+
+        // Check if we're renaming to the same name
+        if newURL.lastPathComponent == currentName {
+            fileNamingState.reset()
+            return
+        }
+
+        // Check if file exists
+        if FileManager.default.fileExists(atPath: newURL.path) {
+            fileNamingState.errorMessage = "A file with this name already exists"
+            return
+        }
+
+        // Rename the file
+        do {
+            try FileManager.default.moveItem(at: oldURL, to: newURL)
+        } catch {
+            fileNamingState.errorMessage = "Failed to rename file: \(error.localizedDescription)"
+            return
+        }
+
+        // Update the document
+        document.url = newURL
+
+        // Close the dialog
+        fileNamingState.reset()
+
+        // Notify file browser to refresh
+        NotificationCenter.default.post(name: .fileBrowserShouldRefresh, object: nil)
+    }
+
+    /// Cancel the file naming dialog
+    func cancelFileNaming() {
+        fileNamingState.reset()
+    }
+
+    private func validateFilename(_ filename: String) -> String? {
+        if filename.isEmpty {
+            return "Filename cannot be empty"
+        }
+
+        let invalidChars = CharacterSet(charactersIn: "/\\:*?\"<>|")
+        if filename.unicodeScalars.contains(where: { invalidChars.contains($0) }) {
+            return "Filename contains invalid characters"
+        }
+
+        if filename.hasPrefix(".") {
+            return "Filename cannot start with a dot"
+        }
+
+        return nil
+    }
+
+    private func defaultDocumentsURL() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
     }
 
     /// Close a document

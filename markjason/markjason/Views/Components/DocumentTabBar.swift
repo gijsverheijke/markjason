@@ -15,6 +15,9 @@ struct DocumentTabBar: View {
                         },
                         onClose: {
                             documentManager.closeDocument(id: doc.id)
+                        },
+                        onRename: {
+                            documentManager.startRename(document: doc)
                         }
                     )
                 }
@@ -44,8 +47,13 @@ struct DocumentTab: View {
     let isSelected: Bool
     let onSelect: () -> Void
     let onClose: () -> Void
+    let onRename: () -> Void
 
     @State private var isHovering = false
+
+    private var canRename: Bool {
+        document.url != nil
+    }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -101,6 +109,19 @@ struct DocumentTab: View {
         }
         .onHover { hovering in
             isHovering = hovering
+        }
+        .contextMenu {
+            if canRename {
+                Button("Rename...") {
+                    onRename()
+                }
+            }
+
+            Divider()
+
+            Button("Close") {
+                onClose()
+            }
         }
     }
 }
