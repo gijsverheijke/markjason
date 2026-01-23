@@ -28,9 +28,9 @@ final class TableRenderer {
     // MARK: - Public API
 
     /// Renders a markdown Table element to an attributed string.
-    func render(_ table: Table) -> NSAttributedString {
+    func render(_ table: Table, sourceLine: Int = 0) -> NSAttributedString {
         let parsed = parseTable(table)
-        return renderParsedTable(parsed)
+        return renderParsedTable(parsed, sourceLine: sourceLine)
     }
 
     // MARK: - Parsing
@@ -120,7 +120,7 @@ final class TableRenderer {
 
     // MARK: - Rendering
 
-    private func renderParsedTable(_ table: ParsedTable) -> NSAttributedString {
+    private func renderParsedTable(_ table: ParsedTable, sourceLine: Int = 0) -> NSAttributedString {
         let result = NSMutableAttributedString()
 
         // Top border
@@ -139,6 +139,11 @@ final class TableRenderer {
 
         // Bottom border
         result.append(renderBottomBorder(widths: table.columnWidths))
+
+        // Add source line number to entire table
+        if result.length > 0 {
+            result.addAttribute(.sourceLineNumber, value: sourceLine, range: NSRange(location: 0, length: result.length))
+        }
 
         return result
     }

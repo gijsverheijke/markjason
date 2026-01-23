@@ -139,22 +139,24 @@ struct SyntaxTextView: NSViewRepresentable {
                       let documentId = notification.object as? UUID,
                       documentId == self.parent.documentId,
                       let textView = self.textView,
-                      let scrollView = textView.enclosingScrollView else { return }
+                      let scrollView = textView.enclosingScrollView,
+                      let layoutManager = textView.layoutManager,
+                      let textContainer = textView.textContainer else { return }
 
-                // Calculate and store scroll percentage on the document
-                let contentHeight = textView.frame.height
-                let visibleHeight = scrollView.contentView.bounds.height
-                let scrollableHeight = contentHeight - visibleHeight
+                // Find the character at the top of the visible area
+                let visibleRect = scrollView.documentVisibleRect
+                let topPoint = NSPoint(x: textView.textContainerInset.width, y: visibleRect.origin.y + textView.textContainerInset.height)
+                let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
+                let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
 
-                var scrollPercent: CGFloat = 0
-                if scrollableHeight > 0 {
-                    let currentScroll = scrollView.documentVisibleRect.origin.y
-                    scrollPercent = currentScroll / scrollableHeight
-                }
+                // Count newlines before charIndex to get source line number
+                let text = textView.string
+                let prefix = text.prefix(min(charIndex, text.count))
+                let sourceLine = prefix.filter { $0 == "\n" }.count + 1  // 1-based line number
 
                 // Store on document via DocumentManager
                 if let document = DocumentManager.shared.openDocuments.first(where: { $0.id == documentId }) {
-                    document.scrollPercentage = scrollPercent
+                    document.scrollSourceLine = sourceLine
                 }
             }
 
@@ -169,59 +171,40 @@ struct SyntaxTextView: NSViewRepresentable {
                       documentId == self.parent.documentId,
                       let textView = self.textView else { return }
 
-                // Get cursor position and scroll percent from userInfo if provided
-                let cursorPosition = notification.userInfo?["cursorPosition"] as? Int
-                let scrollPercent = notification.userInfo?["scrollPercent"] as? CGFloat
+                // Get source line and options from userInfo
+                let sourceLine = notification.userInfo?["sourceLine"] as? Int
                 let placeCursorAtVisibleStart = notification.userInfo?["placeCursorAtVisibleStart"] as? Bool ?? false
 
-                // Make the text view first responder, set cursor position, and restore scroll
+                // Make the text view first responder and restore scroll position by line
                 DispatchQueue.main.async {
                     textView.window?.makeFirstResponder(textView)
 
-                    // Restore scroll position first (as percentage)
-                    if let percent = scrollPercent,
-                       let scrollView = textView.enclosingScrollView {
-                        let contentHeight = textView.frame.height
-                        let visibleHeight = scrollView.contentView.bounds.height
-                        let scrollableHeight = contentHeight - visibleHeight
-                        if scrollableHeight > 0 {
-                            let targetY = percent * scrollableHeight
-                            textView.scroll(NSPoint(x: 0, y: targetY))
-                        }
-                    }
-
-                    // Place cursor at start of first visible line if requested
-                    if placeCursorAtVisibleStart,
-                       let scrollView = textView.enclosingScrollView,
-                       let layoutManager = textView.layoutManager,
-                       let textContainer = textView.textContainer {
-                        // Get the visible rect in text view coordinates
-                        let visibleRect = scrollView.documentVisibleRect
-                        let topPoint = NSPoint(x: textView.textContainerInset.width, y: visibleRect.origin.y + textView.textContainerInset.height)
-
-                        // Find character at top of visible area
-                        let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
-                        let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
-
-                        // Find start of this line
+                    // Restore scroll position by source line number
+                    if let targetLine = sourceLine, targetLine > 0 {
                         let text = textView.string
-                        var lineStart = charIndex
-                        if lineStart > 0 {
-                            let nsString = text as NSString
-                            let range = NSRange(location: 0, length: min(lineStart, nsString.length))
-                            if let lastNewline = text.range(of: "\n", options: .backwards, range: Range(range, in: text)!) {
-                                lineStart = text.distance(from: text.startIndex, to: lastNewline.upperBound)
-                            } else {
-                                lineStart = 0
+                        let lines = text.components(separatedBy: "\n")
+
+                        // Find character position of target line (1-based)
+                        var charPos = 0
+                        for i in 0..<min(targetLine - 1, lines.count) {
+                            charPos += lines[i].count + 1 // +1 for newline
+                        }
+
+                        // Get rect for this position and scroll to it
+                        if let layoutManager = textView.layoutManager,
+                           let textContainer = textView.textContainer {
+                            let glyphRange = layoutManager.glyphRange(forCharacterRange: NSRange(location: charPos, length: 1), actualCharacterRange: nil)
+                            let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+
+                            // Scroll so the line is at the top
+                            let scrollPoint = NSPoint(x: 0, y: lineRect.origin.y)
+                            textView.scroll(scrollPoint)
+
+                            // Place cursor at start of this line if requested
+                            if placeCursorAtVisibleStart {
+                                textView.setSelectedRange(NSRange(location: charPos, length: 0))
                             }
                         }
-
-                        textView.setSelectedRange(NSRange(location: lineStart, length: 0))
-                    } else if let position = cursorPosition {
-                        // Use explicit cursor position if provided
-                        let textLength = textView.string.count
-                        let safePosition = min(max(0, position), textLength)
-                        textView.setSelectedRange(NSRange(location: safePosition, length: 0))
                     }
                 }
             }

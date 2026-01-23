@@ -166,10 +166,10 @@ struct DocumentEditorView: View {
                 MarkdownPreviewView(
                     text: document.text,
                     documentId: document.id,
-                    initialScrollPercent: document.scrollPercentage
-                ) { scrollPercent in
-                    // Store scroll position before switching
-                    document.scrollPercentage = scrollPercent
+                    initialSourceLine: document.scrollSourceLine
+                ) { sourceLine in
+                    // Store source line before switching
+                    document.scrollSourceLine = sourceLine
 
                     withAnimation(Theme.defaultAnimation) {
                         document.isRenderMode = false
@@ -181,7 +181,7 @@ struct DocumentEditorView: View {
                             name: .focusEditor,
                             object: document.id,
                             userInfo: [
-                                "scrollPercent": scrollPercent,
+                                "sourceLine": sourceLine,
                                 "placeCursorAtVisibleStart": true
                             ]
                         )

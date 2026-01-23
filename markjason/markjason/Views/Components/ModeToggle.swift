@@ -46,16 +46,16 @@ struct ModeToggle: View {
 
             // If switching to Raw mode, send focusEditor notification to restore scroll
             if !toRenderMode, let docId = documentId {
-                // Get scroll percentage from document
-                let scrollPercent = DocumentManager.shared.openDocuments
-                    .first(where: { $0.id == docId })?.scrollPercentage ?? 0
+                // Get source line from document
+                let sourceLine = DocumentManager.shared.openDocuments
+                    .first(where: { $0.id == docId })?.scrollSourceLine ?? 0
 
                 // Delay to allow SyntaxTextView to be created
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                     NotificationCenter.default.post(
                         name: .focusEditor,
                         object: docId,
-                        userInfo: ["scrollPercent": scrollPercent]
+                        userInfo: ["sourceLine": sourceLine]
                     )
                 }
             }

@@ -85,16 +85,18 @@ final class AttributedStringBuilder {
     }
 
     /// Appends a code block with syntax highlighting.
-    func appendCodeBlock(_ code: String, language: String?) {
+    func appendCodeBlock(_ code: String, language: String?, sourceLine: Int = 0) {
         ensureNewline()
 
         // Get highlighted code from CodeBlockHighlighter
         let highlightedCode = CodeBlockHighlighter.shared.highlight(code: code, language: language)
 
-        // Apply code block paragraph style
+        // Apply code block paragraph style and source line
         let styledCode = NSMutableAttributedString(attributedString: highlightedCode)
-        styledCode.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: NSRange(location: 0, length: styledCode.length))
-        styledCode.addAttribute(.paragraphStyle, value: pool.codeBlockParagraphStyle, range: NSRange(location: 0, length: styledCode.length))
+        let fullRange = NSRange(location: 0, length: styledCode.length)
+        styledCode.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: fullRange)
+        styledCode.addAttribute(.paragraphStyle, value: pool.codeBlockParagraphStyle, range: fullRange)
+        styledCode.addAttribute(.sourceLineNumber, value: sourceLine, range: fullRange)
 
         buffer.append(styledCode)
 
@@ -110,16 +112,20 @@ final class AttributedStringBuilder {
     }
 
     /// Appends a list bullet or number.
-    func appendListMarker(ordered: Bool, index: Int, depth: Int) {
+    func appendListMarker(ordered: Bool, index: Int, depth: Int, sourceLine: Int = 0) {
         let indent = pool.listIndent(depth: depth)
         let marker = ordered ? pool.numberedMarker(index) : pool.bullet
-        append(indent + marker, attributes: pool.listBulletAttributes)
+        var attrs = pool.listBulletAttributes
+        attrs[.sourceLineNumber] = sourceLine
+        append(indent + marker, attributes: attrs)
     }
 
     /// Appends a thematic break (horizontal rule).
-    func appendThematicBreak() {
+    func appendThematicBreak(sourceLine: Int = 0) {
         ensureNewline()
-        append(pool.thematicBreak + "\n", attributes: pool.thematicBreakAttributes)
+        var attrs = pool.thematicBreakAttributes
+        attrs[.sourceLineNumber] = sourceLine
+        append(pool.thematicBreak + "\n", attributes: attrs)
     }
 
     // MARK: - Inline Element Helpers

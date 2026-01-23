@@ -1,6 +1,14 @@
 import AppKit
 import Markdown
 
+// MARK: - Source Line Attribute
+
+extension NSAttributedString.Key {
+    /// Custom attribute to store the source line number from the original markdown.
+    /// Used for scroll position sync between raw and rendered views.
+    static let sourceLineNumber = NSAttributedString.Key("sourceLineNumber")
+}
+
 /// High-performance Markdown renderer using Apple's swift-markdown (cmark).
 /// Zero-allocation design with pre-allocated resources, proper LRU caching,
 /// syntax-highlighted code blocks, and beautiful table rendering.
@@ -70,11 +78,13 @@ private struct MarkdownWalker: MarkupWalker {
 
     mutating func visitHeading(_ heading: Heading) -> () {
         let level = min(heading.level, 6)
+        let sourceLine = heading.range?.lowerBound.line ?? 0
 
         builder.ensureNewline()
 
-        // Build heading content with proper attributes
-        let attrs = pool.headingAttributes[level] ?? pool.baseAttributes
+        // Build heading content with proper attributes including source line
+        var attrs = pool.headingAttributes[level] ?? pool.baseAttributes
+        attrs[.sourceLineNumber] = sourceLine
         for child in heading.children {
             builder.append(renderInlineContent(child, baseAttributes: attrs))
         }
@@ -82,12 +92,16 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitParagraph(_ paragraph: Paragraph) -> () {
+        let sourceLine = paragraph.range?.lowerBound.line ?? 0
+
         builder.ensureNewline()
 
         var attrs = pool.baseAttributes
+        attrs[.sourceLineNumber] = sourceLine
 
         if isInBlockquote {
             attrs = pool.blockquoteAttributes
+            attrs[.sourceLineNumber] = sourceLine
         }
 
         for child in paragraph.children {
@@ -97,10 +111,13 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitBlockQuote(_ blockQuote: BlockQuote) -> () {
+        let sourceLine = blockQuote.range?.lowerBound.line ?? 0
         isInBlockquote = true
 
         builder.ensureNewline()
-        builder.append(pool.blockquoteIndicator, attributes: pool.blockquoteIndicatorAttributes)
+        var indicatorAttrs = pool.blockquoteIndicatorAttributes
+        indicatorAttrs[.sourceLineNumber] = sourceLine
+        builder.append(pool.blockquoteIndicator, attributes: indicatorAttrs)
 
         for child in blockQuote.children {
             visit(child)
@@ -110,12 +127,14 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitCodeBlock(_ codeBlock: CodeBlock) -> () {
+        let sourceLine = codeBlock.range?.lowerBound.line ?? 0
+
         builder.ensureNewline()
 
         let code = codeBlock.code.trimmingCharacters(in: .newlines)
         let language = codeBlock.language
 
-        builder.appendCodeBlock(code, language: language)
+        builder.appendCodeBlock(code, language: language, sourceLine: sourceLine)
     }
 
     mutating func visitUnorderedList(_ unorderedList: UnorderedList) -> () {
@@ -145,12 +164,16 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     private mutating func visitListItem(_ item: ListItem, ordered: Bool, index: Int) {
-        builder.appendListMarker(ordered: ordered, index: index, depth: listDepth)
+        let sourceLine = item.range?.lowerBound.line ?? 0
+        builder.appendListMarker(ordered: ordered, index: index, depth: listDepth, sourceLine: sourceLine)
+
+        var attrs = pool.baseAttributes
+        attrs[.sourceLineNumber] = sourceLine
 
         for child in item.children {
             if let paragraph = child as? Paragraph {
                 for inlineChild in paragraph.children {
-                    builder.append(renderInlineContent(inlineChild, baseAttributes: pool.baseAttributes))
+                    builder.append(renderInlineContent(inlineChild, baseAttributes: attrs))
                 }
             } else {
                 visit(child)
@@ -160,16 +183,19 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitThematicBreak(_ thematicBreak: ThematicBreak) -> () {
-        builder.appendThematicBreak()
+        let sourceLine = thematicBreak.range?.lowerBound.line ?? 0
+        builder.appendThematicBreak(sourceLine: sourceLine)
     }
 
     // MARK: - Table Elements
 
     mutating func visitTable(_ table: Table) -> () {
+        let sourceLine = table.range?.lowerBound.line ?? 0
+
         builder.ensureNewline()
 
         // Use TableRenderer for proper table rendering
-        let renderedTable = TableRenderer.shared.render(table)
+        let renderedTable = TableRenderer.shared.render(table, sourceLine: sourceLine)
         builder.append(renderedTable)
     }
 
