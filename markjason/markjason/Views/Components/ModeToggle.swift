@@ -17,8 +17,8 @@ struct ModeToggle: View {
             }
 
             toggleButton(
-                title: "Render",
-                icon: "eye",
+                title: "Read",
+                icon: "book",
                 isSelected: isRenderMode
             ) {
                 withAnimation(Theme.defaultAnimation) {

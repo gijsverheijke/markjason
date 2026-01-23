@@ -128,16 +128,8 @@ struct DocumentEditorView: View {
         switch document.documentType {
         case .markdown:
             if document.isRenderMode {
-                // Live Preview mode: Obsidian-style editing with rendered markdown
-                // that reveals raw syntax around cursor
-                LivePreviewTextView(
-                    text: Binding(
-                        get: { document.text },
-                        set: { document.updateText($0) }
-                    ),
-                    language: "markdown"
-                )
-                .background(Theme.editorBackgroundColor)
+                // Read mode: Rendered markdown, read-only, selectable
+                MarkdownPreviewView(text: document.text)
             } else {
                 // Raw mode: Full syntax visible
                 markdownEditor
