@@ -38,10 +38,26 @@ struct ModeToggle: View {
         }
 
         // Small delay to allow scroll capture, then switch mode
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
             withAnimation(Theme.defaultAnimation) {
                 isRenderMode = toRenderMode
                 AppSettings.shared.markdownPreviewMode = toRenderMode
+            }
+
+            // If switching to Raw mode, send focusEditor notification to restore scroll
+            if !toRenderMode, let docId = documentId {
+                // Get scroll percentage from document
+                let scrollPercent = DocumentManager.shared.openDocuments
+                    .first(where: { $0.id == docId })?.scrollPercentage ?? 0
+
+                // Delay to allow SyntaxTextView to be created
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    NotificationCenter.default.post(
+                        name: .focusEditor,
+                        object: docId,
+                        userInfo: ["scrollPercent": scrollPercent]
+                    )
+                }
             }
         }
     }

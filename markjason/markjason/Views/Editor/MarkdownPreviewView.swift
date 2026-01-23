@@ -166,20 +166,31 @@ struct MarkdownRenderedText: NSViewRepresentable {
             textView.textStorage?.setAttributedString(rendered)
 
             // Restore scroll position
-            if restoreScroll && initialScrollPercent > 0 {
-                // Delay to allow layout to complete
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-                    guard let self = self,
-                          let scrollView = self.scrollView,
-                          let documentView = scrollView.documentView else { return }
+            if restoreScroll {
+                // Read scroll percentage from document (more reliable than passed-in value)
+                let scrollPercent: CGFloat
+                if let docId = documentId,
+                   let document = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) {
+                    scrollPercent = document.scrollPercentage
+                } else {
+                    scrollPercent = initialScrollPercent
+                }
 
-                    let contentHeight = documentView.frame.height
-                    let visibleHeight = scrollView.contentView.bounds.height
-                    let scrollableHeight = contentHeight - visibleHeight
+                if scrollPercent > 0 {
+                    // Delay to allow layout to complete
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                        guard let self = self,
+                              let scrollView = self.scrollView,
+                              let documentView = scrollView.documentView else { return }
 
-                    if scrollableHeight > 0 {
-                        let targetY = self.initialScrollPercent * scrollableHeight
-                        documentView.scroll(NSPoint(x: 0, y: targetY))
+                        let contentHeight = documentView.frame.height
+                        let visibleHeight = scrollView.contentView.bounds.height
+                        let scrollableHeight = contentHeight - visibleHeight
+
+                        if scrollableHeight > 0 {
+                            let targetY = scrollPercent * scrollableHeight
+                            documentView.scroll(NSPoint(x: 0, y: targetY))
+                        }
                     }
                 }
             } else {
