@@ -1,47 +1,21 @@
-# Implementation Plan: markjason
-
+# Implementation Plan: markjason 
 A native macOS app for reading and editing Markdown and JSON files.
-
 ---
-
 ## TODO
-
-**Editing:**
-- Editing currently is weird. When typing the font is different (smaller) and then it changes after a while. Typing experience should be improved -- fast, smooth perfect. ✅ DONE
-
-**File creation:** ✅ DONE
-- When creating a new file, we need to give it a filename that should be the first step:
-
-	- Create file ✅
-	- Type for filename ✅
-	- Enter ✅
-	- Start typing content ✅ (fixed - now focuses editor after naming)
-
-**small things**
-- For some reason Autosave was off when the app first opened. Double check that it's on by default ✅
-- For some reason it is sometimes hard to switch between render and raw. Button seems not always to respond ✅
-
-**Logic to swith raw and render** ✅ DONE
-- It should remember the last choice ✅
-- When I'm in reader mode, and I click anywhere in the file it should just switch to raw mode and allow me to edit ✅
-- Hotkey to switch: CMD+E ✅ 
-
 **Additional functions to add:**
-- close all, close saved buttons in the tabs bar (what UI? Familiar pattern from VS Code) ✅
-- Ability to move files in the file browser ✅
-- Create and rename files in the file browser ✅
-- Rename files in the tabs bar ✅
-- A simple, nice looking markdown syntax guide that opens up. Easily accessible ✅
-- Keyboard shortcuts to switch tabs, what are they? Create another simple keyboard shortcut guide under "CMD+?" ✅
-  - Tab navigation: Cmd+Shift+] (next), Cmd+Shift+[ (previous), Cmd+1-9 (switch to tab)
-  - Keyboard shortcuts guide accessible via Cmd+/ or Help menu ✅
-- We should be able to use common shortcuts like CMD+B to make bold text. It should immediately create the syntax with the cursor in the right place, so that the user can just keep typing, e.g. for bold: **{cursor}** ✅
+- close all, close saved buttons in the tabs bar (what UI? Familiar pattern from VS Code) -- They have disappeared?
+- In the folder browser, there should be a way to go up a level in the folder tree
 
-## Bugs
-- Content from one file got saved into a different file (via tabs I think when switching tabs fast). It caused a loss of content in the latter file, obviously this should be impossible
-- The app crashed once
-- It's not FAST ENOUGH'
+**Changes**
+- The Raw/Read switch is clear, but hovering over it makes the cursor turn into a typing cursor, For a button that should be the normal arrow. 
+The shortcut guidance there needs to be larger, and say [Cmd sign] + E. Another option is that if a user uses the mouse to switch, a momentary drawer slides out there with the text: CMD+E to switch
+- In the markdown editor, headers really should be blue. That is what everyone is used to. I love the other colors. 
 
+**Bugs**
+- When first opening the app, and opening a folder, the sidebar doesn't open
+- When the sidebar is closed, there is no trace of it. A user would never know it's there. There ought to be still a way to open it by mouse, not only the shortcut
+- In one particular file (this one), the read view doesn't match fully the markdown. The second line in the file is displaying as a title in reader view
+- Code blocks have a nice different background, but that needs a bit of padding to look good. 
 
 ## Project Structure
 
