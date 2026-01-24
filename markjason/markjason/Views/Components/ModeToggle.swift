@@ -3,27 +3,44 @@ import SwiftUI
 struct ModeToggle: View {
     @Binding var isRenderMode: Bool
     var documentId: UUID?
+    var showShortcutHint: Bool = true
 
     var body: some View {
-        HStack(spacing: 4) {
-            toggleButton(
-                title: "Raw",
-                isSelected: !isRenderMode,
-                accessibilityId: "rawModeButton"
-            ) {
-                captureScrollAndSwitchMode(toRenderMode: false)
+        HStack(spacing: 8) {
+            // Pill toggle
+            HStack(spacing: 0) {
+                togglePill(
+                    title: "Raw",
+                    isSelected: !isRenderMode,
+                    accessibilityId: "rawModeButton"
+                ) {
+                    captureScrollAndSwitchMode(toRenderMode: false)
+                }
+                
+                togglePill(
+                    title: "Read",
+                    isSelected: isRenderMode,
+                    accessibilityId: "readModeButton"
+                ) {
+                    captureScrollAndSwitchMode(toRenderMode: true)
+                }
             }
-
-            Text("·")
-                .font(.system(size: 11))
-                .foregroundColor(Theme.tertiaryTextColor)
-
-            toggleButton(
-                title: "Read",
-                isSelected: isRenderMode,
-                accessibilityId: "readModeButton"
-            ) {
-                captureScrollAndSwitchMode(toRenderMode: true)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Theme.tertiaryBackgroundColor.opacity(0.5))
+            )
+            
+            // Keyboard shortcut hint
+            if showShortcutHint {
+                Text("⌘E")
+                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(Theme.tertiaryTextColor.opacity(0.3), lineWidth: 1)
+                    )
             }
         }
         .accessibilityIdentifier("modeToggle")
@@ -55,7 +72,7 @@ struct ModeToggle: View {
         }
     }
 
-    private func toggleButton(
+    private func togglePill(
         title: String,
         isSelected: Bool,
         accessibilityId: String,
@@ -63,8 +80,14 @@ struct ModeToggle: View {
     ) -> some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.uiFont)
-                .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.tertiaryTextColor)
+                .font(.system(size: 12, weight: isSelected ? .medium : .regular))
+                .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(isSelected ? Theme.tertiaryBackgroundColor : Color.clear)
+                )
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(accessibilityId)
@@ -75,6 +98,7 @@ struct ModeToggle: View {
     VStack(spacing: 20) {
         ModeToggle(isRenderMode: .constant(false), documentId: nil)
         ModeToggle(isRenderMode: .constant(true), documentId: nil)
+        ModeToggle(isRenderMode: .constant(false), documentId: nil, showShortcutHint: false)
     }
     .padding()
     .background(Theme.secondaryBackgroundColor)

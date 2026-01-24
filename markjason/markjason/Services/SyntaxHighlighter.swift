@@ -8,20 +8,29 @@ final class SyntaxHighlighter {
     // MARK: - Cached Resources
 
     private let monoFont: NSFont
+    private let monoBoldFont: NSFont
+    private let monoItalicFont: NSFont
 
     // Pre-compiled regex patterns for markdown
-    private let mdHeading: NSRegularExpression
+    private let mdH1: NSRegularExpression
+    private let mdH2: NSRegularExpression
+    private let mdH3: NSRegularExpression
+    private let mdH456: NSRegularExpression
     private let mdBoldAsterisk: NSRegularExpression
     private let mdBoldUnderscore: NSRegularExpression
     private let mdItalicAsterisk: NSRegularExpression
     private let mdItalicUnderscore: NSRegularExpression
     private let mdCodeBlock: NSRegularExpression
+    private let mdCodeBlockLang: NSRegularExpression
     private let mdInlineCode: NSRegularExpression
     private let mdLink: NSRegularExpression
+    private let mdLinkText: NSRegularExpression
     private let mdURL: NSRegularExpression
     private let mdBlockquote: NSRegularExpression
     private let mdListDash: NSRegularExpression
     private let mdListNumber: NSRegularExpression
+    private let mdHorizontalRule: NSRegularExpression
+    private let mdStrikethrough: NSRegularExpression
 
     // Pre-compiled regex patterns for JSON
     private let jsonString: NSRegularExpression
@@ -31,22 +40,31 @@ final class SyntaxHighlighter {
     private let jsonBracket: NSRegularExpression
 
     private init() {
-        // Use iA Writer Mono font
+        // Use iA Writer Mono font family
         monoFont = NSFont(name: "iAWriterMonoS-Regular", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
+        monoBoldFont = NSFont(name: "iAWriterMonoS-Bold", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .bold)
+        monoItalicFont = NSFont(name: "iAWriterMonoS-Italic", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
         
-        // Pre-compile all markdown patterns
-        mdHeading = try! NSRegularExpression(pattern: #"^#{1,6}\s.*$"#, options: .anchorsMatchLines)
+        // Pre-compile all markdown patterns (more specific heading patterns)
+        mdH1 = try! NSRegularExpression(pattern: #"^#\s+.*$"#, options: .anchorsMatchLines)
+        mdH2 = try! NSRegularExpression(pattern: #"^##\s+.*$"#, options: .anchorsMatchLines)
+        mdH3 = try! NSRegularExpression(pattern: #"^###\s+.*$"#, options: .anchorsMatchLines)
+        mdH456 = try! NSRegularExpression(pattern: #"^#{4,6}\s+.*$"#, options: .anchorsMatchLines)
         mdBoldAsterisk = try! NSRegularExpression(pattern: #"\*\*[^*]+\*\*"#)
         mdBoldUnderscore = try! NSRegularExpression(pattern: #"__[^_]+__"#)
-        mdItalicAsterisk = try! NSRegularExpression(pattern: #"(?<!\*)\*[^*]+\*(?!\*)"#)
-        mdItalicUnderscore = try! NSRegularExpression(pattern: #"(?<!_)_[^_]+_(?!_)"#)
+        mdItalicAsterisk = try! NSRegularExpression(pattern: #"(?<!\*)\*[^*\n]+\*(?!\*)"#)
+        mdItalicUnderscore = try! NSRegularExpression(pattern: #"(?<!_)_[^_\n]+_(?!_)"#)
         mdCodeBlock = try! NSRegularExpression(pattern: #"```[\s\S]*?```"#)
-        mdInlineCode = try! NSRegularExpression(pattern: #"`[^`]+`"#)
+        mdCodeBlockLang = try! NSRegularExpression(pattern: #"^```\w*$"#, options: .anchorsMatchLines)
+        mdInlineCode = try! NSRegularExpression(pattern: #"`[^`\n]+`"#)
         mdLink = try! NSRegularExpression(pattern: #"\[[^\]]+\]\([^)]+\)"#)
-        mdURL = try! NSRegularExpression(pattern: #"https?://[^\s]+"#)
+        mdLinkText = try! NSRegularExpression(pattern: #"\[[^\]]+\]"#)
+        mdURL = try! NSRegularExpression(pattern: #"https?://[^\s\)]+"#)
         mdBlockquote = try! NSRegularExpression(pattern: #"^>\s.*$"#, options: .anchorsMatchLines)
         mdListDash = try! NSRegularExpression(pattern: #"^[\s]*[-*+]\s"#, options: .anchorsMatchLines)
         mdListNumber = try! NSRegularExpression(pattern: #"^[\s]*\d+\.\s"#, options: .anchorsMatchLines)
+        mdHorizontalRule = try! NSRegularExpression(pattern: #"^[\s]*[-*_]{3,}[\s]*$"#, options: .anchorsMatchLines)
+        mdStrikethrough = try! NSRegularExpression(pattern: #"~~[^~]+~~"#)
 
         // Pre-compile all JSON patterns
         jsonString = try! NSRegularExpression(pattern: #""[^"\\]*(?:\\.[^"\\]*)*""#)
@@ -68,21 +86,43 @@ final class SyntaxHighlighter {
         let attributed = NSMutableAttributedString(string: code)
         let fullRange = NSRange(location: 0, length: attributed.length)
 
+        // Base styling
         attributed.addAttribute(.font, value: monoFont, range: fullRange)
         attributed.addAttribute(.foregroundColor, value: Colors.text, range: fullRange)
 
-        applyRegex(mdHeading, to: attributed, color: Colors.heading)
-        applyRegex(mdBoldAsterisk, to: attributed, color: Colors.bold)
-        applyRegex(mdBoldUnderscore, to: attributed, color: Colors.bold)
-        applyRegex(mdItalicAsterisk, to: attributed, color: Colors.italic)
-        applyRegex(mdItalicUnderscore, to: attributed, color: Colors.italic)
-        applyRegex(mdCodeBlock, to: attributed, color: Colors.code)
-        applyRegex(mdInlineCode, to: attributed, color: Colors.code)
+        // Code blocks first (these should override other patterns inside them)
+        applyRegex(mdCodeBlock, to: attributed, color: Colors.code, backgroundColor: Colors.codeBackground)
+        applyRegex(mdCodeBlockLang, to: attributed, color: Colors.codeFence)
+        
+        // Inline code
+        applyRegex(mdInlineCode, to: attributed, color: Colors.code, backgroundColor: Colors.codeBackground)
+
+        // Headings with different sizes/weights
+        applyHeadingRegex(mdH1, to: attributed, color: Colors.h1)
+        applyHeadingRegex(mdH2, to: attributed, color: Colors.h2)
+        applyHeadingRegex(mdH3, to: attributed, color: Colors.h3)
+        applyRegex(mdH456, to: attributed, color: Colors.h456)
+
+        // Bold with font
+        applyRegexWithFont(mdBoldAsterisk, to: attributed, color: Colors.bold, font: monoBoldFont)
+        applyRegexWithFont(mdBoldUnderscore, to: attributed, color: Colors.bold, font: monoBoldFont)
+        
+        // Italic with font
+        applyRegexWithFont(mdItalicAsterisk, to: attributed, color: Colors.italic, font: monoItalicFont)
+        applyRegexWithFont(mdItalicUnderscore, to: attributed, color: Colors.italic, font: monoItalicFont)
+        
+        // Strikethrough
+        applyStrikethrough(mdStrikethrough, to: attributed)
+        
+        // Links
         applyRegex(mdLink, to: attributed, color: Colors.link)
-        applyRegex(mdURL, to: attributed, color: Colors.link)
-        applyRegex(mdBlockquote, to: attributed, color: Colors.comment)
+        applyRegex(mdURL, to: attributed, color: Colors.url)
+        
+        // Block elements
+        applyRegex(mdBlockquote, to: attributed, color: Colors.blockquote)
         applyRegex(mdListDash, to: attributed, color: Colors.marker)
         applyRegex(mdListNumber, to: attributed, color: Colors.marker)
+        applyRegex(mdHorizontalRule, to: attributed, color: Colors.horizontalRule)
 
         return attributed
     }
@@ -110,33 +150,86 @@ final class SyntaxHighlighter {
         ])
     }
 
-    private func applyRegex(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString, color: NSColor) {
+    private func applyRegex(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString, color: NSColor, backgroundColor: NSColor? = nil) {
         let range = NSRange(location: 0, length: attributed.length)
         regex.enumerateMatches(in: attributed.string, range: range) { match, _, _ in
             if let matchRange = match?.range {
                 attributed.addAttribute(.foregroundColor, value: color, range: matchRange)
+                if let bgColor = backgroundColor {
+                    attributed.addAttribute(.backgroundColor, value: bgColor, range: matchRange)
+                }
+            }
+        }
+    }
+    
+    private func applyRegexWithFont(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString, color: NSColor, font: NSFont) {
+        let range = NSRange(location: 0, length: attributed.length)
+        regex.enumerateMatches(in: attributed.string, range: range) { match, _, _ in
+            if let matchRange = match?.range {
+                attributed.addAttribute(.foregroundColor, value: color, range: matchRange)
+                attributed.addAttribute(.font, value: font, range: matchRange)
+            }
+        }
+    }
+    
+    private func applyHeadingRegex(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString, color: NSColor) {
+        let range = NSRange(location: 0, length: attributed.length)
+        regex.enumerateMatches(in: attributed.string, range: range) { match, _, _ in
+            if let matchRange = match?.range {
+                attributed.addAttribute(.foregroundColor, value: color, range: matchRange)
+                attributed.addAttribute(.font, value: monoBoldFont, range: matchRange)
+            }
+        }
+    }
+    
+    private func applyStrikethrough(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString) {
+        let range = NSRange(location: 0, length: attributed.length)
+        regex.enumerateMatches(in: attributed.string, range: range) { match, _, _ in
+            if let matchRange = match?.range {
+                attributed.addAttribute(.foregroundColor, value: Colors.strikethrough, range: matchRange)
+                attributed.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: matchRange)
             }
         }
     }
 
-    // MARK: - Shared Colors (warm, muted - iA Writer inspired)
+    // MARK: - Shared Colors (warm palette from BRAND.md, iA Writer inspired)
+    // Using warm, muted tones that are easy on the eyes while providing clear differentiation
 
     private enum Colors {
-        // Base text - warm off-white
-        static let text = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1)
+        // Base text - warm off-white (primary text from BRAND.md)
+        static let text = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1)  // #e8e4df
         
-        // Muted syntax colors - easy on eyes
-        static let comment = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 1)      // Warm gray
-        static let keyword = NSColor(red: 0.78, green: 0.60, blue: 0.58, alpha: 1)      // Muted red/brown
-        static let string = NSColor(red: 0.65, green: 0.75, blue: 0.72, alpha: 1)       // Soft teal
-        static let number = NSColor(red: 0.82, green: 0.72, blue: 0.55, alpha: 1)       // Warm gold
-        static let key = NSColor(red: 0.60, green: 0.70, blue: 0.80, alpha: 1)          // Soft blue
-        static let heading = NSColor(red: 0.93, green: 0.91, blue: 0.88, alpha: 1)      // Bright warm white
-        static let bold = NSColor(red: 0.93, green: 0.91, blue: 0.88, alpha: 1)         // Same as heading
-        static let italic = NSColor(red: 0.72, green: 0.68, blue: 0.78, alpha: 1)       // Soft purple
-        static let code = NSColor(red: 0.70, green: 0.78, blue: 0.65, alpha: 1)         // Soft green
-        static let link = NSColor(red: 0.55, green: 0.70, blue: 0.82, alpha: 1)         // Soft blue
-        static let bracket = NSColor(red: 0.55, green: 0.53, blue: 0.50, alpha: 1)      // Muted gray
-        static let marker = NSColor(red: 0.60, green: 0.58, blue: 0.55, alpha: 1)       // List markers
+        // Headings - warm accent colors with clear hierarchy
+        static let h1 = NSColor(red: 0.85, green: 0.72, blue: 0.55, alpha: 1)       // Warm gold - prominent
+        static let h2 = NSColor(red: 0.75, green: 0.65, blue: 0.55, alpha: 1)       // Muted gold
+        static let h3 = NSColor(red: 0.68, green: 0.62, blue: 0.55, alpha: 1)       // Soft brown
+        static let h456 = NSColor(red: 0.62, green: 0.58, blue: 0.54, alpha: 1)     // Subtle warm gray
+        
+        // Emphasis
+        static let bold = NSColor(red: 0.96, green: 0.94, blue: 0.91, alpha: 1)     // Bright warm white
+        static let italic = NSColor(red: 0.72, green: 0.70, blue: 0.80, alpha: 1)   // Soft lavender
+        static let strikethrough = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 1) // Warm gray
+        
+        // Code - soft green family (from BRAND.md success color palette)
+        static let code = NSColor(red: 0.55, green: 0.72, blue: 0.55, alpha: 1)     // Muted green #7fb87f adjusted
+        static let codeBackground = NSColor(red: 0.12, green: 0.11, blue: 0.10, alpha: 0.6) // Subtle dark overlay
+        static let codeFence = NSColor(red: 0.45, green: 0.43, blue: 0.40, alpha: 1) // Dim fence markers
+        
+        // Links - soft blue (from BRAND.md accent color)
+        static let link = NSColor(red: 0.55, green: 0.70, blue: 0.85, alpha: 1)     // Soft blue #6b9fcc adjusted
+        static let url = NSColor(red: 0.50, green: 0.62, blue: 0.75, alpha: 1)      // Slightly dimmer for raw URLs
+        
+        // Block elements
+        static let blockquote = NSColor(red: 0.60, green: 0.58, blue: 0.55, alpha: 1) // Warm muted
+        static let marker = NSColor(red: 0.70, green: 0.55, blue: 0.50, alpha: 1)     // Warm rust for bullets
+        static let horizontalRule = NSColor(red: 0.45, green: 0.43, blue: 0.40, alpha: 1)
+        
+        // JSON colors
+        static let comment = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 1)  // Warm gray
+        static let keyword = NSColor(red: 0.78, green: 0.60, blue: 0.58, alpha: 1)  // Muted coral
+        static let string = NSColor(red: 0.55, green: 0.72, blue: 0.55, alpha: 1)   // Same as code green
+        static let number = NSColor(red: 0.82, green: 0.72, blue: 0.55, alpha: 1)   // Warm gold
+        static let key = NSColor(red: 0.55, green: 0.70, blue: 0.85, alpha: 1)      // Same as link blue
+        static let bracket = NSColor(red: 0.55, green: 0.53, blue: 0.50, alpha: 1)  // Muted gray
     }
 }

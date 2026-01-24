@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct FileBrowserView: View {
     @Bindable var viewModel: FileBrowserViewModel
     @Binding var selectedFileURL: URL?
+    var onCloseSidebar: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,6 +36,19 @@ struct FileBrowserView: View {
 
     private var headerView: some View {
         HStack {
+            // Close sidebar button
+            if let closeSidebar = onCloseSidebar {
+                Button {
+                    closeSidebar()
+                } label: {
+                    Image(systemName: "sidebar.left")
+                        .foregroundColor(Theme.tertiaryTextColor)
+                        .font(.system(size: 12))
+                }
+                .buttonStyle(.plain)
+                .help("Hide sidebar (⌘0)")
+            }
+            
             if let rootItem = viewModel.rootItem {
                 Text(rootItem.name)
                     .font(Theme.sidebarFont)

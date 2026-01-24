@@ -22,8 +22,16 @@ struct ContentView: View {
 
                 // Main content with sidebar
                 NavigationSplitView(columnVisibility: $columnVisibility) {
-                    FileBrowserView(viewModel: fileBrowserViewModel, selectedFileURL: $selectedFileURL)
-                        .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
+                    FileBrowserView(
+                        viewModel: fileBrowserViewModel,
+                        selectedFileURL: $selectedFileURL,
+                        onCloseSidebar: {
+                            withAnimation(Theme.defaultAnimation) {
+                                columnVisibility = .detailOnly
+                            }
+                        }
+                    )
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                 } detail: {
                     if let document = documentManager.selectedDocument {
                         DocumentEditorView(document: document)
@@ -188,31 +196,60 @@ struct DocumentEditorView: View {
             // Editor content - full bleed
             editorContent
 
-            // Floating toolbar - appears on hover at top
+            // Always-visible top bar with mode toggle and status
             VStack {
-                DocumentToolbarView(
-                    document: document,
-                    autoSaveState: autoSaveService.state,
-                    autoSaveEnabled: $bindableAutoSave.isEnabled,
-                    validationResult: document.documentType == .json ? jsonValidationViewModel.validationResult : nil
-                )
-                .opacity(isToolbarHovered ? 1 : 0)
-                .offset(y: isToolbarHovered ? 0 : -10)
-                .animation(Theme.defaultAnimation, value: isToolbarHovered)
+                HStack(spacing: Theme.mediumPadding) {
+                    // Document name (subtle)
+                    if let url = document.url {
+                        Text(url.lastPathComponent)
+                            .font(Theme.uiFont)
+                            .foregroundColor(Theme.tertiaryTextColor)
+                    }
+
+                    Spacer()
+
+                    // Mode toggle for Markdown - ALWAYS visible
+                    if document.documentType == .markdown {
+                        ModeToggle(
+                            isRenderMode: Binding(
+                                get: { document.isRenderMode },
+                                set: { document.isRenderMode = $0 }
+                            ),
+                            documentId: document.id
+                        )
+                    }
+
+                    // JSON validity badge
+                    if document.documentType == .json {
+                        JSONValidityBadge(result: jsonValidationViewModel.validationResult)
+                    }
+
+                    // Auto-save indicator (shows on hover)
+                    AutoSaveIndicator(state: autoSaveService.state, isEnabled: $bindableAutoSave.isEnabled)
+                        .opacity(isToolbarHovered ? 1 : 0.4)
+                }
                 .padding(.horizontal, Theme.largePadding)
                 .padding(.top, Theme.mediumPadding)
+                .padding(.bottom, Theme.smallPadding)
+                .background(
+                    // Subtle gradient fade for readability
+                    LinearGradient(
+                        colors: [
+                            Theme.editorBackgroundColor.opacity(0.95),
+                            Theme.editorBackgroundColor.opacity(0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 80)
+                    .allowsHitTesting(false),
+                    alignment: .top
+                )
+                .contentShape(Rectangle())
+                .onHover { hovering in
+                    isToolbarHovered = hovering
+                }
                 
-                Spacer()
-            }
-            
-            // Hover detection zone at top
-            VStack {
-                Color.clear
-                    .frame(height: 60)
-                    .contentShape(Rectangle())
-                    .onHover { hovering in
-                        isToolbarHovered = hovering
-                    }
                 Spacer()
             }
         }
@@ -293,52 +330,6 @@ struct DocumentEditorView: View {
         if document.documentType == .json {
             jsonValidationViewModel.validate(newText)
         }
-    }
-}
-
-struct DocumentToolbarView: View {
-    @ObservedObject var document: OpenDocument
-    let autoSaveState: AutoSaveState
-    @Binding var autoSaveEnabled: Bool
-    let validationResult: JSONValidationResult?
-
-    var body: some View {
-        HStack(spacing: Theme.mediumPadding) {
-            // Document name (subtle)
-            if let url = document.url {
-                Text(url.lastPathComponent)
-                    .font(Theme.uiFont)
-                    .foregroundColor(Theme.secondaryTextColor)
-            }
-
-            Spacer()
-
-            // Mode toggle for Markdown
-            if document.documentType == .markdown {
-                ModeToggle(
-                    isRenderMode: Binding(
-                        get: { document.isRenderMode },
-                        set: { document.isRenderMode = $0 }
-                    ),
-                    documentId: document.id
-                )
-            }
-
-            // JSON validity badge
-            if document.documentType == .json, let result = validationResult {
-                JSONValidityBadge(result: result)
-            }
-
-            // Auto-save indicator
-            AutoSaveIndicator(state: autoSaveState, isEnabled: $autoSaveEnabled)
-        }
-        .padding(.horizontal, Theme.mediumPadding)
-        .padding(.vertical, Theme.smallPadding)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.mediumRadius)
-                .fill(Theme.secondaryBackgroundColor.opacity(0.95))
-                .shadow(color: Color.black.opacity(0.2), radius: 8, y: 4)
-        )
     }
 }
 
