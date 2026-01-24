@@ -7,22 +7,17 @@ struct JSONValidityBadge: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: result.isValid ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .font(.system(size: 12))
+            Circle()
+                .fill(result.isValid ? Theme.successColor : Theme.errorColor)
+                .frame(width: 6, height: 6)
 
             if isHovering {
-                Text(result.isValid ? "Valid JSON" : "Invalid JSON")
-                    .font(.system(size: 11, weight: .medium))
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                Text(result.isValid ? "Valid" : "Invalid")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.secondaryTextColor)
+                    .transition(.opacity)
             }
         }
-        .foregroundColor(result.isValid ? Theme.successColor : Theme.errorColor)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                .fill((result.isValid ? Theme.successColor : Theme.errorColor).opacity(0.1))
-        )
         .onHover { hovering in
             withAnimation(Theme.quickAnimation) {
                 isHovering = hovering

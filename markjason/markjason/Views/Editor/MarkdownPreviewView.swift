@@ -34,6 +34,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = true
         scrollView.backgroundColor = Theme.editorBackgroundColor.nsColor
+        scrollView.scrollerStyle = .overlay
 
         let contentSize = scrollView.contentSize
         let textStorage = NSTextStorage()
@@ -58,7 +59,9 @@ struct MarkdownRenderedText: NSViewRepresentable {
         textView.isSelectable = true
         textView.drawsBackground = true
         textView.backgroundColor = Theme.editorBackgroundColor.nsColor
-        textView.textContainerInset = NSSize(width: 20, height: 20)
+        
+        // Generous padding - will be dynamically updated
+        textView.textContainerInset = NSSize(width: 80, height: 60)
         textView.onDoubleClick = onDoubleClick
 
         // Enable link clicking
@@ -69,7 +72,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
             .cursor: NSCursor.pointingHand
         ]
 
-        // Start hidden if we need to restore scroll position (prevents jank)
+        // Start hidden if we need to restore scroll position
         let needsScrollRestore = initialSourceLine > 1
         if needsScrollRestore {
             scrollView.alphaValue = 0
@@ -88,6 +91,9 @@ struct MarkdownRenderedText: NSViewRepresentable {
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        // Update margins based on width
+        context.coordinator.updateMarginsForWidth(scrollView.frame.width)
+        
         // Only update if content changed
         if context.coordinator.lastMarkdown != markdown {
             context.coordinator.scheduleRender(markdown: markdown, restoreScroll: false)
@@ -107,14 +113,44 @@ struct MarkdownRenderedText: NSViewRepresentable {
         var needsInitialFadeIn: Bool = false
         private var renderTask: Task<Void, Never>?
         private var scrollCaptureObserver: NSObjectProtocol?
+        private var frameObserver: NSObjectProtocol?
 
         deinit {
             if let observer = scrollCaptureObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
+            if let observer = frameObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+        }
+        
+        func updateMarginsForWidth(_ width: CGFloat) {
+            guard let textView = textView else { return }
+            
+            // Calculate margins: ensure max content width of 700 for readability
+            let targetContentWidth = min(Theme.maxContentWidth, width * 0.7)
+            let horizontalMargin = max(60, (width - targetContentWidth) / 2)
+            let verticalMargin: CGFloat = 60
+            
+            let newInset = NSSize(width: horizontalMargin, height: verticalMargin)
+            if textView.textContainerInset != newInset {
+                textView.textContainerInset = newInset
+            }
         }
 
         func setupScrollCaptureObserver() {
+            // Frame observer for margin updates
+            frameObserver = NotificationCenter.default.addObserver(
+                forName: NSView.frameDidChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let scrollView = self.scrollView,
+                      notification.object as? NSScrollView === scrollView else { return }
+                self.updateMarginsForWidth(scrollView.frame.width)
+            }
+            
             scrollCaptureObserver = NotificationCenter.default.addObserver(
                 forName: .captureScrollPosition,
                 object: nil,
@@ -129,13 +165,11 @@ struct MarkdownRenderedText: NSViewRepresentable {
                       let textContainer = textView.textContainer,
                       let textStorage = textView.textStorage else { return }
 
-                // Find the character at the top of the visible area
                 let visibleRect = scrollView.documentVisibleRect
                 let topPoint = NSPoint(x: textView.textContainerInset.width, y: visibleRect.origin.y + textView.textContainerInset.height)
                 let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
                 let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
 
-                // Look up the source line number attribute at this position
                 var sourceLine = 1
                 if charIndex < textStorage.length {
                     if let lineNum = textStorage.attribute(.sourceLineNumber, at: charIndex, effectiveRange: nil) as? Int {
@@ -143,23 +177,18 @@ struct MarkdownRenderedText: NSViewRepresentable {
                     }
                 }
 
-                // Store on document via DocumentManager
                 if let document = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) {
                     document.scrollSourceLine = sourceLine
                 }
             }
         }
 
-        /// Schedule a render with 100ms debounce for smooth typing.
         func scheduleRender(markdown: String, restoreScroll: Bool) {
             lastMarkdown = markdown
 
-            // Cancel any pending render
             renderTask?.cancel()
 
-            // Schedule new render with debounce
             renderTask = Task { @MainActor [weak self] in
-                // 100ms debounce - balances responsiveness with performance
                 try? await Task.sleep(nanoseconds: 100_000_000)
 
                 guard !Task.isCancelled else { return }
@@ -171,17 +200,13 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private func performRender(markdown: String, restoreScroll: Bool) {
             guard let textView = textView else { return }
 
-            // Use the new swift-markdown based renderer (cmark - microsecond parsing)
             let rendered = MarkdownRenderer.shared.render(markdown)
 
-            // Preserve current scroll position for normal updates
             let currentScrollPosition = textView.enclosingScrollView?.documentVisibleRect.origin ?? .zero
 
             textView.textStorage?.setAttributedString(rendered)
 
-            // Restore scroll position
             if restoreScroll {
-                // Read source line from document (more reliable than passed-in value)
                 let targetLine: Int
                 if let docId = documentId,
                    let document = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) {
@@ -191,35 +216,30 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 }
 
                 if targetLine > 1 {
-                    // Delay to allow layout to complete, then scroll and fade in
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
                         self?.scrollToSourceLine(targetLine)
                         self?.fadeInIfNeeded()
                     }
                 } else {
-                    // No scroll needed, just fade in immediately
                     fadeInIfNeeded()
                 }
             } else {
-                // Restore to previous position for content updates
                 textView.enclosingScrollView?.documentView?.scroll(currentScrollPosition)
             }
         }
 
-        /// Fade in the scroll view if it was hidden for scroll restoration
         @MainActor
         private func fadeInIfNeeded() {
             guard needsInitialFadeIn, let scrollView = scrollView else { return }
             needsInitialFadeIn = false
 
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.15
+                context.duration = 0.2
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 scrollView.animator().alphaValue = 1
             }
         }
 
-        /// Scroll to show content from a specific source line
         @MainActor
         private func scrollToSourceLine(_ targetLine: Int) {
             guard let textView = textView,
@@ -227,7 +247,6 @@ struct MarkdownRenderedText: NSViewRepresentable {
                   let layoutManager = textView.layoutManager,
                   let textContainer = textView.textContainer else { return }
 
-            // Find the first character with sourceLineNumber >= targetLine
             var foundCharIndex: Int? = nil
             textStorage.enumerateAttribute(.sourceLineNumber, in: NSRange(location: 0, length: textStorage.length), options: []) { value, range, stop in
                 if let lineNum = value as? Int, lineNum >= targetLine {
@@ -236,7 +255,6 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 }
             }
 
-            // If found, scroll to that position
             if let charIndex = foundCharIndex {
                 let glyphRange = layoutManager.glyphRange(forCharacterRange: NSRange(location: charIndex, length: 1), actualCharacterRange: nil)
                 let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
@@ -253,7 +271,6 @@ class DoubleClickTextView: NSTextView {
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
-            // Find source line at top of visible area
             var sourceLine = 1
             if let scrollView = enclosingScrollView,
                let layoutManager = self.layoutManager,
@@ -271,10 +288,8 @@ class DoubleClickTextView: NSTextView {
                 }
             }
 
-            // Double-click: switch to raw/edit mode with source line
             onDoubleClick?(sourceLine)
         } else {
-            // Single click: normal text selection behavior
             super.mouseDown(with: event)
         }
     }

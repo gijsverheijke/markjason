@@ -6,7 +6,7 @@ struct DocumentTabBar: View {
     var body: some View {
         HStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
+                HStack(spacing: 2) {
                     ForEach(documentManager.openDocuments) { doc in
                         DocumentTab(
                             document: doc,
@@ -23,56 +23,25 @@ struct DocumentTabBar: View {
                         )
                     }
 
-                    // New tab button
+                    // New tab button - subtle
                     Button {
                         documentManager.newDocument()
                     } label: {
                         Image(systemName: "plus")
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.secondaryTextColor)
-                            .frame(width: 28, height: 28)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(Theme.tertiaryTextColor)
+                            .frame(width: 24, height: 24)
                     }
                     .buttonStyle(.plain)
                     .help("New document")
 
                     Spacer()
                 }
-            }
-
-            // Tab management buttons (right side)
-            if !documentManager.openDocuments.isEmpty {
-                Divider()
-                    .frame(height: 20)
-                    .padding(.horizontal, 4)
-
-                Menu {
-                    Button {
-                        documentManager.closeSavedDocuments()
-                    } label: {
-                        Label("Close Saved", systemImage: "doc.badge.ellipsis")
-                    }
-                    .disabled(!documentManager.hasSavedDocuments)
-
-                    Button(role: .destructive) {
-                        documentManager.closeAllDocuments()
-                    } label: {
-                        Label("Close All", systemImage: "xmark.circle")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.secondaryTextColor)
-                        .frame(width: 28, height: 28)
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("Tab actions")
-                .padding(.trailing, 8)
+                .padding(.horizontal, Theme.smallPadding)
             }
         }
-        .frame(height: 36)
-        .background(Theme.tertiaryBackgroundColor)
+        .frame(height: 32)
+        .background(Theme.backgroundColor)
     }
 }
 
@@ -91,14 +60,9 @@ struct DocumentTab: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            // Document type icon
-            Image(systemName: document.documentType == .markdown ? "doc.text.fill" : "curlybraces")
-                .font(.system(size: 11))
-                .foregroundColor(document.documentType == .markdown ? Theme.markdownColor : Theme.jsonColor)
-
-            // Document name (double-click to rename)
+            // Document name
             Text(document.displayName)
-                .font(.system(size: 12))
+                .font(Theme.uiFont)
                 .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
                 .lineLimit(1)
                 .onTapGesture(count: 2) {
@@ -110,37 +74,25 @@ struct DocumentTab: View {
             // Unsaved indicator or close button
             if document.hasUnsavedChanges && !isHovering {
                 Circle()
-                    .fill(Theme.accentColor)
-                    .frame(width: 6, height: 6)
-            } else {
+                    .fill(Theme.secondaryTextColor)
+                    .frame(width: 5, height: 5)
+            } else if isHovering || isSelected {
                 Button {
                     onClose()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .medium))
+                        .font(.system(size: 8, weight: .medium))
                         .foregroundColor(Theme.tertiaryTextColor)
-                        .frame(width: 16, height: 16)
-                        .background(
-                            Circle()
-                                .fill(isHovering ? Theme.secondaryBackgroundColor : Color.clear)
-                        )
+                        .frame(width: 14, height: 14)
                 }
                 .buttonStyle(.plain)
-                .opacity(isHovering || isSelected ? 1 : 0)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .background(
-            isSelected
-                ? Theme.editorBackgroundColor
-                : (isHovering ? Theme.secondaryBackgroundColor.opacity(0.5) : Color.clear)
-        )
-        .overlay(
-            Rectangle()
-                .fill(isSelected ? Theme.accentColor : Color.clear)
-                .frame(height: 2),
-            alignment: .bottom
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .fill(isSelected ? Theme.secondaryBackgroundColor : (isHovering ? Theme.secondaryBackgroundColor.opacity(0.5) : Color.clear))
         )
         .contentShape(Rectangle())
         .onTapGesture {

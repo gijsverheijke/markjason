@@ -1,12 +1,13 @@
 import AppKit
 
-/// Lightweight regex-based syntax highlighter with pre-compiled patterns
+/// Lightweight regex-based syntax highlighter with pre-compiled patterns.
+/// Colors are warm and muted for a calm, focused writing experience.
 final class SyntaxHighlighter {
     static let shared = SyntaxHighlighter()
 
     // MARK: - Cached Resources
 
-    private let monoFont = NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+    private let monoFont: NSFont
 
     // Pre-compiled regex patterns for markdown
     private let mdHeading: NSRegularExpression
@@ -30,6 +31,9 @@ final class SyntaxHighlighter {
     private let jsonBracket: NSRegularExpression
 
     private init() {
+        // Use iA Writer Mono font
+        monoFont = NSFont(name: "iAWriterMonoS-Regular", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
+        
         // Pre-compile all markdown patterns
         mdHeading = try! NSRegularExpression(pattern: #"^#{1,6}\s.*$"#, options: .anchorsMatchLines)
         mdBoldAsterisk = try! NSRegularExpression(pattern: #"\*\*[^*]+\*\*"#)
@@ -77,8 +81,8 @@ final class SyntaxHighlighter {
         applyRegex(mdLink, to: attributed, color: Colors.link)
         applyRegex(mdURL, to: attributed, color: Colors.link)
         applyRegex(mdBlockquote, to: attributed, color: Colors.comment)
-        applyRegex(mdListDash, to: attributed, color: Colors.keyword)
-        applyRegex(mdListNumber, to: attributed, color: Colors.keyword)
+        applyRegex(mdListDash, to: attributed, color: Colors.marker)
+        applyRegex(mdListNumber, to: attributed, color: Colors.marker)
 
         return attributed
     }
@@ -115,20 +119,24 @@ final class SyntaxHighlighter {
         }
     }
 
-    // MARK: - Shared Colors (static for zero allocation)
+    // MARK: - Shared Colors (warm, muted - iA Writer inspired)
 
     private enum Colors {
-        static let text = NSColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)
-        static let comment = NSColor(red: 0.42, green: 0.45, blue: 0.49, alpha: 1)
-        static let keyword = NSColor(red: 0.98, green: 0.47, blue: 0.51, alpha: 1)
-        static let string = NSColor(red: 0.62, green: 0.80, blue: 1.0, alpha: 1)
-        static let number = NSColor(red: 0.98, green: 0.74, blue: 0.24, alpha: 1)
-        static let key = NSColor(red: 0.38, green: 0.65, blue: 0.98, alpha: 1)
-        static let heading = NSColor(red: 0.38, green: 0.65, blue: 0.98, alpha: 1)
-        static let bold = NSColor(red: 0.88, green: 0.88, blue: 0.88, alpha: 1)
-        static let italic = NSColor(red: 0.75, green: 0.52, blue: 0.98, alpha: 1)
-        static let code = NSColor(red: 0.29, green: 0.85, blue: 0.50, alpha: 1)
-        static let link = NSColor(red: 0.29, green: 0.62, blue: 1.0, alpha: 1)
-        static let bracket = NSColor(red: 0.60, green: 0.60, blue: 0.60, alpha: 1)
+        // Base text - warm off-white
+        static let text = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1)
+        
+        // Muted syntax colors - easy on eyes
+        static let comment = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 1)      // Warm gray
+        static let keyword = NSColor(red: 0.78, green: 0.60, blue: 0.58, alpha: 1)      // Muted red/brown
+        static let string = NSColor(red: 0.65, green: 0.75, blue: 0.72, alpha: 1)       // Soft teal
+        static let number = NSColor(red: 0.82, green: 0.72, blue: 0.55, alpha: 1)       // Warm gold
+        static let key = NSColor(red: 0.60, green: 0.70, blue: 0.80, alpha: 1)          // Soft blue
+        static let heading = NSColor(red: 0.93, green: 0.91, blue: 0.88, alpha: 1)      // Bright warm white
+        static let bold = NSColor(red: 0.93, green: 0.91, blue: 0.88, alpha: 1)         // Same as heading
+        static let italic = NSColor(red: 0.72, green: 0.68, blue: 0.78, alpha: 1)       // Soft purple
+        static let code = NSColor(red: 0.70, green: 0.78, blue: 0.65, alpha: 1)         // Soft green
+        static let link = NSColor(red: 0.55, green: 0.70, blue: 0.82, alpha: 1)         // Soft blue
+        static let bracket = NSColor(red: 0.55, green: 0.53, blue: 0.50, alpha: 1)      // Muted gray
+        static let marker = NSColor(red: 0.60, green: 0.58, blue: 0.55, alpha: 1)       // List markers
     }
 }

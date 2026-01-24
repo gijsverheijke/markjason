@@ -9,9 +9,6 @@ struct FileBrowserView: View {
         VStack(spacing: 0) {
             headerView
 
-            Divider()
-                .background(Theme.dividerColor)
-
             if viewModel.isLoading {
                 loadingView
             } else if let rootItem = viewModel.rootItem {
@@ -40,8 +37,8 @@ struct FileBrowserView: View {
         HStack {
             if let rootItem = viewModel.rootItem {
                 Text(rootItem.name)
-                    .font(Theme.sidebarFont.weight(.semibold))
-                    .foregroundColor(Theme.primaryTextColor)
+                    .font(Theme.sidebarFont)
+                    .foregroundColor(Theme.secondaryTextColor)
                     .lineLimit(1)
 
                 Spacer()
@@ -75,7 +72,8 @@ struct FileBrowserView: View {
                     }
                 } label: {
                     Image(systemName: "plus")
-                        .foregroundColor(Theme.accentColor)
+                        .foregroundColor(Theme.tertiaryTextColor)
+                        .font(.system(size: 11))
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
@@ -85,15 +83,16 @@ struct FileBrowserView: View {
                 Button {
                     viewModel.closeFolder()
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(Theme.secondaryTextColor)
+                    Image(systemName: "xmark")
+                        .foregroundColor(Theme.tertiaryTextColor)
+                        .font(.system(size: 10))
                 }
                 .buttonStyle(.plain)
                 .help("Close folder")
             } else {
                 Text("Files")
-                    .font(Theme.sidebarFont.weight(.semibold))
-                    .foregroundColor(Theme.primaryTextColor)
+                    .font(Theme.sidebarFont)
+                    .foregroundColor(Theme.secondaryTextColor)
 
                 Spacer()
             }
@@ -101,8 +100,9 @@ struct FileBrowserView: View {
             Button {
                 viewModel.openFolderPicker()
             } label: {
-                Image(systemName: "folder.badge.plus")
-                    .foregroundColor(Theme.accentColor)
+                Image(systemName: "folder")
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .font(.system(size: 11))
             }
             .buttonStyle(.plain)
             .help("Open folder")
@@ -119,7 +119,7 @@ struct FileBrowserView: View {
                 .scaleEffect(0.8)
             Text("Loading...")
                 .font(Theme.sidebarFont)
-                .foregroundColor(Theme.secondaryTextColor)
+                .foregroundColor(Theme.tertiaryTextColor)
                 .padding(.top, Theme.smallPadding)
             Spacer()
         }
@@ -138,18 +138,12 @@ struct FileBrowserView: View {
             Spacer()
 
             Image(systemName: "folder")
-                .font(.system(size: 40))
+                .font(.system(size: 32, weight: .ultraLight))
                 .foregroundColor(Theme.tertiaryTextColor)
 
             Text("No folder open")
                 .font(Theme.sidebarFont)
-                .foregroundColor(Theme.secondaryTextColor)
-
-            Text("Click the folder icon above to open a folder")
-                .font(.system(size: 11))
                 .foregroundColor(Theme.tertiaryTextColor)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
 
             Spacer()
         }
@@ -177,7 +171,7 @@ struct RootFileListView: View {
                 } else {
                     Text("Loading...")
                         .font(Theme.sidebarFont)
-                        .foregroundColor(Theme.secondaryTextColor)
+                        .foregroundColor(Theme.tertiaryTextColor)
                         .padding()
                 }
             }
@@ -193,6 +187,7 @@ struct FileTreeRow: View {
     let depth: Int
     
     @State private var isDropTargeted: Bool = false
+    @State private var isHovering: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -201,7 +196,7 @@ struct FileTreeRow: View {
                 // Indentation
                 if depth > 0 {
                     Spacer()
-                        .frame(width: CGFloat(depth) * 16)
+                        .frame(width: CGFloat(depth) * 14)
                 }
 
                 // Expand/collapse button for directories
@@ -212,14 +207,14 @@ struct FileTreeRow: View {
                         }
                     } label: {
                         Image(systemName: item.isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: 9, weight: .medium))
                             .foregroundColor(Theme.tertiaryTextColor)
-                            .frame(width: 16)
+                            .frame(width: 14)
                     }
                     .buttonStyle(.plain)
                 } else {
                     Spacer()
-                        .frame(width: 16)
+                        .frame(width: 14)
                 }
 
                 // Icon
@@ -228,15 +223,15 @@ struct FileTreeRow: View {
                 // Name
                 Text(item.name)
                     .font(Theme.sidebarFont)
-                    .foregroundColor(Theme.primaryTextColor)
+                    .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
                     .lineLimit(1)
 
                 Spacer()
             }
             .padding(.horizontal, Theme.smallPadding)
-            .padding(.vertical, 4)
+            .padding(.vertical, 5)
             .background(
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
                     .fill(backgroundColor)
             )
             .contentShape(Rectangle())
@@ -249,12 +244,13 @@ struct FileTreeRow: View {
                     selectedFileURL = item.url
                 }
             }
+            .onHover { hovering in
+                isHovering = hovering
+            }
             .contextMenu {
                 contextMenuContent
             }
-            // Drag source for files and folders
             .draggable(item.url) {
-                // Drag preview
                 HStack(spacing: 4) {
                     iconView
                     Text(item.name)
@@ -262,13 +258,11 @@ struct FileTreeRow: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Theme.sidebarBackgroundColor)
-                .cornerRadius(4)
+                .background(Theme.secondaryBackgroundColor)
+                .cornerRadius(Theme.smallRadius)
             }
-            // Drop target for folders
             .dropDestination(for: URL.self) { droppedURLs, _ in
                 guard item.isDirectory, let sourceURL = droppedURLs.first else { return false }
-                // Don't allow dropping onto itself or its own children
                 if sourceURL == item.url || item.url.path.hasPrefix(sourceURL.path) {
                     return false
                 }
@@ -294,11 +288,17 @@ struct FileTreeRow: View {
         }
     }
     
+    private var isSelected: Bool {
+        selectedFileURL == item.url
+    }
+    
     private var backgroundColor: Color {
         if isDropTargeted {
-            return Theme.accentColor.opacity(0.3)
-        } else if selectedFileURL == item.url {
+            return Theme.accentColor.opacity(0.2)
+        } else if isSelected {
             return Theme.sidebarSelectedColor
+        } else if isHovering {
+            return Theme.sidebarHoverColor
         }
         return Color.clear
     }
@@ -306,7 +306,6 @@ struct FileTreeRow: View {
     @ViewBuilder
     private var contextMenuContent: some View {
         if item.isDirectory {
-            // Folder context menu
             Button {
                 viewModel.createFile(type: .markdown, inFolder: item.url)
             } label: {
@@ -341,7 +340,6 @@ struct FileTreeRow: View {
                 Label("Move to Trash", systemImage: "trash")
             }
         } else if item.fileType != nil {
-            // File context menu
             Button {
                 selectedFileURL = item.url
             } label: {
@@ -351,12 +349,10 @@ struct FileTreeRow: View {
             Divider()
             
             Button {
-                // Find if this document is open, or open it first then rename
                 let documentManager = DocumentManager.shared
                 if let existingDoc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
                     documentManager.startRename(document: existingDoc)
                 } else {
-                    // Open the document first, then start rename
                     documentManager.openDocument(at: item.url)
                     if let doc = documentManager.openDocuments.first(where: { $0.url == item.url }) {
                         documentManager.startRename(document: doc)
@@ -386,16 +382,16 @@ struct FileTreeRow: View {
     private var iconView: some View {
         if item.isDirectory {
             Image(systemName: item.isExpanded ? "folder.fill" : "folder")
-                .foregroundColor(Theme.secondaryTextColor)
-                .font(.system(size: 13))
-        } else if let fileType = item.fileType {
-            Image(systemName: fileType == .markdown ? "doc.text.fill" : "curlybraces")
-                .foregroundColor(fileType == .markdown ? Theme.markdownColor : Theme.jsonColor)
-                .font(.system(size: 13))
-        } else {
-            Image(systemName: "doc.fill")
                 .foregroundColor(Theme.tertiaryTextColor)
-                .font(.system(size: 13))
+                .font(.system(size: 12))
+        } else if let fileType = item.fileType {
+            Image(systemName: fileType == .markdown ? "doc.text" : "curlybraces")
+                .foregroundColor(fileType == .markdown ? Theme.markdownColor.opacity(0.7) : Theme.jsonColor.opacity(0.7))
+                .font(.system(size: 12))
+        } else {
+            Image(systemName: "doc")
+                .foregroundColor(Theme.tertiaryTextColor)
+                .font(.system(size: 12))
         }
     }
 }

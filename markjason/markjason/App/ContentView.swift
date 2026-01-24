@@ -4,30 +4,30 @@ struct ContentView: View {
     @State private var documentManager = DocumentManager.shared
     @State private var fileBrowserViewModel = FileBrowserViewModel()
     @State private var selectedFileURL: URL?
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
+    @State private var isSidebarHovered = false
 
     var body: some View {
         @Bindable var bindableManager = documentManager
 
         ZStack {
+            // Main content
             VStack(spacing: 0) {
-                // Tab bar
-                if !documentManager.openDocuments.isEmpty {
+                // Tab bar - only show when multiple documents
+                if documentManager.openDocuments.count > 1 {
                     DocumentTabBar(documentManager: documentManager)
-                    Divider()
-                        .background(Theme.dividerColor)
                 }
 
-                // Main content
+                // Main content with sidebar
                 NavigationSplitView(columnVisibility: $columnVisibility) {
                     FileBrowserView(viewModel: fileBrowserViewModel, selectedFileURL: $selectedFileURL)
                         .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                 } detail: {
                     if let document = documentManager.selectedDocument {
                         DocumentEditorView(document: document)
-                            .id(document.id) // Force view recreation on document change to prevent race conditions
+                            .id(document.id)
                     } else {
                         WelcomeView(onOpenFolder: {
                             fileBrowserViewModel.openFolderPicker()
@@ -36,13 +36,27 @@ struct ContentView: View {
                         })
                     }
                 }
-                .toolbarBackground(Theme.secondaryBackgroundColor, for: .windowToolbar)
-                .toolbarBackground(.visible, for: .windowToolbar)
+                .toolbar(.hidden, for: .windowToolbar)
+            }
+
+            // Sidebar hover trigger (invisible edge)
+            HStack {
+                Color.clear
+                    .frame(width: 8)
+                    .contentShape(Rectangle())
+                    .onHover { hovering in
+                        if hovering && columnVisibility == .detailOnly {
+                            withAnimation(Theme.defaultAnimation) {
+                                columnVisibility = .all
+                            }
+                        }
+                    }
+                Spacer()
             }
 
             // File naming dialog overlay
             if documentManager.fileNamingState.isPresented {
-                Color.black.opacity(0.5)
+                Color.black.opacity(0.4)
                     .ignoresSafeArea()
                     .onTapGesture {
                         documentManager.cancelFileNaming()
@@ -65,31 +79,31 @@ struct ContentView: View {
                         documentManager.cancelFileNaming()
                     }
                 )
-                .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
             // Markdown syntax guide overlay
             if showMarkdownGuide {
-                Color.black.opacity(0.5)
+                Color.black.opacity(0.4)
                     .ignoresSafeArea()
                     .onTapGesture {
                         showMarkdownGuide = false
                     }
 
                 MarkdownSyntaxGuideView(isPresented: $showMarkdownGuide)
-                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
             // Keyboard shortcuts guide overlay
             if showKeyboardShortcutsGuide {
-                Color.black.opacity(0.5)
+                Color.black.opacity(0.4)
                     .ignoresSafeArea()
                     .onTapGesture {
                         showKeyboardShortcutsGuide = false
                     }
 
                 KeyboardShortcutsGuideView(isPresented: $showKeyboardShortcutsGuide)
-                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
         }
         .animation(Theme.quickAnimation, value: documentManager.fileNamingState.isPresented)
@@ -117,6 +131,11 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .toggleKeyboardShortcutsGuide)) { _ in
             showKeyboardShortcutsGuide.toggle()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleSidebar)) { _ in
+            withAnimation(Theme.defaultAnimation) {
+                columnVisibility = columnVisibility == .all ? .detailOnly : .all
+            }
+        }
         .onAppear {
             // Force dark appearance for the window and maximize
             DispatchQueue.main.async {
@@ -124,9 +143,9 @@ struct ContentView: View {
                     window.appearance = NSAppearance(named: .darkAqua)
                     window.backgroundColor = NSColor(Theme.backgroundColor)
                     window.titlebarAppearsTransparent = true
-                    window.titleVisibility = .visible
+                    window.titleVisibility = .hidden
 
-                    // Maximize window to fill the screen (but stay in windowed mode)
+                    // Maximize window to fill the screen
                     if let screen = window.screen ?? NSScreen.main {
                         window.setFrame(screen.visibleFrame, display: true)
                     }
@@ -160,25 +179,42 @@ struct DocumentEditorView: View {
     @ObservedObject var document: OpenDocument
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
+    @State private var isToolbarHovered = false
 
     var body: some View {
         @Bindable var bindableAutoSave = autoSaveService
 
-        VStack(spacing: 0) {
-            // Toolbar
-            DocumentToolbarView(
-                document: document,
-                autoSaveState: autoSaveService.state,
-                autoSaveEnabled: $bindableAutoSave.isEnabled,
-                validationResult: document.documentType == .json ? jsonValidationViewModel.validationResult : nil
-            )
-
-            Divider()
-                .background(Theme.dividerColor)
-
-            // Editor content - always show the editor to allow typing
-            // Empty state hints are shown as overlay in the editor
+        ZStack(alignment: .top) {
+            // Editor content - full bleed
             editorContent
+
+            // Floating toolbar - appears on hover at top
+            VStack {
+                DocumentToolbarView(
+                    document: document,
+                    autoSaveState: autoSaveService.state,
+                    autoSaveEnabled: $bindableAutoSave.isEnabled,
+                    validationResult: document.documentType == .json ? jsonValidationViewModel.validationResult : nil
+                )
+                .opacity(isToolbarHovered ? 1 : 0)
+                .offset(y: isToolbarHovered ? 0 : -10)
+                .animation(Theme.defaultAnimation, value: isToolbarHovered)
+                .padding(.horizontal, Theme.largePadding)
+                .padding(.top, Theme.mediumPadding)
+                
+                Spacer()
+            }
+            
+            // Hover detection zone at top
+            VStack {
+                Color.clear
+                    .frame(height: 60)
+                    .contentShape(Rectangle())
+                    .onHover { hovering in
+                        isToolbarHovered = hovering
+                    }
+                Spacer()
+            }
         }
         .background(Theme.editorBackgroundColor)
         .onChange(of: document.text) { _, newValue in
@@ -196,21 +232,17 @@ struct DocumentEditorView: View {
         switch document.documentType {
         case .markdown:
             if document.isRenderMode {
-                // Read mode: Rendered markdown, read-only, selectable
-                // Double-click anywhere to switch to raw/edit mode
                 MarkdownPreviewView(
                     text: document.text,
                     documentId: document.id,
                     initialSourceLine: document.scrollSourceLine
                 ) { sourceLine in
-                    // Store source line before switching
                     document.scrollSourceLine = sourceLine
 
                     withAnimation(Theme.defaultAnimation) {
                         document.isRenderMode = false
                         AppSettings.shared.markdownPreviewMode = false
                     }
-                    // Delay notification to allow SyntaxTextView to be created
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                         NotificationCenter.default.post(
                             name: .focusEditor,
@@ -223,7 +255,6 @@ struct DocumentEditorView: View {
                     }
                 }
             } else {
-                // Raw mode: Full syntax visible
                 markdownEditor
             }
         case .json:
@@ -251,7 +282,6 @@ struct DocumentEditorView: View {
     }
 
     private func handleTextChange(_ newText: String) {
-        // Trigger auto-save
         if let url = document.url {
             autoSaveService.documentDidChange {
                 try? newText.write(to: url, atomically: true, encoding: .utf8)
@@ -260,7 +290,6 @@ struct DocumentEditorView: View {
             }
         }
 
-        // Validate JSON
         if document.documentType == .json {
             jsonValidationViewModel.validate(newText)
         }
@@ -275,8 +304,12 @@ struct DocumentToolbarView: View {
 
     var body: some View {
         HStack(spacing: Theme.mediumPadding) {
-            // Document type badge
-            documentTypeBadge
+            // Document name (subtle)
+            if let url = document.url {
+                Text(url.lastPathComponent)
+                    .font(Theme.uiFont)
+                    .foregroundColor(Theme.secondaryTextColor)
+            }
 
             Spacer()
 
@@ -301,19 +334,11 @@ struct DocumentToolbarView: View {
         }
         .padding(.horizontal, Theme.mediumPadding)
         .padding(.vertical, Theme.smallPadding)
-        .background(Theme.secondaryBackgroundColor)
-    }
-
-    private var documentTypeBadge: some View {
-        Text(document.documentType.displayName)
-            .font(.system(size: 11, weight: .medium))
-            .foregroundColor(document.documentType == .markdown ? Theme.markdownColor : Theme.jsonColor)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .fill((document.documentType == .markdown ? Theme.markdownColor : Theme.jsonColor).opacity(0.15))
-            )
+        .background(
+            RoundedRectangle(cornerRadius: Theme.mediumRadius)
+                .fill(Theme.secondaryBackgroundColor.opacity(0.95))
+                .shadow(color: Color.black.opacity(0.2), radius: 8, y: 4)
+        )
     }
 }
 
@@ -322,58 +347,58 @@ struct WelcomeView: View {
     let onNewDocument: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 32) {
             Spacer()
 
-            Image(systemName: "doc.text")
-                .font(.system(size: 64, weight: .ultraLight))
+            // Minimal logo mark
+            Text("mj")
+                .font(.system(size: 48, weight: .light, design: .monospaced))
                 .foregroundColor(Theme.tertiaryTextColor)
                 .accessibilityIdentifier("welcomeIcon")
 
-            Text("markjason")
-                .font(.system(size: 28, weight: .medium))
-                .foregroundColor(Theme.primaryTextColor)
-                .accessibilityIdentifier("welcomeTitle")
+            VStack(spacing: 8) {
+                Text("markjason")
+                    .font(.system(size: 24, weight: .light))
+                    .foregroundColor(Theme.primaryTextColor)
+                    .accessibilityIdentifier("welcomeTitle")
 
-            Text("Lightweight Markdown & JSON editor")
-                .font(.system(size: 14))
-                .foregroundColor(Theme.secondaryTextColor)
-                .accessibilityIdentifier("welcomeSubtitle")
+                Text("Markdown & JSON, beautifully")
+                    .font(Theme.uiFont)
+                    .foregroundColor(Theme.secondaryTextColor)
+                    .accessibilityIdentifier("welcomeSubtitle")
+            }
 
-            VStack(spacing: 12) {
+            VStack(spacing: 16) {
                 Button {
                     onNewDocument()
                 } label: {
-                    HStack {
-                        Image(systemName: "plus")
-                        Text("New Document")
-                    }
-                    .frame(width: 160)
+                    Text("New Document")
+                        .font(Theme.uiFont)
+                        .frame(width: 140)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Theme.accentColor)
+                .tint(Theme.accentColor.opacity(0.8))
                 .accessibilityIdentifier("newDocumentButton")
 
                 Button {
                     onOpenFolder()
                 } label: {
-                    HStack {
-                        Image(systemName: "folder")
-                        Text("Open Folder")
-                    }
-                    .frame(width: 160)
+                    Text("Open Folder")
+                        .font(Theme.uiFont)
+                        .frame(width: 140)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("openFolderButton")
             }
             .padding(.top, 8)
 
-            Text("Or drag files here")
+            Text("or drag files here")
                 .font(.system(size: 12))
                 .foregroundColor(Theme.tertiaryTextColor)
-                .padding(.top, 4)
+                .padding(.top, 8)
                 .accessibilityIdentifier("dropHint")
 
+            Spacer()
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -390,6 +415,7 @@ extension Notification.Name {
     static let captureScrollPosition = Notification.Name("captureScrollPosition")
     static let toggleMarkdownGuide = Notification.Name("toggleMarkdownGuide")
     static let toggleKeyboardShortcutsGuide = Notification.Name("toggleKeyboardShortcutsGuide")
+    static let toggleSidebar = Notification.Name("toggleSidebar")
 }
 
 #Preview {
