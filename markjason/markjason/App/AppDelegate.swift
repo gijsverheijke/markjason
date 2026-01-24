@@ -3,6 +3,11 @@ import SwiftUI
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Configure main window appearance and size
+        DispatchQueue.main.async {
+            self.configureMainWindow()
+        }
+
         // Check if this is first launch
         if !UserDefaults.standard.bool(forKey: "hasLaunchedBefore") {
             UserDefaults.standard.set(true, forKey: "hasLaunchedBefore")
@@ -10,6 +15,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 self.showDefaultAppPrompt()
             }
+        }
+    }
+
+    private func configureMainWindow() {
+        guard let window = NSApp.windows.first(where: { $0.isVisible || $0.canBecomeMain }) else {
+            // Retry if window not ready yet
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                self.configureMainWindow()
+            }
+            return
+        }
+
+        // Dark appearance
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = .black
+
+        // Transparent title bar with standard controls
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.styleMask.insert(.fullSizeContentView)
+
+        // Maximize to fill screen
+        if let screen = window.screen ?? NSScreen.main {
+            window.setFrame(screen.visibleFrame, display: true, animate: false)
         }
     }
 

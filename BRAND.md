@@ -63,11 +63,11 @@
 
 ### Taglines (pick one)
 
-1. **"Your markdown and JSON, finally readable."** — clear value prop
+1. **"Meet your two best friends for AI work."** — leans into name joke
 2. **"The only two formats that matter."** — confident, insider-y
 3. **"Fast. Dark. Done."** — blunt, matches the philosophy
 4. **"Not your IDE. Better."** — competitive positioning
-5. **"Meet your two best friends for AI work."** — leans into name joke
+5. **"Your markdown and JSON, finally readable."** — clear value prop
 
 **Recommended:** #1 for general use, #3 for visual/badge, #5 for playful contexts
 

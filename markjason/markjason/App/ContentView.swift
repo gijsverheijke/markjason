@@ -7,7 +7,6 @@ struct ContentView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
-    @State private var isSidebarHovered = false
 
     var body: some View {
         @Bindable var bindableManager = documentManager
@@ -44,51 +43,6 @@ struct ContentView: View {
                         })
                     }
                 }
-                .toolbar(.hidden, for: .windowToolbar)
-            }
-
-            // Sidebar open button (visible when sidebar is hidden)
-            if columnVisibility == .detailOnly {
-                VStack {
-                    HStack {
-                        Button {
-                            withAnimation(Theme.defaultAnimation) {
-                                columnVisibility = .all
-                            }
-                        } label: {
-                            Image(systemName: "sidebar.left")
-                                .font(.system(size: 12))
-                                .foregroundColor(Theme.tertiaryTextColor)
-                                .padding(8)
-                                .background(
-                                    Circle()
-                                        .fill(Theme.secondaryBackgroundColor.opacity(0.8))
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .help("Show sidebar (⌘0)")
-                        .padding(.leading, Theme.smallPadding)
-                        .padding(.top, Theme.smallPadding)
-                        
-                        Spacer()
-                    }
-                    Spacer()
-                }
-            }
-
-            // Sidebar hover trigger (invisible edge) - opens on hover at left edge
-            HStack {
-                Color.clear
-                    .frame(width: 8)
-                    .contentShape(Rectangle())
-                    .onHover { hovering in
-                        if hovering && columnVisibility == .detailOnly {
-                            withAnimation(Theme.defaultAnimation) {
-                                columnVisibility = .all
-                            }
-                        }
-                    }
-                Spacer()
             }
 
             // File naming dialog overlay
@@ -177,22 +131,6 @@ struct ContentView: View {
             // Auto-open sidebar when a folder is opened
             withAnimation(Theme.defaultAnimation) {
                 columnVisibility = .all
-            }
-        }
-        .onAppear {
-            // Force dark appearance for the window and maximize
-            DispatchQueue.main.async {
-                if let window = NSApp.windows.first {
-                    window.appearance = NSAppearance(named: .darkAqua)
-                    window.backgroundColor = NSColor(Theme.backgroundColor)
-                    window.titlebarAppearsTransparent = true
-                    window.titleVisibility = .hidden
-
-                    // Maximize window to fill the screen
-                    if let screen = window.screen ?? NSScreen.main {
-                        window.setFrame(screen.visibleFrame, display: true)
-                    }
-                }
             }
         }
     }

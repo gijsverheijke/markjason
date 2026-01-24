@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DocumentTabBar: View {
     @Bindable var documentManager: DocumentManager
+    @State private var showCloseAllConfirmation = false
 
     private var hasUnsavedDocuments: Bool {
         documentManager.openDocuments.contains { $0.hasUnsavedChanges }
@@ -48,38 +49,95 @@ struct DocumentTabBar: View {
                 .padding(.horizontal, Theme.smallPadding)
             }
 
-            // Tab management buttons (VS Code style)
-            HStack(spacing: 4) {
-                // Close Saved button
-                if hasSavedDocuments && documentManager.openDocuments.count > 1 {
-                    Button {
-                        documentManager.closeSavedDocuments()
-                    } label: {
-                        Image(systemName: "xmark.circle")
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.tertiaryTextColor)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Close Saved")
-                }
+            // Tab management buttons with hover reveal
+            if documentManager.openDocuments.count > 1 {
+                HStack(spacing: 6) {
+                    // Subtle divider
+                    Rectangle()
+                        .fill(Theme.dividerColor)
+                        .frame(width: 1, height: 16)
+                        .padding(.trailing, 2)
 
-                // Close All button
-                if documentManager.openDocuments.count > 1 {
-                    Button {
-                        documentManager.closeAllDocuments()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 11))
-                            .foregroundColor(Theme.tertiaryTextColor)
+                    // Close Saved button
+                    if hasSavedDocuments {
+                        TabActionButton(
+                            icon: "checkmark.circle",
+                            label: "Close Saved",
+                            color: Theme.successColor,
+                            action: {
+                                documentManager.closeSavedDocuments()
+                            }
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .help("Close All")
+
+                    // Close All button
+                    TabActionButton(
+                        icon: "xmark.circle.fill",
+                        label: "Close All",
+                        color: Theme.errorColor,
+                        action: {
+                            if hasUnsavedDocuments {
+                                showCloseAllConfirmation = true
+                            } else {
+                                documentManager.closeAllDocuments()
+                            }
+                        }
+                    )
                 }
+                .padding(.trailing, Theme.smallPadding)
             }
-            .padding(.trailing, Theme.smallPadding)
         }
         .frame(height: 32)
         .background(Theme.backgroundColor)
+        .alert("Close All Documents?", isPresented: $showCloseAllConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Close All", role: .destructive) {
+                documentManager.closeAllDocuments()
+            }
+        } message: {
+            Text("You have unsaved changes that will be lost.")
+        }
+    }
+}
+
+// MARK: - Tab Action Button with Hover Reveal
+
+struct TabActionButton: View {
+    let icon: String
+    let label: String
+    let color: Color
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 11))
+
+                if isHovering {
+                    Text(label)
+                        .font(.system(size: 11))
+                        .transition(.opacity.combined(with: .move(edge: .leading)))
+                }
+            }
+            .foregroundColor(isHovering ? color : Theme.tertiaryTextColor)
+            .padding(.horizontal, isHovering ? 8 : 6)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(isHovering ? color.opacity(0.15) : Color.clear)
+            )
+            .frame(minWidth: 24)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
+            }
+        }
+        .help(label)
     }
 }
 
