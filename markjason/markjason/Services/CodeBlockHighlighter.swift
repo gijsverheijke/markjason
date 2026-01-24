@@ -2,10 +2,14 @@ import AppKit
 
 /// Language-aware syntax highlighter for code blocks.
 /// Uses pre-compiled regex patterns for fast, allocation-efficient highlighting.
+/// Includes LRU cache for repeated code blocks.
 final class CodeBlockHighlighter {
     static let shared = CodeBlockHighlighter()
 
     private let pool = ResourcePool.shared
+    
+    // Cache for highlighted code blocks (hash of code+language -> result)
+    private let cache = LRUCache<Int, NSAttributedString>(capacity: 50)
 
     // MARK: - Language Rules
 
@@ -145,6 +149,16 @@ final class CodeBlockHighlighter {
     // MARK: - Highlighting
 
     func highlight(code: String, language: String?) -> NSAttributedString {
+        // Check cache first
+        var hasher = Hasher()
+        hasher.combine(code)
+        hasher.combine(language)
+        let cacheKey = hasher.finalize()
+        
+        if let cached = cache.get(cacheKey) {
+            return cached
+        }
+        
         let attributed = NSMutableAttributedString(string: code)
         let fullRange = NSRange(location: 0, length: attributed.length)
 
@@ -152,6 +166,7 @@ final class CodeBlockHighlighter {
         attributed.addAttribute(.foregroundColor, value: ResourcePool.Colors.text, range: fullRange)
 
         guard let lang = language?.lowercased(), let langRules = rules[lang] else {
+            cache.set(cacheKey, value: attributed)
             return attributed
         }
 
@@ -202,6 +217,8 @@ final class CodeBlockHighlighter {
             applyCapture(pattern, to: attributed, color: ResourcePool.Colors.property, tracked: &highlighted)
         }
 
+        // Cache the result
+        cache.set(cacheKey, value: attributed)
         return attributed
     }
 

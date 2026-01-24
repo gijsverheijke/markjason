@@ -2,8 +2,13 @@ import AppKit
 
 /// Lightweight regex-based syntax highlighter with pre-compiled patterns.
 /// Colors are warm and muted for a calm, focused writing experience.
+/// Includes LRU cache for repeated highlighting requests.
 final class SyntaxHighlighter {
     static let shared = SyntaxHighlighter()
+
+    // MARK: - Cache
+    
+    private let cache = LRUCache<Int, NSAttributedString>(capacity: 20)
 
     // MARK: - Cached Resources
 
@@ -75,11 +80,25 @@ final class SyntaxHighlighter {
     }
 
     func highlight(code: String, language: String) -> NSAttributedString {
-        switch language {
-        case "json": return highlightJSON(code)
-        case "markdown": return highlightMarkdown(code)
-        default: return plainText(code)
+        // Check cache first
+        var hasher = Hasher()
+        hasher.combine(code)
+        hasher.combine(language)
+        let cacheKey = hasher.finalize()
+        
+        if let cached = cache.get(cacheKey) {
+            return cached
         }
+        
+        let result: NSAttributedString
+        switch language {
+        case "json": result = highlightJSON(code)
+        case "markdown": result = highlightMarkdown(code)
+        default: result = plainText(code)
+        }
+        
+        cache.set(cacheKey, value: result)
+        return result
     }
 
     func highlightMarkdown(_ code: String) -> NSAttributedString {

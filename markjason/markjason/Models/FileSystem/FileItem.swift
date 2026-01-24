@@ -7,6 +7,9 @@ class FileItem: Identifiable, Hashable {
     let name: String
     let isDirectory: Bool
     let fileType: DocumentType?
+    
+    // Pre-computed for performance - avoid recalculating
+    let isSupportedFile: Bool
 
     var children: [FileItem]?
     var isExpanded: Bool = false
@@ -21,26 +24,26 @@ class FileItem: Identifiable, Hashable {
         FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
         self.isDirectory = isDir.boolValue
 
-        if isDirectory {
+        if isDir.boolValue {
             self.fileType = nil
+            self.isSupportedFile = false
         } else {
             let ext = url.pathExtension.lowercased()
             if ext == "md" || ext == "markdown" {
                 self.fileType = .markdown
+                self.isSupportedFile = true
             } else if ext == "json" {
                 self.fileType = .json
+                self.isSupportedFile = true
             } else {
                 self.fileType = nil
+                self.isSupportedFile = false
             }
         }
     }
 
-    var isSupportedFile: Bool {
-        return fileType != nil
-    }
-
     var hasChildren: Bool {
-        return isDirectory
+        isDirectory
     }
 
     /// Load immediate children of this folder (not recursive)

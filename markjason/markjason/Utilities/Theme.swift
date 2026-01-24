@@ -22,33 +22,33 @@ enum Theme {
     static let markdownColor = Color(hex: "8bb8d4")  // Soft blue for .md
     static let jsonColor = Color(hex: "d4a878")      // Soft orange for .json
 
-    // MARK: - Editor Colors
-    static let editorBackgroundColor = Color(hex: "141210")    // Match primary background
+    // MARK: - Editor Colors (reuse base colors to avoid redundant allocations)
+    static let editorBackgroundColor = backgroundColor         // Match primary background
     static let lineNumberColor = Color(hex: "3d3a36")
-    static let cursorColor = Color(hex: "e8e4df")              // Warm off-white
+    static let cursorColor = primaryTextColor                  // Warm off-white
     static let selectionColor = Color(hex: "3a3530")           // Warm selection
 
-    // MARK: - Sidebar Colors
-    static let sidebarBackgroundColor = Color(hex: "141210")   // Match primary
-    static let sidebarHoverColor = Color(hex: "1c1a17")        // Secondary level
-    static let sidebarSelectedColor = Color(hex: "252320")     // Tertiary level
+    // MARK: - Sidebar Colors (reuse base colors)
+    static let sidebarBackgroundColor = backgroundColor        // Match primary
+    static let sidebarHoverColor = secondaryBackgroundColor    // Secondary level
+    static let sidebarSelectedColor = tertiaryBackgroundColor  // Tertiary level
 
-    // MARK: - Border Colors (very subtle)
-    static let borderColor = Color(hex: "252320")              // Barely visible
-    static let dividerColor = Color(hex: "1c1a17")             // Nearly invisible
+    // MARK: - Border Colors (reuse base colors)
+    static let borderColor = tertiaryBackgroundColor           // Barely visible
+    static let dividerColor = secondaryBackgroundColor         // Nearly invisible
 
     // MARK: - Fonts (iA Writer family)
     // Mono: true monospace for raw editing
     // Quattro: proportional with monospace feel - for reading
     
     static let monospacedFont = Font.custom("iAWriterMonoS-Regular", size: 15)
-    static let editorFont = Font.custom("iAWriterMonoS-Regular", size: 15)
+    static let editorFont = monospacedFont                    // Alias for consistency
     static let editorFontBold = Font.custom("iAWriterMonoS-Bold", size: 15)
     static let editorFontItalic = Font.custom("iAWriterMonoS-Italic", size: 15)
     static let previewFont = Font.custom("iAWriterQuattroS-Regular", size: 17)
     static let previewFontBold = Font.custom("iAWriterQuattroS-Bold", size: 17)
     static let sidebarFont = Font.custom("iAWriterQuattroS-Regular", size: 13)
-    static let uiFont = Font.custom("iAWriterQuattroS-Regular", size: 13)
+    static let uiFont = sidebarFont                           // Alias for consistency
     
     // NSFont versions for AppKit views
     static let editorNSFont = NSFont(name: "iAWriterMonoS-Regular", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
