@@ -72,6 +72,9 @@ class FileBrowserViewModel {
 
         loadFolder(url)
         startWatching(url)
+
+        // Notify that a folder was opened (so sidebar auto-opens)
+        NotificationCenter.default.post(name: .folderOpened, object: url)
     }
 
     /// Called when a file is opened externally - navigates to show that file
@@ -109,6 +112,23 @@ class FileBrowserViewModel {
         currentFolderURL = nil
         fileWatcher = nil
         clearLastOpenedFolder()
+    }
+
+    /// Whether we can navigate up one level from the current folder
+    var canGoUp: Bool {
+        guard let url = currentFolderURL else { return false }
+        let parent = url.deletingLastPathComponent()
+        // Can go up if parent is different and exists
+        return parent.path != url.path && FileManager.default.fileExists(atPath: parent.path)
+    }
+
+    /// Navigate up one level in the folder tree
+    func goUpOneLevel() {
+        guard let url = currentFolderURL else { return }
+        let parentURL = url.deletingLastPathComponent()
+        if parentURL.path != url.path {
+            openFolder(parentURL)
+        }
     }
 
     private func expandPathToFile(_ fileURL: URL) {

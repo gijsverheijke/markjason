@@ -50,6 +50,19 @@ struct FileBrowserView: View {
             }
             
             if let rootItem = viewModel.rootItem {
+                // Go up a level button
+                if viewModel.canGoUp {
+                    Button {
+                        viewModel.goUpOneLevel()
+                    } label: {
+                        Image(systemName: "chevron.up")
+                            .foregroundColor(Theme.tertiaryTextColor)
+                            .font(.system(size: 10, weight: .medium))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Go up one level")
+                }
+
                 Text(rootItem.name)
                     .font(Theme.sidebarFont)
                     .foregroundColor(Theme.secondaryTextColor)

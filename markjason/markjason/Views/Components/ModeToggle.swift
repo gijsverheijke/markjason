@@ -1,4 +1,18 @@
 import SwiftUI
+import AppKit
+
+// Extension to set cursor on hover
+extension View {
+    func cursor(_ cursor: NSCursor) -> some View {
+        self.onHover { hovering in
+            if hovering {
+                cursor.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+    }
+}
 
 struct ModeToggle: View {
     @Binding var isRenderMode: Bool
@@ -30,17 +44,21 @@ struct ModeToggle: View {
                     .fill(Theme.tertiaryBackgroundColor.opacity(0.5))
             )
             
-            // Keyboard shortcut hint
+            // Keyboard shortcut hint - larger and clearer
             if showShortcutHint {
-                Text("⌘E")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(Theme.tertiaryTextColor)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(Theme.tertiaryTextColor.opacity(0.3), lineWidth: 1)
-                    )
+                HStack(spacing: 2) {
+                    Text("⌘")
+                        .font(.system(size: 12, weight: .medium))
+                    Text("E")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                }
+                .foregroundColor(Theme.tertiaryTextColor)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Theme.tertiaryBackgroundColor.opacity(0.3))
+                )
             }
         }
         .accessibilityIdentifier("modeToggle")
@@ -90,6 +108,7 @@ struct ModeToggle: View {
                 )
         }
         .buttonStyle(.plain)
+        .cursor(.arrow)
         .accessibilityIdentifier(accessibilityId)
     }
 }

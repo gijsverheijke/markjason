@@ -47,7 +47,36 @@ struct ContentView: View {
                 .toolbar(.hidden, for: .windowToolbar)
             }
 
-            // Sidebar hover trigger (invisible edge)
+            // Sidebar open button (visible when sidebar is hidden)
+            if columnVisibility == .detailOnly {
+                VStack {
+                    HStack {
+                        Button {
+                            withAnimation(Theme.defaultAnimation) {
+                                columnVisibility = .all
+                            }
+                        } label: {
+                            Image(systemName: "sidebar.left")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.tertiaryTextColor)
+                                .padding(8)
+                                .background(
+                                    Circle()
+                                        .fill(Theme.secondaryBackgroundColor.opacity(0.8))
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .help("Show sidebar (⌘0)")
+                        .padding(.leading, Theme.smallPadding)
+                        .padding(.top, Theme.smallPadding)
+                        
+                        Spacer()
+                    }
+                    Spacer()
+                }
+            }
+
+            // Sidebar hover trigger (invisible edge) - opens on hover at left edge
             HStack {
                 Color.clear
                     .frame(width: 8)
@@ -142,6 +171,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .toggleSidebar)) { _ in
             withAnimation(Theme.defaultAnimation) {
                 columnVisibility = columnVisibility == .all ? .detailOnly : .all
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .folderOpened)) { _ in
+            // Auto-open sidebar when a folder is opened
+            withAnimation(Theme.defaultAnimation) {
+                columnVisibility = .all
             }
         }
         .onAppear {
@@ -407,6 +442,7 @@ extension Notification.Name {
     static let toggleMarkdownGuide = Notification.Name("toggleMarkdownGuide")
     static let toggleKeyboardShortcutsGuide = Notification.Name("toggleKeyboardShortcutsGuide")
     static let toggleSidebar = Notification.Name("toggleSidebar")
+    static let folderOpened = Notification.Name("folderOpened")
 }
 
 #Preview {

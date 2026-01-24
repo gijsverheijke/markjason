@@ -91,18 +91,33 @@ final class AttributedStringBuilder {
         // Get highlighted code from CodeBlockHighlighter
         let highlightedCode = CodeBlockHighlighter.shared.highlight(code: code, language: language)
 
-        // Apply code block paragraph style and source line
-        let styledCode = NSMutableAttributedString(attributedString: highlightedCode)
-        let fullRange = NSRange(location: 0, length: styledCode.length)
-        styledCode.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: fullRange)
-        styledCode.addAttribute(.paragraphStyle, value: pool.codeBlockParagraphStyle, range: fullRange)
-        styledCode.addAttribute(.sourceLineNumber, value: sourceLine, range: fullRange)
+        // Create the final styled code block
+        let styledCode = NSMutableAttributedString()
+
+        // Code block attributes with background
+        var codeAttrs = pool.codeBlockAttributes
+        codeAttrs[.sourceLineNumber] = sourceLine
+
+        // Top padding (empty line with background for visual spacing)
+        styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
+
+        // The code content with syntax highlighting
+        let codeContent = NSMutableAttributedString(attributedString: highlightedCode)
+        let codeRange = NSRange(location: 0, length: codeContent.length)
+        codeContent.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: codeRange)
+        codeContent.addAttribute(.paragraphStyle, value: pool.codeBlockParagraphStyle, range: codeRange)
+        codeContent.addAttribute(.sourceLineNumber, value: sourceLine, range: codeRange)
+        styledCode.append(codeContent)
+
+        // Ensure trailing newline
+        if !styledCode.string.hasSuffix("\n") {
+            styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
+        }
+
+        // Bottom padding (empty line with background for visual spacing)
+        styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
 
         buffer.append(styledCode)
-
-        if !styledCode.string.hasSuffix("\n") {
-            append("\n", attributes: pool.codeBlockAttributes)
-        }
     }
 
     /// Appends a blockquote indicator.

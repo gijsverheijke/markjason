@@ -199,11 +199,11 @@ final class SyntaxHighlighter {
         // Base text - warm off-white (primary text from BRAND.md)
         static let text = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1)  // #e8e4df
         
-        // Headings - warm accent colors with clear hierarchy
-        static let h1 = NSColor(red: 0.85, green: 0.72, blue: 0.55, alpha: 1)       // Warm gold - prominent
-        static let h2 = NSColor(red: 0.75, green: 0.65, blue: 0.55, alpha: 1)       // Muted gold
-        static let h3 = NSColor(red: 0.68, green: 0.62, blue: 0.55, alpha: 1)       // Soft brown
-        static let h456 = NSColor(red: 0.62, green: 0.58, blue: 0.54, alpha: 1)     // Subtle warm gray
+        // Headings - BLUE colors (familiar, expected)
+        static let h1 = NSColor(red: 0.45, green: 0.65, blue: 0.90, alpha: 1)       // Bright blue - prominent
+        static let h2 = NSColor(red: 0.50, green: 0.68, blue: 0.85, alpha: 1)       // Medium blue
+        static let h3 = NSColor(red: 0.55, green: 0.70, blue: 0.80, alpha: 1)       // Soft blue
+        static let h456 = NSColor(red: 0.58, green: 0.70, blue: 0.78, alpha: 1)     // Muted blue
         
         // Emphasis
         static let bold = NSColor(red: 0.96, green: 0.94, blue: 0.91, alpha: 1)     // Bright warm white

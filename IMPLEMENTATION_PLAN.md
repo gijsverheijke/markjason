@@ -1,5 +1,7 @@
-# Implementation Plan: markjason 
+# Implementation Plan: markjason
+
 A native macOS app for reading and editing Markdown and JSON files.
+
 ---
 ## TODO
 **Additional functions to add:**

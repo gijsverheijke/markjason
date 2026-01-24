@@ -134,7 +134,7 @@ final class ResourcePool {
         }
 
         baseParagraphStyle = makeStyle(paragraphSpacing: 12)
-        codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.5, paragraphSpacing: 16, spacingBefore: 16, headIndent: 16, tailIndent: -16)
+        codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.5, paragraphSpacing: 12, spacingBefore: 8, headIndent: 20, tailIndent: -20)
         blockquoteParagraphStyle = makeStyle(paragraphSpacing: 8, headIndent: 24)
         listItemParagraphStyle = makeStyle(paragraphSpacing: 6)
         thematicBreakParagraphStyle = makeStyle(paragraphSpacing: 24, spacingBefore: 24)

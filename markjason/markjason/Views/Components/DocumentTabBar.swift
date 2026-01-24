@@ -3,6 +3,14 @@ import SwiftUI
 struct DocumentTabBar: View {
     @Bindable var documentManager: DocumentManager
 
+    private var hasUnsavedDocuments: Bool {
+        documentManager.openDocuments.contains { $0.hasUnsavedChanges }
+    }
+
+    private var hasSavedDocuments: Bool {
+        documentManager.openDocuments.contains { !$0.hasUnsavedChanges }
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -39,6 +47,36 @@ struct DocumentTabBar: View {
                 }
                 .padding(.horizontal, Theme.smallPadding)
             }
+
+            // Tab management buttons (VS Code style)
+            HStack(spacing: 4) {
+                // Close Saved button
+                if hasSavedDocuments && documentManager.openDocuments.count > 1 {
+                    Button {
+                        documentManager.closeSavedDocuments()
+                    } label: {
+                        Image(systemName: "xmark.circle")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.tertiaryTextColor)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Close Saved")
+                }
+
+                // Close All button
+                if documentManager.openDocuments.count > 1 {
+                    Button {
+                        documentManager.closeAllDocuments()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.tertiaryTextColor)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Close All")
+                }
+            }
+            .padding(.trailing, Theme.smallPadding)
         }
         .frame(height: 32)
         .background(Theme.backgroundColor)
