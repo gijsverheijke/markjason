@@ -9,7 +9,8 @@ struct ModeToggle: View {
             toggleButton(
                 title: "Raw",
                 icon: "chevron.left.forwardslash.chevron.right",
-                isSelected: !isRenderMode
+                isSelected: !isRenderMode,
+                accessibilityId: "rawModeButton"
             ) {
                 captureScrollAndSwitchMode(toRenderMode: false)
             }
@@ -17,7 +18,8 @@ struct ModeToggle: View {
             toggleButton(
                 title: "Read",
                 icon: "book",
-                isSelected: isRenderMode
+                isSelected: isRenderMode,
+                accessibilityId: "readModeButton"
             ) {
                 captureScrollAndSwitchMode(toRenderMode: true)
             }
@@ -26,6 +28,7 @@ struct ModeToggle: View {
             RoundedRectangle(cornerRadius: Theme.smallRadius)
                 .fill(Theme.tertiaryBackgroundColor)
         )
+        .accessibilityIdentifier("modeToggle")
     }
 
     private func captureScrollAndSwitchMode(toRenderMode: Bool) {
@@ -37,27 +40,25 @@ struct ModeToggle: View {
             NotificationCenter.default.post(name: .captureScrollPosition, object: docId)
         }
 
-        // Small delay to allow scroll capture, then switch mode
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
-            withAnimation(Theme.defaultAnimation) {
-                isRenderMode = toRenderMode
-                AppSettings.shared.markdownPreviewMode = toRenderMode
-            }
+        // Switch mode immediately for snappy response
+        withAnimation(Theme.quickAnimation) {
+            isRenderMode = toRenderMode
+            AppSettings.shared.markdownPreviewMode = toRenderMode
+        }
 
-            // If switching to Raw mode, send focusEditor notification to restore scroll
-            if !toRenderMode, let docId = documentId {
-                // Get source line from document
-                let sourceLine = DocumentManager.shared.openDocuments
-                    .first(where: { $0.id == docId })?.scrollSourceLine ?? 0
+        // If switching to Raw mode, send focusEditor notification to restore scroll
+        if !toRenderMode, let docId = documentId {
+            // Get source line from document
+            let sourceLine = DocumentManager.shared.openDocuments
+                .first(where: { $0.id == docId })?.scrollSourceLine ?? 0
 
-                // Delay to allow SyntaxTextView to be created
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    NotificationCenter.default.post(
-                        name: .focusEditor,
-                        object: docId,
-                        userInfo: ["sourceLine": sourceLine]
-                    )
-                }
+            // Minimal delay to allow SyntaxTextView to be created
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                NotificationCenter.default.post(
+                    name: .focusEditor,
+                    object: docId,
+                    userInfo: ["sourceLine": sourceLine]
+                )
             }
         }
     }
@@ -66,6 +67,7 @@ struct ModeToggle: View {
         title: String,
         icon: String,
         isSelected: Bool,
+        accessibilityId: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -86,6 +88,7 @@ struct ModeToggle: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityId)
     }
 }
 

@@ -1,15 +1,15 @@
 import SwiftUI
 
 enum Theme {
-    // MARK: - Background Colors
-    static let backgroundColor = Color(hex: "1a1a1a")
-    static let secondaryBackgroundColor = Color(hex: "242424")
-    static let tertiaryBackgroundColor = Color(hex: "2d2d2d")
+    // MARK: - Background Colors (from BRAND.md)
+    static let backgroundColor = Color(hex: "0d0d0d")          // Primary: near-black
+    static let secondaryBackgroundColor = Color(hex: "1a1a1a") // Panels, cards
+    static let tertiaryBackgroundColor = Color(hex: "262626")  // Hover states, borders
 
-    // MARK: - Text Colors
-    static let primaryTextColor = Color(hex: "e0e0e0")
-    static let secondaryTextColor = Color(hex: "9a9a9a")
-    static let tertiaryTextColor = Color(hex: "666666")
+    // MARK: - Text Colors (from BRAND.md - no pure white)
+    static let primaryTextColor = Color(hex: "f5f5f5")         // Off-white, easier on eyes
+    static let secondaryTextColor = Color(hex: "a0a0a0")       // Muted, for metadata
+    static let tertiaryTextColor = Color(hex: "666666")        // Disabled states
 
     // MARK: - Accent Colors
     static let accentColor = Color(hex: "4a9eff")  // Blue for actions
@@ -22,19 +22,19 @@ enum Theme {
     static let jsonColor = Color(hex: "fb923c")      // Orange for .json
 
     // MARK: - Editor Colors
-    static let editorBackgroundColor = Color(hex: "1e1e1e")
+    static let editorBackgroundColor = Color(hex: "0d0d0d")    // Match primary background
     static let lineNumberColor = Color(hex: "4a4a4a")
-    static let cursorColor = Color(hex: "ffffff")
+    static let cursorColor = Color(hex: "f5f5f5")              // Off-white, not pure white
     static let selectionColor = Color(hex: "3a3a5a")
 
     // MARK: - Sidebar Colors
-    static let sidebarBackgroundColor = Color(hex: "1f1f1f")
-    static let sidebarHoverColor = Color(hex: "2a2a2a")
-    static let sidebarSelectedColor = Color(hex: "333333")
+    static let sidebarBackgroundColor = Color(hex: "0d0d0d")   // Match primary background
+    static let sidebarHoverColor = Color(hex: "1a1a1a")        // Secondary level
+    static let sidebarSelectedColor = Color(hex: "262626")     // Tertiary level
 
     // MARK: - Border Colors
-    static let borderColor = Color(hex: "333333")
-    static let dividerColor = Color(hex: "2a2a2a")
+    static let borderColor = Color(hex: "262626")              // Tertiary level
+    static let dividerColor = Color(hex: "1a1a1a")             // Secondary level
 
     // MARK: - Fonts
     static let monospacedFont = Font.system(.body, design: .monospaced)

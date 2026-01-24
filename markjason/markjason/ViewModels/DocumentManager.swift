@@ -301,9 +301,13 @@ class DocumentManager {
         guard let document = openDocuments.first(where: { $0.id == id }) else { return }
 
         let panel = NSSavePanel()
-        panel.allowedContentTypes = document.documentType == .markdown
-            ? [.init(filenameExtension: "md")!]
-            : [.json]
+        if document.documentType == .markdown {
+            if let mdType = UTType(filenameExtension: "md") {
+                panel.allowedContentTypes = [mdType]
+            }
+        } else {
+            panel.allowedContentTypes = [.json]
+        }
         panel.nameFieldStringValue = document.displayName
 
         panel.begin { response in
