@@ -4,20 +4,23 @@ A native macOS app for reading and editing Markdown and JSON files.
 
 ---
 ## TODO
-**Additional functions to add:**
-- close all, close saved buttons in the tabs bar (what UI? Familiar pattern from VS Code) -- They have disappeared?
-- In the folder browser, there should be a way to go up a level in the folder tree
 
-**Changes**
-- The Raw/Read switch is clear, but hovering over it makes the cursor turn into a typing cursor, For a button that should be the normal arrow. 
-The shortcut guidance there needs to be larger, and say [Cmd sign] + E. Another option is that if a user uses the mouse to switch, a momentary drawer slides out there with the text: CMD+E to switch
-- In the markdown editor, headers really should be blue. That is what everyone is used to. I love the other colors. 
+**Small things & bugs**
+- Code blocks have a nice different background, but that needs a bit of padding to look good
+- When navigating up a folder in the file browser, the tree doesn't load (navigating up doesn't work)
 
-**Bugs**
-- When first opening the app, and opening a folder, the sidebar doesn't open
-- When the sidebar is closed, there is no trace of it. A user would never know it's there. There ought to be still a way to open it by mouse, not only the shortcut
-- In one particular file (this one), the read view doesn't match fully the markdown. The second line in the file is displaying as a title in reader view
-- Code blocks have a nice different background, but that needs a bit of padding to look good. 
+**JSON mode love**
+- What does an awesome JSON viewing and editing experience look like? JSON 'Read' mode that clears off all the syntax and just shows the context nicely as a table
+- Can we make it so that we can edit the JSON in that view?
+- What else would be awesome QOL features for JSON mode?
+
+**Additional feature ideas**
+What else should we add to make this the ultimate Vibe Coders IDE replacement?
+- A Ghostty Terminal integration? In another screen with auto-splitting for multiple screens
+	- Great notification system for when terminals need attention (another vibe coder problem)
+	- Simple, very basic orchestration, built-in Ralph Loop?
+- AI integration to auto-edit the markdown (Minimax and Anthropic, BYOK)
+- Summarizer, simplifier, what else? 
 
 ## Project Structure
 
