@@ -133,8 +133,11 @@ final class ResourcePool {
         // Attribute dictionaries
         baseAttributes = [.font: baseFont, .foregroundColor: Colors.text, .paragraphStyle: baseParagraphStyle]
 
+        // Capture local references to avoid 'self' capture in closure during init
+        let localHeadingFonts = headingFonts
+        let localHeadingParagraphStyles = headingParagraphStyles
         headingAttributes = Dictionary(uniqueKeysWithValues: (1...6).map { level in
-            (level, [.font: headingFonts[level]!, .foregroundColor: Colors.heading, .paragraphStyle: headingParagraphStyles[level]!] as [NSAttributedString.Key: Any])
+            (level, [.font: localHeadingFonts[level]!, .foregroundColor: Colors.heading, .paragraphStyle: localHeadingParagraphStyles[level]!] as [NSAttributedString.Key: Any])
         })
 
         codeBlockAttributes = [.font: monoFont, .foregroundColor: Colors.code, .backgroundColor: Colors.codeBackground, .paragraphStyle: codeBlockParagraphStyle]

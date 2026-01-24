@@ -1,0 +1,120 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: macos-14
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+      
+      - name: Show Xcode version
+        run: xcodebuild -version
+      
+      - name: Resolve package dependencies
+        run: |
+          cd markjason
+          xcodebuild -resolvePackageDependencies \
+            -scheme markjason \
+            -project markjason.xcodeproj
+      
+      - name: Build for Testing
+        run: |
+          cd markjason
+          xcodebuild build-for-testing \
+            -scheme markjason \
+            -project markjason.xcodeproj \
+            -destination 'platform=macOS,arch=arm64' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO
+      
+      - name: Run Unit Tests
+        run: |
+          cd markjason
+          xcodebuild test-without-building \
+            -scheme markjason \
+            -project markjason.xcodeproj \
+            -destination 'platform=macOS,arch=arm64' \
+            -only-testing:markjasonTests \
+            CODE_SIGNING_ALLOWED=NO
+      
+      - name: Run UI Tests
+        run: |
+          cd markjason
+          xcodebuild test-without-building \
+            -scheme markjason \
+            -project markjason.xcodeproj \
+            -destination 'platform=macOS,arch=arm64' \
+            -only-testing:markjasonUITests \
+            CODE_SIGNING_ALLOWED=NO
+        continue-on-error: true  # UI tests may be flaky in CI
+      
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            markjason/build/Logs/Test/*.xcresult
+          retention-days: 7
+
+  build:
+    name: Build Release
+    runs-on: macos-14
+    needs: test
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+      
+      - name: Build Release
+        run: |
+          cd markjason
+          xcodebuild build \
+            -scheme markjason \
+            -project markjason.xcodeproj \
+            -destination 'platform=macOS,arch=arm64' \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            ONLY_ACTIVE_ARCH=NO
+      
+      - name: Archive Build
+        run: |
+          cd markjason
+          xcodebuild archive \
+            -scheme markjason \
+            -project markjason.xcodeproj \
+            -archivePath build/markjason.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO
+        continue-on-error: true  # Archive may fail without signing
+
+  lint:
+    name: Swift Lint
+    runs-on: macos-14
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Install SwiftLint
+        run: brew install swiftlint || true
+      
+      - name: Run SwiftLint
+        run: |
+          cd markjason/markjason
+          swiftlint lint --reporter github-actions-logging || true

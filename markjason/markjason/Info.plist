@@ -24,6 +24,8 @@
 	<string>Copyright © 2024. All rights reserved.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>ATSApplicationFontsPath</key>
+	<string>Resources/Fonts</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

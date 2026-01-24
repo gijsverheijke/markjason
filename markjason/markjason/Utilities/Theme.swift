@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 enum Theme {
     // MARK: - Background Colors (from BRAND.md)
@@ -36,11 +37,23 @@ enum Theme {
     static let borderColor = Color(hex: "262626")              // Tertiary level
     static let dividerColor = Color(hex: "1a1a1a")             // Secondary level
 
-    // MARK: - Fonts
-    static let monospacedFont = Font.system(.body, design: .monospaced)
-    static let editorFont = Font.system(size: 14, weight: .regular, design: .monospaced)
-    static let previewFont = Font.system(size: 15, weight: .regular, design: .serif)
-    static let sidebarFont = Font.system(size: 13, weight: .regular)
+    // MARK: - Fonts (iA Writer family)
+    // Mono: true monospace for raw editing
+    // Duo: duospace (some chars double-width) - unique rhythm
+    // Quattro: proportional with monospace feel - for reading
+    
+    static let monospacedFont = Font.custom("iAWriterMonoS-Regular", size: 14)
+    static let editorFont = Font.custom("iAWriterMonoS-Regular", size: 14)
+    static let editorFontBold = Font.custom("iAWriterMonoS-Bold", size: 14)
+    static let editorFontItalic = Font.custom("iAWriterMonoS-Italic", size: 14)
+    static let previewFont = Font.custom("iAWriterQuattroS-Regular", size: 15)
+    static let previewFontBold = Font.custom("iAWriterQuattroS-Bold", size: 15)
+    static let sidebarFont = Font.custom("iAWriterQuattroS-Regular", size: 13)
+    static let uiFont = Font.custom("iAWriterQuattroS-Regular", size: 13)
+    
+    // NSFont versions for AppKit views
+    static let editorNSFont = NSFont(name: "iAWriterMonoS-Regular", size: 14) ?? NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+    static let editorNSFontBold = NSFont(name: "iAWriterMonoS-Bold", size: 14) ?? NSFont.monospacedSystemFont(ofSize: 14, weight: .bold)
 
     // MARK: - Spacing
     static let smallPadding: CGFloat = 4

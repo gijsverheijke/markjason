@@ -27,6 +27,7 @@ struct ContentView: View {
                 } detail: {
                     if let document = documentManager.selectedDocument {
                         DocumentEditorView(document: document)
+                            .id(document.id) // Force view recreation on document change to prevent race conditions
                     } else {
                         WelcomeView(onOpenFolder: {
                             fileBrowserViewModel.openFolderPicker()
@@ -327,14 +328,17 @@ struct WelcomeView: View {
             Image(systemName: "doc.text")
                 .font(.system(size: 64, weight: .ultraLight))
                 .foregroundColor(Theme.tertiaryTextColor)
+                .accessibilityIdentifier("welcomeIcon")
 
             Text("markjason")
                 .font(.system(size: 28, weight: .medium))
                 .foregroundColor(Theme.primaryTextColor)
+                .accessibilityIdentifier("welcomeTitle")
 
             Text("Lightweight Markdown & JSON editor")
                 .font(.system(size: 14))
                 .foregroundColor(Theme.secondaryTextColor)
+                .accessibilityIdentifier("welcomeSubtitle")
 
             VStack(spacing: 12) {
                 Button {
@@ -348,6 +352,7 @@ struct WelcomeView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accentColor)
+                .accessibilityIdentifier("newDocumentButton")
 
                 Button {
                     onOpenFolder()
@@ -359,6 +364,7 @@ struct WelcomeView: View {
                     .frame(width: 160)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityIdentifier("openFolderButton")
             }
             .padding(.top, 8)
 
@@ -366,11 +372,13 @@ struct WelcomeView: View {
                 .font(.system(size: 12))
                 .foregroundColor(Theme.tertiaryTextColor)
                 .padding(.top, 4)
+                .accessibilityIdentifier("dropHint")
 
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.editorBackgroundColor)
+        .accessibilityIdentifier("welcomeView")
     }
 }
 
