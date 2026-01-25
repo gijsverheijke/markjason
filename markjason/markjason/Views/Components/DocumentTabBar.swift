@@ -199,9 +199,12 @@ struct DocumentTab: View, Equatable {
                 .fill(isSelected ? Theme.secondaryBackgroundColor : (isHovering ? Theme.secondaryBackgroundColor.opacity(0.5) : Color.clear))
         )
         .contentShape(Rectangle())
-        .onTapGesture {
-            onSelect()
-        }
+        .simultaneousGesture(
+            TapGesture()
+                .onEnded { _ in
+                    onSelect()
+                }
+        )
         .onHover { hovering in
             isHovering = hovering
         }
