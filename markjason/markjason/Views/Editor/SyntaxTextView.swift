@@ -74,6 +74,9 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.usesFindBar = true
         textView.configureFindBar(container: scrollView)
         textView.isIncrementalSearchingEnabled = true
+        
+        // Force dark appearance for find bar to match app theme
+        scrollView.appearance = NSAppearance(named: .darkAqua)
 
         // Set typing attributes to match syntax highlighting font
         textView.typingAttributes = SyntaxHighlightingTextView.baseAttributes
