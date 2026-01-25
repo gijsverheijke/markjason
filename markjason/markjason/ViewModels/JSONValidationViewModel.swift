@@ -28,7 +28,7 @@ class JSONValidationViewModel {
         validationWorkItem?.cancel()
 
         let workItem = DispatchWorkItem { [weak self] in
-            self?.performValidation(jsonString)
+            self?.performValidationAsync(jsonString)
         }
 
         validationWorkItem = workItem
@@ -39,7 +39,21 @@ class JSONValidationViewModel {
 
     func validateImmediately(_ jsonString: String) {
         validationWorkItem?.cancel()
-        performValidation(jsonString)
+        // Run async to not block tab switch
+        performValidationAsync(jsonString)
+    }
+
+    private func performValidationAsync(_ jsonString: String) {
+        isValidating = true
+        let textCopy = jsonString
+        
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = JSONValidator.shared.validate(textCopy)
+            DispatchQueue.main.async {
+                self?.validationResult = result
+                self?.isValidating = false
+            }
+        }
     }
 
     private func performValidation(_ jsonString: String) {
