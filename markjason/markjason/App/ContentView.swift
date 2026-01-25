@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// Lightweight skeleton view shown during tab transitions.
+/// Renders instantly to allow tab highlight to update before content loads.
+private struct EditorSkeletonView: View {
+    var body: some View {
+        Theme.editorBackgroundColor
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 struct ContentView: View {
     @State private var documentManager = DocumentManager.shared
     @State private var fileBrowserViewModel = FileBrowserViewModel()
@@ -7,6 +16,10 @@ struct ContentView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
+    
+    // Two-phase tab switching: tab highlights instantly, content loads after
+    @State private var contentDocumentId: UUID?
+    @State private var isTransitioning = false
 
     var body: some View {
         @Bindable var bindableManager = documentManager
@@ -32,7 +45,12 @@ struct ContentView: View {
                     )
                     .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                 } detail: {
-                    if let document = documentManager.selectedDocument {
+                    if isTransitioning {
+                        // Phase 1: Show skeleton instantly while tab highlights
+                        EditorSkeletonView()
+                    } else if let docId = contentDocumentId,
+                              let document = documentManager.openDocuments.first(where: { $0.id == docId }) {
+                        // Phase 2: Load actual content
                         DocumentEditorView(document: document)
                             .id(document.id)
                     } else {
@@ -105,6 +123,21 @@ struct ContentView: View {
             if let url = newURL {
                 documentManager.openDocument(at: url)
             }
+        }
+        .onChange(of: documentManager.selectedDocumentId) { _, newId in
+            // Two-phase tab switch: highlight tab instantly, defer content loading
+            isTransitioning = true
+            
+            Task { @MainActor in
+                // Minimal yield - just enough to let the tab bar render first
+                try? await Task.sleep(nanoseconds: 1_000)
+                contentDocumentId = newId
+                isTransitioning = false
+            }
+        }
+        .onAppear {
+            // Initialize content to match selected document on first appear
+            contentDocumentId = documentManager.selectedDocumentId
         }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             handleDrop(providers: providers)
