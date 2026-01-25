@@ -6,15 +6,20 @@ struct JSONReadView: View {
     let text: String
     var documentId: UUID?
     @State private var nodes: [FlatJSONNode] = []
+    @State private var nodesById: [Int: FlatJSONNode] = [:]  // O(1) lookup
     @State private var parseError: String?
     @State private var collapsed: Set<Int> = []
     @State private var isLoading = true
     @State private var searchQuery = ""
     @State private var matchIds: [Int] = []
-    @State private var matchIdSet: Set<Int> = []
     @State private var currentMatchIndex: Int = 0
     @State private var isFindVisible = false
+    @State private var parseTask: Task<Void, Never>?
+    @State private var searchWorkItem: DispatchWorkItem?
     @FocusState private var isSearchFocused: Bool
+    
+    // Derived from matchIds - no separate state to maintain
+    private var matchIdSet: Set<Int> { Set(matchIds) }
 
     var body: some View {
         GeometryReader { geometry in
@@ -66,7 +71,7 @@ struct JSONReadView: View {
         .background(Theme.editorBackgroundColor)
         .onAppear { parseJSONAsync() }
         .onChange(of: text) { _, _ in parseJSONAsync() }
-        .onChange(of: searchQuery) { _, _ in updateMatches() }
+        .onChange(of: searchQuery) { _, _ in scheduleSearch() }
         .onReceive(NotificationCenter.default.publisher(for: .showFind)) { notification in
             guard let docId = notification.object as? UUID,
                   docId == documentId else { return }
@@ -103,23 +108,30 @@ struct JSONReadView: View {
         }
     }
 
-    private func updateMatches() {
+    private func scheduleSearch() {
+        // Cancel pending search
+        searchWorkItem?.cancel()
+        
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             matchIds = []
-            matchIdSet = []
             currentMatchIndex = 0
             return
         }
-
-        matchIds = nodes.compactMap { node in
-            node.matchesSearch(query) ? node.id : nil
+        
+        // Debounce: 150ms delay before searching
+        let workItem = DispatchWorkItem { [query] in
+            let matches = nodes.compactMap { node in
+                node.matchesSearch(query) ? node.id : nil
+            }
+            matchIds = matches
+            currentMatchIndex = 0
+            if let firstMatch = matches.first {
+                expandAncestors(for: firstMatch)
+            }
         }
-        matchIdSet = Set(matchIds)
-        currentMatchIndex = 0
-        if let firstMatch = matchIds.first {
-            expandAncestors(for: firstMatch)
-        }
+        searchWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
     }
 
     private func selectMatch(delta: Int) {
@@ -132,7 +144,7 @@ struct JSONReadView: View {
     }
 
     private func expandAncestors(for nodeId: Int) {
-        guard let node = nodes.first(where: { $0.id == nodeId }) else { return }
+        guard let node = nodesById[nodeId] else { return }  // O(1) lookup
         withAnimation(Theme.quickAnimation) {
             for ancestorId in node.ancestorIds {
                 collapsed.remove(ancestorId)
@@ -159,37 +171,42 @@ struct JSONReadView: View {
     }
 
     private func parseJSONAsync() {
+        // Cancel any in-flight parse
+        parseTask?.cancel()
         isLoading = true
         let textCopy = text
 
-        DispatchQueue.global(qos: .userInitiated).async {
+        parseTask = Task.detached(priority: .userInitiated) {
             guard let data = textCopy.data(using: .utf8) else {
-                DispatchQueue.main.async {
-                    parseError = "Invalid UTF-8"
-                    nodes = []
-                    withAnimation(Theme.quickAnimation) { isLoading = false }
-                }
+                await finishParse(nodes: [], error: "Invalid UTF-8")
                 return
             }
+            
+            // Check cancellation before heavy work
+            guard !Task.isCancelled else { return }
 
             do {
                 let json = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+                
+                // Check cancellation after parse
+                guard !Task.isCancelled else { return }
+                
                 let parsed = FlatJSONNode.flatten(json)
-                DispatchQueue.main.async {
-                    nodes = parsed
-                    parseError = nil
-                    updateMatches()
-                    withAnimation(Theme.quickAnimation) { isLoading = false }
-                }
+                await finishParse(nodes: parsed, error: nil)
             } catch {
-                DispatchQueue.main.async {
-                    parseError = error.localizedDescription
-                    nodes = []
-                    updateMatches()
-                    withAnimation(Theme.quickAnimation) { isLoading = false }
-                }
+                guard !Task.isCancelled else { return }
+                await finishParse(nodes: [], error: error.localizedDescription)
             }
         }
+    }
+    
+    @MainActor
+    private func finishParse(nodes newNodes: [FlatJSONNode], error: String?) {
+        nodes = newNodes
+        nodesById = Dictionary(uniqueKeysWithValues: newNodes.map { ($0.id, $0) })
+        parseError = error
+        scheduleSearch()  // Re-run search with new nodes
+        withAnimation(Theme.quickAnimation) { isLoading = false }
     }
 }
 
