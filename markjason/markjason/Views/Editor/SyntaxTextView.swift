@@ -69,8 +69,8 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.isAutomaticTextCompletionEnabled = false
         textView.isAutomaticLinkDetectionEnabled = false
         
-        // Enable native find bar (Cmd+F)
-        textView.usesFindBar = true
+        // Enable native find panel (Cmd+F) - floating panel works better with SwiftUI
+        textView.usesFindPanel = true
         textView.isIncrementalSearchingEnabled = true
 
         // Set typing attributes to match syntax highlighting font

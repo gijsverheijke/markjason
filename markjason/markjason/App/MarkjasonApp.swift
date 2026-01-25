@@ -93,14 +93,10 @@ struct MarkjasonApp: App {
                 .disabled(DocumentManager.shared.selectedDocument?.documentType != .json)
 
                 Button("Find...") {
-                    // Trigger native find bar via first responder
-                    if let window = NSApp.keyWindow,
-                       let textView = window.firstResponder as? NSTextView {
-                        textView.performFindPanelAction(nil)
-                    } else {
-                        // Try to find and focus the text view
-                        NSApp.sendAction(#selector(NSTextView.performFindPanelAction(_:)), to: nil, from: nil)
-                    }
+                    // Trigger native find panel - tag 1 = showFindInterface
+                    let menuItem = NSMenuItem()
+                    menuItem.tag = 1
+                    NSApp.sendAction(#selector(NSTextView.performFindPanelAction(_:)), to: nil, from: menuItem)
                 }
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(DocumentManager.shared.selectedDocument == nil)
