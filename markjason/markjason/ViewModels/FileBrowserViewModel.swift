@@ -126,8 +126,54 @@ class FileBrowserViewModel {
     func goUpOneLevel() {
         guard let url = currentFolderURL else { return }
         let parentURL = url.deletingLastPathComponent()
-        if parentURL.path != url.path {
-            openFolder(parentURL)
+        guard parentURL.path != url.path else { return }
+        
+        // Clear current state first to force view update
+        let previousRoot = rootItem
+        rootItem = nil
+        isLoading = true
+        
+        // Small delay to ensure UI updates before loading new content
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            
+            // Check if we can access the parent directory
+            let fileManager = FileManager.default
+            var isDirectory: ObjCBool = false
+            guard fileManager.fileExists(atPath: parentURL.path, isDirectory: &isDirectory),
+                  isDirectory.boolValue else {
+                // Parent doesn't exist or isn't a directory - restore previous state
+                self.rootItem = previousRoot
+                self.isLoading = false
+                return
+            }
+            
+            // Try to read the parent directory to verify access
+            if (try? fileManager.contentsOfDirectory(at: parentURL, includingPropertiesForKeys: nil)) == nil {
+                // Can't read parent directory - need to request access via file picker
+                self.rootItem = previousRoot
+                self.isLoading = false
+                self.errorMessage = "Cannot access parent folder. Please select it manually."
+                
+                // Open file picker at the parent location
+                let panel = NSOpenPanel()
+                panel.canChooseFiles = false
+                panel.canChooseDirectories = true
+                panel.allowsMultipleSelection = false
+                panel.message = "Select the parent folder to navigate"
+                panel.prompt = "Open"
+                panel.directoryURL = parentURL
+                
+                panel.begin { [weak self] response in
+                    if response == .OK, let selectedURL = panel.url {
+                        self?.openFolder(selectedURL)
+                    }
+                }
+                return
+            }
+            
+            // We have access - proceed with opening the folder
+            self.openFolder(parentURL)
         }
     }
 

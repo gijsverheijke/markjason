@@ -98,23 +98,56 @@ final class AttributedStringBuilder {
         var codeAttrs = pool.codeBlockAttributes
         codeAttrs[.sourceLineNumber] = sourceLine
 
-        // Top padding (empty line with background for visual spacing)
+        // Padding configuration
+        let leftPadding = "   "   // 3 spaces left padding
+        let rightPadding = "   "  // 3 spaces right padding
+        
+        // Top padding line with background
         styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
 
-        // The code content with syntax highlighting
-        let codeContent = NSMutableAttributedString(attributedString: highlightedCode)
-        let codeRange = NSRange(location: 0, length: codeContent.length)
-        codeContent.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: codeRange)
-        codeContent.addAttribute(.paragraphStyle, value: pool.codeBlockParagraphStyle, range: codeRange)
-        codeContent.addAttribute(.sourceLineNumber, value: sourceLine, range: codeRange)
-        styledCode.append(codeContent)
-
-        // Ensure trailing newline
-        if !styledCode.string.hasSuffix("\n") {
+        // Process line by line, preserving syntax highlighting
+        let codeString = highlightedCode.string
+        var lineStart = codeString.startIndex
+        
+        while lineStart < codeString.endIndex {
+            // Find the end of this line
+            let lineEnd = codeString[lineStart...].firstIndex(of: "\n") ?? codeString.endIndex
+            
+            // Add left padding
+            styledCode.append(NSAttributedString(string: leftPadding, attributes: codeAttrs))
+            
+            // Get the NSRange for this line in the attributed string
+            let nsLineStart = codeString.distance(from: codeString.startIndex, to: lineStart)
+            let nsLineLength = codeString.distance(from: lineStart, to: lineEnd)
+            
+            if nsLineLength > 0 {
+                let nsRange = NSRange(location: nsLineStart, length: nsLineLength)
+                let lineContent = highlightedCode.attributedSubstring(from: nsRange)
+                let mutableLine = NSMutableAttributedString(attributedString: lineContent)
+                
+                // Ensure background color and source line are applied to highlighted content
+                let fullRange = NSRange(location: 0, length: mutableLine.length)
+                mutableLine.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: fullRange)
+                mutableLine.addAttribute(.sourceLineNumber, value: sourceLine, range: fullRange)
+                
+                styledCode.append(mutableLine)
+            }
+            
+            // Add right padding
+            styledCode.append(NSAttributedString(string: rightPadding, attributes: codeAttrs))
+            
+            // Add newline
             styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
+            
+            // Move to next line (skip past the newline character if present)
+            if lineEnd < codeString.endIndex {
+                lineStart = codeString.index(after: lineEnd)
+            } else {
+                break
+            }
         }
 
-        // Bottom padding (empty line with background for visual spacing)
+        // Bottom padding line with background
         styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
 
         buffer.append(styledCode)
