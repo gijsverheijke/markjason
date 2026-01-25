@@ -92,6 +92,12 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("j", modifiers: [.command, .shift])
                 .disabled(DocumentManager.shared.selectedDocument?.documentType != .json)
 
+                Button("Find...") {
+                    NotificationCenter.default.post(name: .showFind, object: nil)
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(DocumentManager.shared.selectedDocument == nil)
+
                 Divider()
 
                 Button("Next Tab") {
