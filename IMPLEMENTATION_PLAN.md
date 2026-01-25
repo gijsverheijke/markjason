@@ -9,10 +9,80 @@ A native macOS app for reading and editing Markdown and JSON files.
 - ~~Code blocks have a nice different background, but that needs a bit of padding to look good~~ ✅ Fixed
 - ~~When navigating up a folder in the file browser, the tree doesn't load (navigating up doesn't work)~~ ✅ Fixed
 
-**JSON mode love**
-- What does an awesome JSON viewing and editing experience look like? JSON 'Read' mode that clears off all the syntax and just shows the context nicely as a table
-- Can we make it so that we can edit the JSON in that view?
-- What else would be awesome QOL features for JSON mode?
+**JSON Config Mode** (for config files: MCP configs, agent env vars, package.json, etc.)
+
+The target use case is **config file editing**, not data tables. Vibe coders work with:
+- MCP server configs
+- Agent environment variables  
+- package.json, tsconfig.json
+- Settings/preferences files
+
+These are typically nested objects with key-value pairs, not arrays of data.
+
+### Feature 1: Error Location + Click-to-Jump
+**Problem:** When JSON is invalid, you need to find the error fast.
+**Solution:**
+- Parse errors show line + column in the error bar at bottom
+- Clicking the error bar jumps cursor to that exact position
+- Error bar should be visible and obvious (current design is good)
+
+**Implementation notes:**
+- JSONSerialization gives us error info - extract line/column
+- Post notification to SyntaxTextView to scroll + place cursor
+- Keyboard shortcut: `Cmd+Shift+J` to jump to error (or F4 like IDEs)
+
+### Feature 2: Collapsible Sections (Code Folding)
+**Problem:** Deep config files are hard to navigate. You want to collapse sections you're not working on.
+**Solution:**
+- Fold/unfold objects and arrays at any level
+- Click gutter indicator or use keyboard shortcut
+- Remember fold state per document (session only, not persisted)
+- "Fold All" / "Unfold All" commands
+
+**Implementation notes:**
+- Add fold gutter to left of line numbers
+- Track folded ranges in editor state
+- `Cmd+Opt+[` to fold, `Cmd+Opt+]` to unfold (Xcode convention)
+- `Cmd+Opt+Shift+[` fold all, `Cmd+Opt+Shift+]` unfold all
+
+### Feature 3: Outline/Structure Navigator
+**Problem:** In a 500-line config, finding the right key is tedious.
+**Solution:**
+- Sidebar panel (or popover) showing JSON structure as a tree
+- Click any key to jump to it in the editor
+- Shows: key names, types (object/array/string/number/bool)
+- Search/filter the outline
+
+**Implementation notes:**
+- Parse JSON into tree structure for display
+- Could be a toggle in the sidebar, or a popover from toolbar
+- Keyboard shortcut: `Cmd+Shift+O` (like Xcode's "Open Quickly")
+
+### Feature 4: Key Search (Find in Structure)  
+**Problem:** "Where is the `apiKey` setting in this config?"
+**Solution:**
+- `Cmd+Shift+F` opens a quick-find for key names
+- Fuzzy match on key names (not values)
+- Results show path: `servers.anthropic.apiKey`
+- Select result to jump to that line
+
+**Implementation notes:**
+- Different from regular Cmd+F which searches all text
+- Only searches JSON keys, not values
+- Could integrate with Outline Navigator
+
+### Priority Order
+1. **Error Location + Click-to-Jump** - Most immediately useful, smallest scope
+2. **Collapsible Sections** - High value for large configs
+3. **Outline Navigator** - Nice to have, helps with discovery
+4. **Key Search** - Could be part of Outline Navigator
+
+### What NOT to build
+- Table view for arrays (not the use case)
+- "Read mode" / "Edit mode" toggle (confusing naming, unclear value)
+- Inline value editing outside the raw editor (adds complexity)
+
+Keep it simple: enhance the raw JSON editing experience, don't replace it.
 
 **Additional feature ideas**
 What else should we add to make this the ultimate Vibe Coders IDE replacement?
