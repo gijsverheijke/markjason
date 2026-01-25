@@ -7,25 +7,35 @@ struct JSONReadView: View {
     @State private var nodes: [FlatJSONNode] = []
     @State private var parseError: String?
     @State private var collapsed: Set<Int> = []
+    @State private var isLoading = true
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(visibleNodes) { node in
-                    JSONRowView(
-                        node: node,
-                        isCollapsed: collapsed.contains(node.id),
-                        onToggle: { toggleNode(node.id) }
-                    )
+        ZStack {
+            if isLoading {
+                // Skeleton loading animation
+                JSONSkeletonView()
+                    .transition(.opacity)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(visibleNodes) { node in
+                            JSONRowView(
+                                node: node,
+                                isCollapsed: collapsed.contains(node.id),
+                                onToggle: { toggleNode(node.id) }
+                            )
+                        }
+                    }
+                    .padding(.horizontal, Theme.largePadding * 2)
+                    .padding(.top, 60)
+                    .padding(.bottom, Theme.largePadding * 2)
                 }
+                .transition(.opacity)
             }
-            .padding(.horizontal, Theme.largePadding * 2)
-            .padding(.top, 60)
-            .padding(.bottom, Theme.largePadding * 2)
         }
         .background(Theme.editorBackgroundColor)
-        .onAppear { parseJSON() }
-        .onChange(of: text) { _, _ in parseJSON() }
+        .onAppear { parseJSONAsync() }
+        .onChange(of: text) { _, _ in parseJSONAsync() }
     }
 
     private var visibleNodes: [FlatJSONNode] {
@@ -50,20 +60,75 @@ struct JSONReadView: View {
         }
     }
 
-    private func parseJSON() {
-        guard let data = text.data(using: .utf8) else {
-            parseError = "Invalid UTF-8"
-            nodes = []
-            return
-        }
+    private func parseJSONAsync() {
+        isLoading = true
+        let textCopy = text
 
-        do {
-            let json = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
-            nodes = FlatJSONNode.flatten(json)
-            parseError = nil
-        } catch {
-            parseError = error.localizedDescription
-            nodes = []
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let data = textCopy.data(using: .utf8) else {
+                DispatchQueue.main.async {
+                    parseError = "Invalid UTF-8"
+                    nodes = []
+                    withAnimation(Theme.quickAnimation) { isLoading = false }
+                }
+                return
+            }
+
+            do {
+                let json = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+                let parsed = FlatJSONNode.flatten(json)
+                DispatchQueue.main.async {
+                    nodes = parsed
+                    parseError = nil
+                    withAnimation(Theme.quickAnimation) { isLoading = false }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    parseError = error.localizedDescription
+                    nodes = []
+                    withAnimation(Theme.quickAnimation) { isLoading = false }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Skeleton Loading View
+
+struct JSONSkeletonView: View {
+    @State private var isAnimating = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(0..<12, id: \.self) { i in
+                HStack(spacing: 8) {
+                    // Chevron placeholder
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Theme.tertiaryBackgroundColor)
+                        .frame(width: 12, height: 12)
+
+                    // Key placeholder
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Theme.tertiaryBackgroundColor)
+                        .frame(width: CGFloat.random(in: 60...120), height: 14)
+
+                    // Value placeholder
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Theme.tertiaryBackgroundColor)
+                        .frame(width: CGFloat.random(in: 80...200), height: 14)
+
+                    Spacer()
+                }
+                .padding(.leading, CGFloat((i % 4)) * 20) // Vary indentation
+                .opacity(isAnimating ? 0.4 : 0.7)
+            }
+        }
+        .padding(.horizontal, Theme.largePadding * 2)
+        .padding(.top, 60)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
+                isAnimating = true
+            }
         }
     }
 }
