@@ -324,7 +324,7 @@ class DocumentManager {
 
 /// Represents an open document
 @Observable
-class OpenDocument: Identifiable {
+class OpenDocument: Identifiable, ObservableObject {
     let id: UUID
     var url: URL?
     var text: String

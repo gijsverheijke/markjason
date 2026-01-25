@@ -37,6 +37,7 @@ struct ContentView: View {
                         // Keep ALL document views alive in the stack
                         ForEach(documentManager.openDocuments) { document in
                             DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
+                                .equatable()
                                 .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
                                 .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
                                 .allowsHitTesting(document.id == documentManager.selectedDocumentId)
@@ -165,13 +166,22 @@ struct ContentView: View {
     }
 }
 
-struct DocumentEditorView: View {
+struct DocumentEditorView: View, Equatable {
     @ObservedObject var document: OpenDocument
     let isSelected: Bool
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
     @State private var isJSONReadMode = false
     @State private var isToolbarHovered = false
+
+    static func == (lhs: DocumentEditorView, rhs: DocumentEditorView) -> Bool {
+        lhs.isSelected == rhs.isSelected &&
+        lhs.document.id == rhs.document.id &&
+        lhs.document.text == rhs.document.text &&
+        lhs.document.isRenderMode == rhs.document.isRenderMode &&
+        lhs.document.url == rhs.document.url &&
+        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges
+    }
 
     var body: some View {
         @Bindable var bindableAutoSave = autoSaveService
@@ -315,6 +325,7 @@ struct DocumentEditorView: View {
                         )
                     }
                 }
+                .equatable()
             } else {
                 markdownEditor
             }

@@ -1,13 +1,20 @@
 import SwiftUI
 import AppKit
 
-struct MarkdownPreviewView: View {
+struct MarkdownPreviewView: View, Equatable {
     let text: String
     var documentId: UUID?
     var initialSourceLine: Int = 0
     var isSelected: Bool = true
     /// Callback when double-clicking to edit. Passes source line number.
     var onDoubleClick: ((Int) -> Void)? = nil
+
+    static func == (lhs: MarkdownPreviewView, rhs: MarkdownPreviewView) -> Bool {
+        lhs.text == rhs.text &&
+        lhs.isSelected == rhs.isSelected &&
+        lhs.documentId == rhs.documentId &&
+        lhs.initialSourceLine == rhs.initialSourceLine
+    }
 
     var body: some View {
         MarkdownRenderedText(

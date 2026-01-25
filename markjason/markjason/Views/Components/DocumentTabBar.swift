@@ -30,6 +30,7 @@ struct DocumentTabBar: View {
                                 documentManager.startRename(document: doc)
                             }
                         )
+                        .equatable()
                     }
 
                     // New tab button - subtle
@@ -141,7 +142,7 @@ struct TabActionButton: View {
     }
 }
 
-struct DocumentTab: View {
+struct DocumentTab: View, Equatable {
     @ObservedObject var document: OpenDocument
     let isSelected: Bool
     let onSelect: () -> Void
@@ -149,6 +150,13 @@ struct DocumentTab: View {
     let onRename: () -> Void
 
     @State private var isHovering = false
+
+    static func == (lhs: DocumentTab, rhs: DocumentTab) -> Bool {
+        lhs.isSelected == rhs.isSelected &&
+        lhs.document.id == rhs.document.id &&
+        lhs.document.displayName == rhs.document.displayName &&
+        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges
+    }
 
     private var canRename: Bool {
         document.url != nil
