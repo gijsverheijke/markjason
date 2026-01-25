@@ -7,7 +7,6 @@ struct ContentView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
-    @State private var showFind = false
 
     var body: some View {
         @Bindable var bindableManager = documentManager
@@ -108,37 +107,10 @@ struct ContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
-            // Find overlay - compact bar at top right
-            if showFind, let document = documentManager.selectedDocument {
-                VStack {
-                    HStack {
-                        Spacer()
-                        FindBarView(
-                            documentType: document.documentType,
-                            text: document.text,
-                            onJumpToLine: { line in
-                                NotificationCenter.default.post(
-                                    name: .focusEditor,
-                                    object: document.id,
-                                    userInfo: ["sourceLine": line, "placeCursorAtVisibleStart": true]
-                                )
-                            },
-                            onDismiss: {
-                                showFind = false
-                            }
-                        )
-                        .padding(.top, 50)
-                        .padding(.trailing, 20)
-                    }
-                    Spacer()
-                }
-                .transition(.opacity)
-            }
         }
         .animation(Theme.quickAnimation, value: documentManager.fileNamingState.isPresented)
         .animation(Theme.quickAnimation, value: showMarkdownGuide)
         .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
-        .animation(Theme.quickAnimation, value: showFind)
         .background(Theme.backgroundColor)
         .onChange(of: selectedFileURL) { _, newURL in
             if let url = newURL {
@@ -160,12 +132,6 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleKeyboardShortcutsGuide)) { _ in
             showKeyboardShortcutsGuide.toggle()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .showFind)) { _ in
-            showFind = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .hideFind)) { _ in
-            showFind = false
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleSidebar)) { _ in
             withAnimation(Theme.defaultAnimation) {
@@ -484,149 +450,6 @@ extension Notification.Name {
     static let folderOpened = Notification.Name("folderOpened")
     static let jumpToJSONError = Notification.Name("jumpToJSONError")
     static let toggleJSONReadMode = Notification.Name("toggleJSONReadMode")
-    static let showFind = Notification.Name("showFind")
-    static let hideFind = Notification.Name("hideFind")
-}
-
-// MARK: - Find Bar View (Compact, VS Code style)
-
-struct FindBarView: View {
-    let documentType: DocumentType
-    let text: String
-    let onJumpToLine: (Int) -> Void
-    let onDismiss: () -> Void
-    
-    @State private var searchQuery = ""
-    @State private var matchLines: [Int] = []  // Just line numbers
-    @State private var currentIndex = 0
-    @FocusState private var isSearchFieldFocused: Bool
-    
-    var body: some View {
-        HStack(spacing: 8) {
-            // Search field
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(Theme.tertiaryTextColor)
-                    .font(.system(size: 12))
-                
-                TextField(documentType == .json ? "Search keys..." : "Search...", text: $searchQuery)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13))
-                    .frame(width: 150)
-                    .focused($isSearchFieldFocused)
-                    .onSubmit { navigateNext() }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Theme.backgroundColor.opacity(0.8))
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-            
-            // Match count
-            if !searchQuery.isEmpty {
-                Text(matchCountText)
-                    .font(.system(size: 12, weight: .medium).monospacedDigit())
-                    .foregroundColor(matchLines.isEmpty ? Theme.errorColor : Theme.secondaryTextColor)
-                    .frame(minWidth: 60)
-            }
-            
-            // Navigation buttons
-            HStack(spacing: 2) {
-                Button { navigatePrevious() } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 26, height: 26)
-                        .foregroundColor(Theme.secondaryTextColor)
-                }
-                .buttonStyle(.plain)
-                .disabled(matchLines.isEmpty)
-                
-                Button { navigateNext() } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 26, height: 26)
-                        .foregroundColor(Theme.secondaryTextColor)
-                }
-                .buttonStyle(.plain)
-                .disabled(matchLines.isEmpty)
-            }
-            
-            // Close button
-            Button { onDismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
-                    .frame(width: 26, height: 26)
-                    .foregroundColor(Theme.secondaryTextColor)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Theme.secondaryBackgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.mediumRadius))
-        .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
-        .onAppear { isSearchFieldFocused = true }
-        .onChange(of: searchQuery) { _, newQuery in performSearch(query: newQuery) }
-    }
-    
-    private var matchCountText: String {
-        if matchLines.isEmpty { return "No results" }
-        return "\(currentIndex + 1) of \(matchLines.count)"
-    }
-    
-    private func performSearch(query: String) {
-        guard !query.isEmpty else { matchLines = []; currentIndex = 0; return }
-        matchLines = documentType == .json ? searchJSONKeys(query: query) : searchText(query: query)
-        currentIndex = 0
-        if !matchLines.isEmpty { jumpToCurrent() }
-    }
-    
-    private func searchJSONKeys(query: String) -> [Int] {
-        var lines: [Int] = []
-        let lowercaseQuery = query.lowercased()
-        let textLines = text.components(separatedBy: .newlines)
-        
-        // Search for keys containing the query
-        for (index, line) in textLines.enumerated() {
-            // Look for "key": pattern
-            if let colonRange = line.range(of: ":") {
-                let keyPart = String(line[..<colonRange.lowerBound])
-                if keyPart.lowercased().contains(lowercaseQuery) {
-                    lines.append(index + 1)
-                }
-            }
-        }
-        return lines
-    }
-    
-    private func searchText(query: String) -> [Int] {
-        var lines: [Int] = []
-        let lowercaseQuery = query.lowercased()
-        let textLines = text.components(separatedBy: .newlines)
-        
-        for (index, line) in textLines.enumerated() {
-            if line.lowercased().contains(lowercaseQuery) {
-                lines.append(index + 1)
-            }
-        }
-        return lines
-    }
-    
-    private func navigateNext() {
-        guard !matchLines.isEmpty else { return }
-        currentIndex = (currentIndex + 1) % matchLines.count
-        jumpToCurrent()
-    }
-    
-    private func navigatePrevious() {
-        guard !matchLines.isEmpty else { return }
-        currentIndex = currentIndex == 0 ? matchLines.count - 1 : currentIndex - 1
-        jumpToCurrent()
-    }
-    
-    private func jumpToCurrent() {
-        guard currentIndex < matchLines.count else { return }
-        onJumpToLine(matchLines[currentIndex])
-    }
 }
 
 #Preview {

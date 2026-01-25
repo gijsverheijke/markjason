@@ -68,6 +68,10 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.isAutomaticSpellingCorrectionEnabled = false
         textView.isAutomaticTextCompletionEnabled = false
         textView.isAutomaticLinkDetectionEnabled = false
+        
+        // Enable native find bar (Cmd+F)
+        textView.usesFindBar = true
+        textView.isIncrementalSearchingEnabled = true
 
         // Set typing attributes to match syntax highlighting font
         textView.typingAttributes = SyntaxHighlightingTextView.baseAttributes
