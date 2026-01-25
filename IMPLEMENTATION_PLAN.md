@@ -6,8 +6,8 @@ A native macOS app for reading and editing Markdown and JSON files.
 ## TODO
 
 **Small things & bugs**
-- Code blocks have a nice different background, but that needs a bit of padding to look good
-- When navigating up a folder in the file browser, the tree doesn't load (navigating up doesn't work)
+- ~~Code blocks have a nice different background, but that needs a bit of padding to look good~~ ✅ Fixed
+- ~~When navigating up a folder in the file browser, the tree doesn't load (navigating up doesn't work)~~ ✅ Fixed
 
 **JSON mode love**
 - What does an awesome JSON viewing and editing experience look like? JSON 'Read' mode that clears off all the syntax and just shows the context nicely as a table
