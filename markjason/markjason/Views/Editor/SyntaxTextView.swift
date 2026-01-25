@@ -15,7 +15,7 @@ struct SyntaxTextView: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
+        let scrollView = FindBarScrollView()
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
         scrollView.autohidesScrollers = true
@@ -548,6 +548,68 @@ class SyntaxHighlightingTextView: NSTextView {
 }
 
 extension NSTextView: NSTextFinderClient {}
+
+// MARK: - Custom Scroll View with Find Bar Styling
+
+class FindBarScrollView: NSScrollView {
+    
+    override var findBarView: NSView? {
+        didSet {
+            // Style the find bar when it's set
+            if let findBar = findBarView {
+                styleFindBar(findBar)
+            }
+        }
+    }
+    
+    override var isFindBarVisible: Bool {
+        didSet {
+            // Adjust content insets when find bar visibility changes
+            if isFindBarVisible {
+                // Add top inset for find bar height + padding
+                let findBarHeight = findBarView?.frame.height ?? 28
+                contentInsets.top = findBarHeight + 8
+            } else {
+                contentInsets.top = 0
+            }
+        }
+    }
+    
+    private func styleFindBar(_ findBar: NSView) {
+        // Apply dark appearance
+        findBar.appearance = NSAppearance(named: .darkAqua)
+        
+        // Style background
+        findBar.wantsLayer = true
+        findBar.layer?.backgroundColor = NSColor(red: 0.15, green: 0.15, blue: 0.17, alpha: 1.0).cgColor
+        
+        // Remove default border by styling the layer
+        findBar.layer?.borderWidth = 0
+        findBar.layer?.cornerRadius = 0
+        
+        // Try to find and style child views
+        styleSubviews(of: findBar)
+    }
+    
+    private func styleSubviews(of view: NSView) {
+        for subview in view.subviews {
+            // Style text fields
+            if let textField = subview as? NSTextField {
+                textField.appearance = NSAppearance(named: .darkAqua)
+            }
+            // Style buttons
+            if let button = subview as? NSButton {
+                button.appearance = NSAppearance(named: .darkAqua)
+            }
+            // Style segmented controls
+            if let segmented = subview as? NSSegmentedControl {
+                segmented.appearance = NSAppearance(named: .darkAqua)
+            }
+            // Recurse
+            styleSubviews(of: subview)
+        }
+    }
+}
 
 #Preview {
     SyntaxTextView(
