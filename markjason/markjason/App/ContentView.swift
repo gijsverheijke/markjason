@@ -108,28 +108,31 @@ struct ContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
-            // Find overlay
+            // Find overlay - compact bar at top right
             if showFind, let document = documentManager.selectedDocument {
                 VStack {
-                    FindOverlayView(
-                        documentType: document.documentType,
-                        text: document.text,
-                        onJumpToLine: { line in
-                            NotificationCenter.default.post(
-                                name: .focusEditor,
-                                object: document.id,
-                                userInfo: ["sourceLine": line, "placeCursorAtVisibleStart": true]
-                            )
-                        },
-                        onDismiss: {
-                            showFind = false
-                        }
-                    )
-                    .padding(.top, 60)
-                    
+                    HStack {
+                        Spacer()
+                        FindBarView(
+                            documentType: document.documentType,
+                            text: document.text,
+                            onJumpToLine: { line in
+                                NotificationCenter.default.post(
+                                    name: .focusEditor,
+                                    object: document.id,
+                                    userInfo: ["sourceLine": line, "placeCursorAtVisibleStart": true]
+                                )
+                            },
+                            onDismiss: {
+                                showFind = false
+                            }
+                        )
+                        .padding(.top, 50)
+                        .padding(.trailing, 20)
+                    }
                     Spacer()
                 }
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .transition(.opacity)
             }
         }
         .animation(Theme.quickAnimation, value: documentManager.fileNamingState.isPresented)
@@ -485,259 +488,144 @@ extension Notification.Name {
     static let hideFind = Notification.Name("hideFind")
 }
 
-// MARK: - Find Result
+// MARK: - Find Bar View (Compact, VS Code style)
 
-struct FindResult: Identifiable, Equatable {
-    let id = UUID()
-    let displayText: String
-    let matchRange: Range<String.Index>?
-    let line: Int?
-    let keyPath: String?
-    
-    static func == (lhs: FindResult, rhs: FindResult) -> Bool {
-        lhs.id == rhs.id
-    }
-}
-
-// MARK: - Find Overlay View
-
-struct FindOverlayView: View {
+struct FindBarView: View {
     let documentType: DocumentType
     let text: String
     let onJumpToLine: (Int) -> Void
     let onDismiss: () -> Void
     
     @State private var searchQuery = ""
-    @State private var results: [FindResult] = []
-    @State private var selectedIndex = 0
+    @State private var matchLines: [Int] = []  // Just line numbers
+    @State private var currentIndex = 0
     @FocusState private var isSearchFieldFocused: Bool
     
     var body: some View {
-        VStack(spacing: 0) {
+        HStack(spacing: 8) {
             // Search field
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(Theme.secondaryTextColor)
-                    .font(.system(size: 14))
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .font(.system(size: 12))
                 
-                TextField(placeholder, text: $searchQuery)
+                TextField(documentType == .json ? "Search keys..." : "Search...", text: $searchQuery)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
+                    .frame(width: 150)
                     .focused($isSearchFieldFocused)
-                    .onSubmit {
-                        jumpToSelected()
-                    }
-                
-                if !searchQuery.isEmpty {
-                    Text(matchCountText)
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.tertiaryTextColor)
-                    
-                    Button {
-                        searchQuery = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(Theme.tertiaryTextColor)
-                            .font(.system(size: 14))
-                    }
-                    .buttonStyle(.plain)
-                }
-                
-                if results.count > 1 {
-                    HStack(spacing: 4) {
-                        Button { navigatePrevious() } label: {
-                            Image(systemName: "chevron.up")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(Theme.secondaryTextColor)
-                                .frame(width: 24, height: 24)
-                        }
-                        .buttonStyle(.plain)
-                        
-                        Button { navigateNext() } label: {
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(Theme.secondaryTextColor)
-                                .frame(width: 24, height: 24)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                
-                Button { onDismiss() } label: {
-                    Text("Done")
-                        .font(.system(size: 12, weight: .medium))
+                    .onSubmit { navigateNext() }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Theme.backgroundColor.opacity(0.8))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            
+            // Match count
+            if !searchQuery.isEmpty {
+                Text(matchCountText)
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundColor(matchLines.isEmpty ? Theme.errorColor : Theme.secondaryTextColor)
+                    .frame(minWidth: 60)
+            }
+            
+            // Navigation buttons
+            HStack(spacing: 2) {
+                Button { navigatePrevious() } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 26, height: 26)
                         .foregroundColor(Theme.secondaryTextColor)
                 }
                 .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Theme.secondaryBackgroundColor)
-            
-            if !searchQuery.isEmpty && !results.isEmpty {
-                Divider().background(Theme.dividerColor)
+                .disabled(matchLines.isEmpty)
                 
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
-                                FindResultRow(result: result, isSelected: index == selectedIndex, documentType: documentType)
-                                    .id(index)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        selectedIndex = index
-                                        jumpToSelected()
-                                    }
-                            }
-                        }
-                    }
-                    .frame(maxHeight: 200)
-                    .background(Theme.secondaryBackgroundColor)
-                    .onChange(of: selectedIndex) { _, newIndex in
-                        withAnimation(.easeOut(duration: 0.15)) {
-                            proxy.scrollTo(newIndex, anchor: .center)
-                        }
-                    }
+                Button { navigateNext() } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 26, height: 26)
+                        .foregroundColor(Theme.secondaryTextColor)
                 }
+                .buttonStyle(.plain)
+                .disabled(matchLines.isEmpty)
             }
+            
+            // Close button
+            Button { onDismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 26, height: 26)
+                    .foregroundColor(Theme.secondaryTextColor)
+            }
+            .buttonStyle(.plain)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .background(Theme.secondaryBackgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: Theme.mediumRadius))
-        .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
-        .frame(width: 500)
+        .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
         .onAppear { isSearchFieldFocused = true }
         .onChange(of: searchQuery) { _, newQuery in performSearch(query: newQuery) }
     }
     
-    private var placeholder: String {
-        documentType == .json ? "Search keys..." : "Search text..."
-    }
-    
     private var matchCountText: String {
-        if results.isEmpty { return "No matches" }
-        else if results.count == 1 { return "1 match" }
-        else { return "\(selectedIndex + 1) of \(results.count)" }
+        if matchLines.isEmpty { return "No results" }
+        return "\(currentIndex + 1) of \(matchLines.count)"
     }
     
     private func performSearch(query: String) {
-        guard !query.isEmpty else { results = []; selectedIndex = 0; return }
-        results = documentType == .json ? searchJSONKeys(query: query) : searchText(query: query)
-        selectedIndex = 0
-        if !results.isEmpty { jumpToSelected() }
+        guard !query.isEmpty else { matchLines = []; currentIndex = 0; return }
+        matchLines = documentType == .json ? searchJSONKeys(query: query) : searchText(query: query)
+        currentIndex = 0
+        if !matchLines.isEmpty { jumpToCurrent() }
     }
     
-    private func searchJSONKeys(query: String) -> [FindResult] {
-        var foundResults: [FindResult] = []
+    private func searchJSONKeys(query: String) -> [Int] {
+        var lines: [Int] = []
         let lowercaseQuery = query.lowercased()
-        guard let data = text.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: data) else { return [] }
-        let lines = text.components(separatedBy: .newlines)
+        let textLines = text.components(separatedBy: .newlines)
         
-        func searchObject(_ obj: Any, path: String, depth: Int) {
-            guard depth < 50 else { return }
-            if let dict = obj as? [String: Any] {
-                for (key, value) in dict {
-                    let newPath = path.isEmpty ? key : "\(path).\(key)"
-                    if key.lowercased().contains(lowercaseQuery) || newPath.lowercased().contains(lowercaseQuery) {
-                        let lineNum = findLineForKey(key: key, inLines: lines, afterLine: foundResults.last?.line ?? 0)
-                        foundResults.append(FindResult(displayText: newPath, matchRange: nil, line: lineNum, keyPath: newPath))
-                    }
-                    searchObject(value, path: newPath, depth: depth + 1)
-                }
-            } else if let array = obj as? [Any] {
-                for (index, value) in array.enumerated() {
-                    searchObject(value, path: "\(path)[\(index)]", depth: depth + 1)
+        // Search for keys containing the query
+        for (index, line) in textLines.enumerated() {
+            // Look for "key": pattern
+            if let colonRange = line.range(of: ":") {
+                let keyPart = String(line[..<colonRange.lowerBound])
+                if keyPart.lowercased().contains(lowercaseQuery) {
+                    lines.append(index + 1)
                 }
             }
         }
-        searchObject(json, path: "", depth: 0)
-        return foundResults
+        return lines
     }
     
-    private func findLineForKey(key: String, inLines lines: [String], afterLine: Int) -> Int {
-        let pattern = "\"\(key)\""
-        for (index, line) in lines.enumerated() where index >= afterLine {
-            if line.contains(pattern) && line.contains(":") { return index + 1 }
-        }
-        for (index, line) in lines.enumerated() {
-            if line.contains(pattern) && line.contains(":") { return index + 1 }
-        }
-        return 1
-    }
-    
-    private func searchText(query: String) -> [FindResult] {
-        var foundResults: [FindResult] = []
-        let lowercaseText = text.lowercased()
+    private func searchText(query: String) -> [Int] {
+        var lines: [Int] = []
         let lowercaseQuery = query.lowercased()
-        let lines = text.components(separatedBy: .newlines)
-        var searchStart = lowercaseText.startIndex
+        let textLines = text.components(separatedBy: .newlines)
         
-        while let range = lowercaseText.range(of: lowercaseQuery, range: searchStart..<lowercaseText.endIndex) {
-            let prefixToMatch = String(text[text.startIndex..<range.lowerBound])
-            let lineNumber = prefixToMatch.components(separatedBy: .newlines).count
-            let contextLine = lineNumber <= lines.count ? lines[lineNumber - 1] : ""
-            let trimmedContext = contextLine.trimmingCharacters(in: .whitespaces)
-            let displayContext = trimmedContext.count > 60 ? String(trimmedContext.prefix(60)) + "..." : trimmedContext
-            foundResults.append(FindResult(displayText: displayContext, matchRange: range, line: lineNumber, keyPath: nil))
-            searchStart = range.upperBound
+        for (index, line) in textLines.enumerated() {
+            if line.lowercased().contains(lowercaseQuery) {
+                lines.append(index + 1)
+            }
         }
-        return foundResults
+        return lines
     }
     
     private func navigateNext() {
-        guard !results.isEmpty else { return }
-        selectedIndex = (selectedIndex + 1) % results.count
-        jumpToSelected()
+        guard !matchLines.isEmpty else { return }
+        currentIndex = (currentIndex + 1) % matchLines.count
+        jumpToCurrent()
     }
     
     private func navigatePrevious() {
-        guard !results.isEmpty else { return }
-        selectedIndex = selectedIndex == 0 ? results.count - 1 : selectedIndex - 1
-        jumpToSelected()
+        guard !matchLines.isEmpty else { return }
+        currentIndex = currentIndex == 0 ? matchLines.count - 1 : currentIndex - 1
+        jumpToCurrent()
     }
     
-    private func jumpToSelected() {
-        guard selectedIndex < results.count, let line = results[selectedIndex].line else { return }
-        onJumpToLine(line)
-    }
-}
-
-struct FindResultRow: View {
-    let result: FindResult
-    let isSelected: Bool
-    let documentType: DocumentType
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: documentType == .json ? "key" : "text.alignleft")
-                .font(.system(size: 11))
-                .foregroundColor(Theme.tertiaryTextColor)
-                .frame(width: 16)
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(result.displayText)
-                    .font(.system(size: 13, design: documentType == .json ? .monospaced : .default))
-                    .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
-                    .lineLimit(1)
-                
-                if let line = result.line {
-                    Text("Line \(line)")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.tertiaryTextColor)
-                }
-            }
-            
-            Spacer()
-            
-            if isSelected {
-                Image(systemName: "return")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.tertiaryTextColor)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(isSelected ? Theme.accentColor.opacity(0.15) : Color.clear)
+    private func jumpToCurrent() {
+        guard currentIndex < matchLines.count else { return }
+        onJumpToLine(matchLines[currentIndex])
     }
 }
 
