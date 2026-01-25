@@ -1,206 +1,237 @@
 import SwiftUI
 
+// MARK: - Optimized JSON Read View
+
 struct JSONReadView: View {
     let text: String
-    @State private var parsedJSON: JSONNode?
+    @State private var nodes: [FlatJSONNode] = []
     @State private var parseError: String?
+    @State private var collapsed: Set<Int> = []
 
     var body: some View {
         ScrollView {
-            if let node = parsedJSON {
-                JSONNodeView(node: node, depth: 0)
-                    .padding(.horizontal, Theme.largePadding * 2)
-                    .padding(.top, 60) // Match editor top spacing
-                    .padding(.bottom, Theme.largePadding * 2)
-            } else if let error = parseError {
-                Text("Parse error: \(error)")
-                    .foregroundColor(Theme.errorColor)
-                    .padding()
-                    .padding(.top, 60)
-            } else {
-                ProgressView()
-                    .padding()
-                    .padding(.top, 60)
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(visibleNodes) { node in
+                    JSONRowView(
+                        node: node,
+                        isCollapsed: collapsed.contains(node.id),
+                        onToggle: { toggleNode(node.id) }
+                    )
+                }
             }
+            .padding(.horizontal, Theme.largePadding * 2)
+            .padding(.top, 60)
+            .padding(.bottom, Theme.largePadding * 2)
         }
         .background(Theme.editorBackgroundColor)
-        .onAppear {
-            parseJSON()
+        .onAppear { parseJSON() }
+        .onChange(of: text) { _, _ in parseJSON() }
+    }
+
+    private var visibleNodes: [FlatJSONNode] {
+        nodes.filter { node in
+            // Check if any ancestor is collapsed
+            for ancestorId in node.ancestorIds {
+                if collapsed.contains(ancestorId) {
+                    return false
+                }
+            }
+            return true
         }
-        .onChange(of: text) { _, _ in
-            parseJSON()
+    }
+
+    private func toggleNode(_ id: Int) {
+        withAnimation(Theme.quickAnimation) {
+            if collapsed.contains(id) {
+                collapsed.remove(id)
+            } else {
+                collapsed.insert(id)
+            }
         }
     }
 
     private func parseJSON() {
         guard let data = text.data(using: .utf8) else {
             parseError = "Invalid UTF-8"
+            nodes = []
             return
         }
 
         do {
             let json = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
-            parsedJSON = JSONNode.from(json, key: nil)
+            nodes = FlatJSONNode.flatten(json)
             parseError = nil
         } catch {
             parseError = error.localizedDescription
-            parsedJSON = nil
+            nodes = []
         }
     }
 }
 
-// MARK: - JSON Node Model
+// MARK: - Flat Node Model (optimized for rendering)
 
-enum JSONNode: Identifiable {
-    case object(key: String?, children: [JSONNode], id: UUID = UUID())
-    case array(key: String?, children: [JSONNode], id: UUID = UUID())
-    case string(key: String?, value: String, id: UUID = UUID())
-    case number(key: String?, value: NSNumber, id: UUID = UUID())
-    case bool(key: String?, value: Bool, id: UUID = UUID())
-    case null(key: String?, id: UUID = UUID())
+struct FlatJSONNode: Identifiable {
+    let id: Int
+    let depth: Int
+    let key: String?
+    let display: Display
+    let ancestorIds: [Int]  // Parent chain for collapse checking
 
-    var id: UUID {
-        switch self {
-        case .object(_, _, let id), .array(_, _, let id),
-             .string(_, _, let id), .number(_, _, let id),
-             .bool(_, _, let id), .null(_, let id):
-            return id
-        }
-    }
-
-    var key: String? {
-        switch self {
-        case .object(let k, _, _), .array(let k, _, _),
-             .string(let k, _, _), .number(let k, _, _),
-             .bool(let k, _, _), .null(let k, _):
-            return k
-        }
+    enum Display {
+        case object(count: Int)
+        case array(count: Int)
+        case string(String)
+        case number(String)
+        case bool(Bool)
+        case null
     }
 
     var isExpandable: Bool {
-        switch self {
+        switch display {
         case .object, .array: return true
         default: return false
         }
     }
 
-    var childCount: Int {
-        switch self {
-        case .object(_, let children, _), .array(_, let children, _):
-            return children.count
-        default:
-            return 0
-        }
-    }
+    static func flatten(_ json: Any) -> [FlatJSONNode] {
+        var result: [FlatJSONNode] = []
+        var nextId = 0
 
-    static func from(_ value: Any, key: String?) -> JSONNode {
-        switch value {
-        case let dict as [String: Any]:
-            let children = dict.sorted(by: { $0.key < $1.key })
-                .map { JSONNode.from($0.value, key: $0.key) }
-            return .object(key: key, children: children)
-        case let arr as [Any]:
-            let children = arr.enumerated()
-                .map { JSONNode.from($0.element, key: "[\($0.offset)]") }
-            return .array(key: key, children: children)
-        case let str as String:
-            return .string(key: key, value: str)
-        case let num as NSNumber:
-            if CFGetTypeID(num) == CFBooleanGetTypeID() {
-                return .bool(key: key, value: num.boolValue)
+        func process(_ value: Any, key: String?, depth: Int, ancestors: [Int]) {
+            let id = nextId
+            nextId += 1
+
+            switch value {
+            case let dict as [String: Any]:
+                result.append(FlatJSONNode(
+                    id: id, depth: depth, key: key,
+                    display: .object(count: dict.count),
+                    ancestorIds: ancestors
+                ))
+                let newAncestors = ancestors + [id]
+                for (k, v) in dict.sorted(by: { $0.key < $1.key }) {
+                    process(v, key: k, depth: depth + 1, ancestors: newAncestors)
+                }
+
+            case let arr as [Any]:
+                result.append(FlatJSONNode(
+                    id: id, depth: depth, key: key,
+                    display: .array(count: arr.count),
+                    ancestorIds: ancestors
+                ))
+                let newAncestors = ancestors + [id]
+                for (i, v) in arr.enumerated() {
+                    process(v, key: "[\(i)]", depth: depth + 1, ancestors: newAncestors)
+                }
+
+            case let str as String:
+                result.append(FlatJSONNode(
+                    id: id, depth: depth, key: key,
+                    display: .string(str),
+                    ancestorIds: ancestors
+                ))
+
+            case let num as NSNumber:
+                if CFGetTypeID(num) == CFBooleanGetTypeID() {
+                    result.append(FlatJSONNode(
+                        id: id, depth: depth, key: key,
+                        display: .bool(num.boolValue),
+                        ancestorIds: ancestors
+                    ))
+                } else {
+                    let str = CFNumberIsFloatType(num)
+                        ? String(format: "%g", num.doubleValue)
+                        : "\(num.intValue)"
+                    result.append(FlatJSONNode(
+                        id: id, depth: depth, key: key,
+                        display: .number(str),
+                        ancestorIds: ancestors
+                    ))
+                }
+
+            case is NSNull:
+                result.append(FlatJSONNode(
+                    id: id, depth: depth, key: key,
+                    display: .null,
+                    ancestorIds: ancestors
+                ))
+
+            default:
+                result.append(FlatJSONNode(
+                    id: id, depth: depth, key: key,
+                    display: .string(String(describing: value)),
+                    ancestorIds: ancestors
+                ))
             }
-            return .number(key: key, value: num)
-        case is NSNull:
-            return .null(key: key)
-        default:
-            return .string(key: key, value: String(describing: value))
         }
+
+        process(json, key: nil, depth: 0, ancestors: [])
+        return result
     }
 }
 
-// MARK: - JSON Node View
+// MARK: - Row View (minimal, no state)
 
-struct JSONNodeView: View {
-    let node: JSONNode
-    let depth: Int
-    @State private var isExpanded = true
+struct JSONRowView: View {
+    let node: FlatJSONNode
+    let isCollapsed: Bool
+    let onToggle: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // Header row - entire row is clickable for expandable nodes
-            HStack(spacing: 6) {
-                // Expand/collapse indicator
-                if node.isExpandable {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.tertiaryTextColor)
-                        .frame(width: 16, height: 16)
-                } else {
-                    Spacer().frame(width: 16)
-                }
-
-                // Key name
-                if let key = node.key {
-                    Text(key)
-                        .font(.system(size: 15, weight: .medium, design: .monospaced))
-                        .foregroundColor(Theme.jsonKeyColor)
-                }
-
-                // Value or type indicator
-                valueView
-
-                Spacer()
-            }
-            .padding(.vertical, 4)
-            .padding(.leading, CGFloat(depth) * 20)
-            .contentShape(Rectangle()) // Make entire row tappable
-            .onTapGesture {
-                if node.isExpandable {
-                    withAnimation(Theme.quickAnimation) {
-                        isExpanded.toggle()
-                    }
-                }
+        HStack(spacing: 6) {
+            // Chevron
+            if node.isExpandable {
+                Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .frame(width: 16, height: 16)
+            } else {
+                Spacer().frame(width: 16)
             }
 
-            // Children (if expanded)
-            if node.isExpandable && isExpanded {
-                ForEach(children) { child in
-                    JSONNodeView(node: child, depth: depth + 1)
-                }
+            // Key
+            if let key = node.key {
+                Text(key)
+                    .font(.system(size: 15, weight: .medium, design: .monospaced))
+                    .foregroundColor(Theme.jsonKeyColor)
             }
+
+            // Value
+            valueText
+
+            Spacer()
         }
-    }
-
-    private var children: [JSONNode] {
-        switch node {
-        case .object(_, let children, _), .array(_, let children, _):
-            return children
-        default:
-            return []
+        .padding(.vertical, 4)
+        .padding(.leading, CGFloat(node.depth) * 20)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if node.isExpandable {
+                onToggle()
+            }
         }
     }
 
     @ViewBuilder
-    private var valueView: some View {
-        switch node {
-        case .object(_, let children, _):
-            Text("{ \(children.count) }")
+    private var valueText: some View {
+        switch node.display {
+        case .object(let count):
+            Text("{ \(count) }")
                 .font(.system(size: 14, design: .monospaced))
                 .foregroundColor(Theme.tertiaryTextColor)
-        case .array(_, let children, _):
-            Text("[ \(children.count) ]")
+        case .array(let count):
+            Text("[ \(count) ]")
                 .font(.system(size: 14, design: .monospaced))
                 .foregroundColor(Theme.tertiaryTextColor)
-        case .string(_, let value, _):
+        case .string(let value):
             Text("\"\(value)\"")
                 .font(.system(size: 15, design: .monospaced))
                 .foregroundColor(Theme.jsonStringColor)
                 .lineLimit(1)
-        case .number(_, let value, _):
-            Text(formatNumber(value))
+        case .number(let value):
+            Text(value)
                 .font(.system(size: 15, design: .monospaced))
                 .foregroundColor(Theme.jsonNumberColor)
-        case .bool(_, let value, _):
+        case .bool(let value):
             Text(value ? "true" : "false")
                 .font(.system(size: 15, weight: .medium, design: .monospaced))
                 .foregroundColor(Theme.jsonBoolColor)
@@ -208,14 +239,6 @@ struct JSONNodeView: View {
             Text("null")
                 .font(.system(size: 15, weight: .medium, design: .monospaced))
                 .foregroundColor(Theme.jsonNullColor)
-        }
-    }
-
-    private func formatNumber(_ number: NSNumber) -> String {
-        if CFNumberIsFloatType(number) {
-            return String(format: "%g", number.doubleValue)
-        } else {
-            return "\(number.intValue)"
         }
     }
 }
