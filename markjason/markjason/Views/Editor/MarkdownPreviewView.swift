@@ -74,6 +74,12 @@ struct MarkdownRenderedText: NSViewRepresentable {
         textView.textContainerInset = NSSize(width: 80, height: 60)
         textView.onDoubleClick = onDoubleClick
 
+        // Enable native find bar
+        textView.usesFindPanel = false
+        textView.usesFindBar = true
+        textView.configureFindBar(container: scrollView)
+        textView.isIncrementalSearchingEnabled = true
+
         // Enable link clicking
         textView.isAutomaticLinkDetectionEnabled = false
         textView.linkTextAttributes = [
@@ -123,7 +129,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
     }
 
     class Coordinator {
-        weak var textView: NSTextView?
+        weak var textView: DoubleClickTextView?
         weak var scrollView: NSScrollView?
         var documentId: UUID?
         var initialSourceLine: Int = 0
@@ -133,12 +139,16 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private var renderTask: Task<Void, Never>?
         private var scrollCaptureObserver: NSObjectProtocol?
         private var frameObserver: NSObjectProtocol?
+        private var findObserver: NSObjectProtocol?
 
         deinit {
             if let observer = scrollCaptureObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
             if let observer = frameObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = findObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -199,6 +209,21 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 if let document = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) {
                     document.scrollSourceLine = sourceLine
                 }
+            }
+
+            // Observer for showing native find bar
+            findObserver = NotificationCenter.default.addObserver(
+                forName: .showFind,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let docId = notification.object as? UUID,
+                      docId == self.documentId,
+                      let textView = self.textView else { return }
+
+                textView.window?.makeFirstResponder(textView)
+                textView.showFindBar()
             }
         }
 
@@ -296,6 +321,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
 /// Custom NSTextView that detects double-clicks to switch to edit mode
 class DoubleClickTextView: NSTextView {
     var onDoubleClick: ((Int) -> Void)?
+    private let textFinder = NSTextFinder()
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
@@ -320,6 +346,18 @@ class DoubleClickTextView: NSTextView {
         } else {
             super.mouseDown(with: event)
         }
+    }
+
+    func configureFindBar(container: NSScrollView) {
+        textFinder.client = self
+        if let barContainer = container as? NSTextFinderBarContainer {
+            textFinder.findBarContainer = barContainer
+        }
+        textFinder.isIncrementalSearchingEnabled = true
+    }
+
+    func showFindBar() {
+        textFinder.performAction(.showFindInterface)
     }
 }
 

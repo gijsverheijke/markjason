@@ -69,8 +69,10 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.isAutomaticTextCompletionEnabled = false
         textView.isAutomaticLinkDetectionEnabled = false
         
-        // Enable native find panel (Cmd+F) - floating panel works better with SwiftUI
-        textView.usesFindPanel = true
+        // Enable native find bar
+        textView.usesFindPanel = false
+        textView.usesFindBar = true
+        textView.configureFindBar(container: scrollView)
         textView.isIncrementalSearchingEnabled = true
 
         // Set typing attributes to match syntax highlighting font
@@ -125,6 +127,7 @@ struct SyntaxTextView: NSViewRepresentable {
         private var scrollCaptureObserver: NSObjectProtocol?
         private var newMarkdownObserver: NSObjectProtocol?
         private var frameObserver: NSObjectProtocol?
+        private var findObserver: NSObjectProtocol?
 
         init(_ parent: SyntaxTextView) {
             self.parent = parent
@@ -143,6 +146,9 @@ struct SyntaxTextView: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(observer)
             }
             if let observer = frameObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = findObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -261,6 +267,21 @@ struct SyntaxTextView: NSViewRepresentable {
                     textView.setSelectedRange(NSRange(location: textLength, length: 0))
                 }
             }
+
+            // Observer for showing native find bar
+            findObserver = NotificationCenter.default.addObserver(
+                forName: .showFind,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let documentId = notification.object as? UUID,
+                      documentId == self.parent.documentId,
+                      let textView = self.textView else { return }
+
+                textView.window?.makeFirstResponder(textView)
+                textView.showFindBar()
+            }
         }
 
         func textDidBeginEditing(_ notification: Notification) {
@@ -292,6 +313,7 @@ class SyntaxHighlightingTextView: NSTextView {
     var language: String = "markdown"
 
     private var highlightWorkItem: DispatchWorkItem?
+    private let textFinder = NSTextFinder()
 
     // Base attributes with generous line height
     static let baseFont: NSFont = {
@@ -460,6 +482,18 @@ class SyntaxHighlightingTextView: NSTextView {
         setSelectedRange(NSRange(location: newLocation, length: 0))
     }
 
+    func configureFindBar(container: NSScrollView) {
+        textFinder.client = self
+        if let barContainer = container as? NSTextFinderBarContainer {
+            textFinder.findBarContainer = barContainer
+        }
+        textFinder.isIncrementalSearchingEnabled = true
+    }
+
+    func showFindBar() {
+        textFinder.performAction(.showFindInterface)
+    }
+
     func scheduleHighlighting() {
         highlightWorkItem?.cancel()
 
@@ -509,6 +543,8 @@ class SyntaxHighlightingTextView: NSTextView {
         enclosingScrollView?.documentView?.scroll(scrollPosition)
     }
 }
+
+extension NSTextView: NSTextFinderClient {}
 
 #Preview {
     SyntaxTextView(

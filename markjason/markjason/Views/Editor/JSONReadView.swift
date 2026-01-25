@@ -4,42 +4,81 @@ import SwiftUI
 
 struct JSONReadView: View {
     let text: String
+    var documentId: UUID?
     @State private var nodes: [FlatJSONNode] = []
     @State private var parseError: String?
     @State private var collapsed: Set<Int> = []
     @State private var isLoading = true
+    @State private var searchQuery = ""
+    @State private var matchIds: [Int] = []
+    @State private var matchIdSet: Set<Int> = []
+    @State private var currentMatchIndex: Int = 0
+    @State private var isFindVisible = false
+    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         GeometryReader { geometry in
             let horizontalMargin = max(60, (geometry.size.width - Theme.maxContentWidth) / 2)
+            let topInset: CGFloat = isFindVisible ? 96 : 60
 
-            ZStack {
+            ZStack(alignment: .top) {
                 if isLoading {
                     // Skeleton loading animation
                     JSONSkeletonView(horizontalMargin: horizontalMargin)
                         .transition(.opacity)
                 } else {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(visibleNodes) { node in
-                                JSONRowView(
-                                    node: node,
-                                    isCollapsed: collapsed.contains(node.id),
-                                    onToggle: { toggleNode(node.id) }
-                                )
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(visibleNodes) { node in
+                                    JSONRowView(
+                                        node: node,
+                                        isCollapsed: collapsed.contains(node.id),
+                                        isMatch: matchIdSet.contains(node.id),
+                                        isCurrentMatch: node.id == currentMatchId,
+                                        onToggle: { toggleNode(node.id) }
+                                    )
+                                    .id(node.id)
+                                }
+                            }
+                            .padding(.horizontal, horizontalMargin)
+                            .padding(.top, topInset)
+                            .padding(.bottom, 60)
+                        }
+                        .transition(.opacity)
+                        .onChange(of: currentMatchId) { _, newId in
+                            guard let matchId = newId else { return }
+                            DispatchQueue.main.async {
+                                withAnimation(Theme.quickAnimation) {
+                                    proxy.scrollTo(matchId, anchor: .center)
+                                }
                             }
                         }
-                        .padding(.horizontal, horizontalMargin)
-                        .padding(.top, 60)
-                        .padding(.bottom, 60)
                     }
-                    .transition(.opacity)
+                }
+
+                if isFindVisible {
+                    findBar(horizontalMargin: horizontalMargin)
+                        .padding(.top, Theme.mediumPadding)
                 }
             }
         }
         .background(Theme.editorBackgroundColor)
         .onAppear { parseJSONAsync() }
         .onChange(of: text) { _, _ in parseJSONAsync() }
+        .onChange(of: searchQuery) { _, _ in updateMatches() }
+        .onReceive(NotificationCenter.default.publisher(for: .showFind)) { notification in
+            guard let docId = notification.object as? UUID,
+                  docId == documentId else { return }
+            isFindVisible = true
+            isSearchFocused = true
+        }
+    }
+
+    private var currentMatchId: Int? {
+        guard !matchIds.isEmpty,
+              matchIds.indices.contains(currentMatchIndex) else { return nil }
+        return matchIds[currentMatchIndex]
     }
 
     private var visibleNodes: [FlatJSONNode] {
@@ -64,6 +103,94 @@ struct JSONReadView: View {
         }
     }
 
+    private func updateMatches() {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else {
+            matchIds = []
+            matchIdSet = []
+            currentMatchIndex = 0
+            return
+        }
+
+        matchIds = nodes.compactMap { node in
+            node.matchesSearch(query) ? node.id : nil
+        }
+        matchIdSet = Set(matchIds)
+        currentMatchIndex = 0
+        if let firstMatch = matchIds.first {
+            expandAncestors(for: firstMatch)
+        }
+    }
+
+    private func selectMatch(delta: Int) {
+        guard !matchIds.isEmpty else { return }
+        let count = matchIds.count
+        currentMatchIndex = (currentMatchIndex + delta + count) % count
+        if let matchId = currentMatchId {
+            expandAncestors(for: matchId)
+        }
+    }
+
+    private func expandAncestors(for nodeId: Int) {
+        guard let node = nodes.first(where: { $0.id == nodeId }) else { return }
+        withAnimation(Theme.quickAnimation) {
+            for ancestorId in node.ancestorIds {
+                collapsed.remove(ancestorId)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func findBar(horizontalMargin: CGFloat) -> some View {
+        HStack(spacing: Theme.smallPadding) {
+            TextField("Find", text: $searchQuery)
+                .textFieldStyle(.roundedBorder)
+                .font(Theme.uiFont)
+                .focused($isSearchFocused)
+                .onSubmit { selectMatch(delta: 1) }
+
+            if !matchIds.isEmpty {
+                Text("\(currentMatchIndex + 1) of \(matchIds.count)")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.secondaryTextColor)
+            } else if !searchQuery.isEmpty {
+                Text("No matches")
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.secondaryTextColor)
+            }
+
+            Button(action: { selectMatch(delta: -1) }) {
+                Image(systemName: "chevron.up")
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(Theme.secondaryTextColor)
+            .disabled(matchIds.isEmpty)
+
+            Button(action: { selectMatch(delta: 1) }) {
+                Image(systemName: "chevron.down")
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(Theme.secondaryTextColor)
+            .disabled(matchIds.isEmpty)
+
+            Spacer()
+
+            Button(action: { isFindVisible = false }) {
+                Image(systemName: "xmark")
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(Theme.tertiaryTextColor)
+        }
+        .padding(.horizontal, Theme.mediumPadding)
+        .padding(.vertical, Theme.smallPadding)
+        .background(Theme.secondaryBackgroundColor.opacity(0.95))
+        .cornerRadius(Theme.mediumRadius)
+        .padding(.horizontal, horizontalMargin)
+        .onExitCommand {
+            isFindVisible = false
+        }
+    }
+
     private func parseJSONAsync() {
         isLoading = true
         let textCopy = text
@@ -84,12 +211,14 @@ struct JSONReadView: View {
                 DispatchQueue.main.async {
                     nodes = parsed
                     parseError = nil
+                    updateMatches()
                     withAnimation(Theme.quickAnimation) { isLoading = false }
                 }
             } catch {
                 DispatchQueue.main.async {
                     parseError = error.localizedDescription
                     nodes = []
+                    updateMatches()
                     withAnimation(Theme.quickAnimation) { isLoading = false }
                 }
             }
@@ -240,11 +369,39 @@ struct FlatJSONNode: Identifiable {
     }
 }
 
+extension FlatJSONNode {
+    var displayString: String {
+        switch display {
+        case .object(let count):
+            return "{ \(count) }"
+        case .array(let count):
+            return "[ \(count) ]"
+        case .string(let value):
+            return "\"\(value)\""
+        case .number(let value):
+            return value
+        case .bool(let value):
+            return value ? "true" : "false"
+        case .null:
+            return "null"
+        }
+    }
+
+    func matchesSearch(_ query: String) -> Bool {
+        let haystack = [key, displayString]
+            .compactMap { $0 }
+            .joined(separator: " ")
+        return haystack.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+}
+
 // MARK: - Row View (minimal, no state)
 
 struct JSONRowView: View {
     let node: FlatJSONNode
     let isCollapsed: Bool
+    let isMatch: Bool
+    let isCurrentMatch: Bool
     let onToggle: () -> Void
 
     var body: some View {
@@ -273,12 +430,25 @@ struct JSONRowView: View {
         }
         .padding(.vertical, 4)
         .padding(.leading, CGFloat(node.depth) * 20)
+        .background(matchBackground)
         .contentShape(Rectangle())
         .onTapGesture {
             if node.isExpandable {
                 onToggle()
             }
         }
+    }
+
+    private var matchBackground: some View {
+        let opacity: Double
+        if isCurrentMatch {
+            opacity = 0.35
+        } else if isMatch {
+            opacity = 0.2
+        } else {
+            opacity = 0
+        }
+        return Theme.accentColor.opacity(opacity)
     }
 
     @ViewBuilder

@@ -332,7 +332,7 @@ struct DocumentEditorView: View, Equatable {
             }
         case .json:
             if isJSONReadMode && jsonValidationViewModel.isValid {
-                JSONReadView(text: document.text)
+                JSONReadView(text: document.text, documentId: document.id)
             } else {
                 JSONEditorView(
                     text: Binding(
@@ -450,6 +450,7 @@ extension Notification.Name {
     static let folderOpened = Notification.Name("folderOpened")
     static let jumpToJSONError = Notification.Name("jumpToJSONError")
     static let toggleJSONReadMode = Notification.Name("toggleJSONReadMode")
+    static let showFind = Notification.Name("showFind")
 }
 
 #Preview {

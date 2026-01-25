@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct MarkjasonApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @State private var documentManager = DocumentManager.shared
 
     var body: some Scene {
         WindowGroup {
@@ -14,27 +15,27 @@ struct MarkjasonApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Markdown File") {
-                    DocumentManager.shared.newDocument(type: .markdown)
+                    documentManager.newDocument(type: .markdown)
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
                 Button("New JSON File") {
-                    DocumentManager.shared.newDocument(type: .json)
+                    documentManager.newDocument(type: .json)
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
             }
 
             CommandGroup(replacing: .saveItem) {
                 Button("Save") {
-                    if let doc = DocumentManager.shared.selectedDocument {
-                        DocumentManager.shared.saveDocument(id: doc.id)
+                    if let doc = documentManager.selectedDocument {
+                        documentManager.saveDocument(id: doc.id)
                     }
                 }
                 .keyboardShortcut("s", modifiers: .command)
 
                 Button("Save As...") {
-                    if let doc = DocumentManager.shared.selectedDocument {
-                        DocumentManager.shared.saveDocumentAs(id: doc.id)
+                    if let doc = documentManager.selectedDocument {
+                        documentManager.saveDocumentAs(id: doc.id)
                     }
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
@@ -49,24 +50,24 @@ struct MarkjasonApp: App {
                 Divider()
 
                 Button("Close Tab") {
-                    if let doc = DocumentManager.shared.selectedDocument {
-                        DocumentManager.shared.closeDocument(id: doc.id)
+                    if let doc = documentManager.selectedDocument {
+                        documentManager.closeDocument(id: doc.id)
                     }
                 }
                 .keyboardShortcut("w", modifiers: .command)
 
                 Button("Rename...") {
-                    if let doc = DocumentManager.shared.selectedDocument, doc.url != nil {
-                        DocumentManager.shared.startRename(document: doc)
+                    if let doc = documentManager.selectedDocument, doc.url != nil {
+                        documentManager.startRename(document: doc)
                     }
                 }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-                .disabled(DocumentManager.shared.selectedDocument?.url == nil)
+                .disabled(documentManager.selectedDocument?.url == nil)
 
                 Divider()
 
                 Button("Toggle Read Mode") {
-                    if let doc = DocumentManager.shared.selectedDocument {
+                    if let doc = documentManager.selectedDocument {
                         if doc.documentType == .markdown {
                             withAnimation(Theme.defaultAnimation) {
                                 doc.isRenderMode.toggle()
@@ -81,35 +82,34 @@ struct MarkjasonApp: App {
                     }
                 }
                 .keyboardShortcut("e", modifiers: .command)
-                .disabled(DocumentManager.shared.selectedDocument == nil)
+                .disabled(documentManager.selectedDocument == nil)
 
                 Button("Jump to JSON Error") {
-                    if let doc = DocumentManager.shared.selectedDocument,
+                    if let doc = documentManager.selectedDocument,
                        doc.documentType == .json {
                         NotificationCenter.default.post(name: .jumpToJSONError, object: doc.id)
                     }
                 }
                 .keyboardShortcut("j", modifiers: [.command, .shift])
-                .disabled(DocumentManager.shared.selectedDocument?.documentType != .json)
+                .disabled(documentManager.selectedDocument?.documentType != .json)
 
                 Button("Find...") {
-                    // Trigger native find panel - tag 1 = showFindInterface
-                    let menuItem = NSMenuItem()
-                    menuItem.tag = 1
-                    NSApp.sendAction(#selector(NSTextView.performFindPanelAction(_:)), to: nil, from: menuItem)
+                    if let doc = documentManager.selectedDocument {
+                        NotificationCenter.default.post(name: .showFind, object: doc.id)
+                    }
                 }
                 .keyboardShortcut("f", modifiers: .command)
-                .disabled(DocumentManager.shared.selectedDocument == nil)
+                .disabled(documentManager.selectedDocument == nil)
 
                 Divider()
 
                 Button("Next Tab") {
-                    DocumentManager.shared.selectNextTab()
+                    documentManager.selectNextTab()
                 }
                 .keyboardShortcut("]", modifiers: [.command, .shift])
 
                 Button("Previous Tab") {
-                    DocumentManager.shared.selectPreviousTab()
+                    documentManager.selectPreviousTab()
                 }
                 .keyboardShortcut("[", modifiers: [.command, .shift])
 
@@ -118,7 +118,7 @@ struct MarkjasonApp: App {
                 // Tab 1-9 shortcuts
                 ForEach(1...9, id: \.self) { index in
                     Button("Show Tab \(index)") {
-                        DocumentManager.shared.selectTab(at: index - 1)
+                        documentManager.selectTab(at: index - 1)
                     }
                     .keyboardShortcut(KeyEquivalent(Character("\(index)")), modifiers: .command)
                 }
