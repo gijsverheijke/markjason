@@ -6,12 +6,14 @@ struct SyntaxTextView: NSViewRepresentable {
     let language: String
     let isEditable: Bool
     var documentId: UUID?
+    var additionalTopInset: CGFloat = 0
 
-    init(text: Binding<String>, language: String, isEditable: Bool = true, documentId: UUID? = nil) {
+    init(text: Binding<String>, language: String, isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0) {
         self._text = text
         self.language = language
         self.isEditable = isEditable
         self.documentId = documentId
+        self.additionalTopInset = additionalTopInset
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -59,7 +61,7 @@ struct SyntaxTextView: NSViewRepresentable {
         ]
         
         // Generous padding - will be dynamically updated based on view width
-        textView.textContainerInset = NSSize(width: 80, height: 60)
+        textView.textContainerInset = NSSize(width: 80, height: 60 + additionalTopInset)
 
         // Disable auto-corrections
         textView.isAutomaticQuoteSubstitutionEnabled = false
@@ -69,14 +71,9 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.isAutomaticTextCompletionEnabled = false
         textView.isAutomaticLinkDetectionEnabled = false
         
-        // Enable native find bar
+        // Disable native find bar (custom SwiftUI find bar is used instead)
         textView.usesFindPanel = false
-        textView.usesFindBar = true
-        textView.configureFindBar(container: scrollView)
-        textView.isIncrementalSearchingEnabled = true
-        
-        // Force dark appearance for find bar to match app theme
-        scrollView.appearance = NSAppearance(named: .darkAqua)
+        textView.usesFindBar = false
 
         // Set typing attributes to match syntax highlighting font
         textView.typingAttributes = SyntaxHighlightingTextView.baseAttributes
@@ -100,6 +97,7 @@ struct SyntaxTextView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = scrollView.documentView as? SyntaxHighlightingTextView else { return }
+        context.coordinator.parent = self
 
         // Update language if needed
         if textView.language != language {
@@ -115,6 +113,7 @@ struct SyntaxTextView: NSViewRepresentable {
         
         // Update margins based on current width for centered feel
         context.coordinator.updateMarginsForWidth(scrollView.frame.width)
+        
     }
 
     func makeCoordinator() -> Coordinator {
@@ -130,7 +129,8 @@ struct SyntaxTextView: NSViewRepresentable {
         private var scrollCaptureObserver: NSObjectProtocol?
         private var newMarkdownObserver: NSObjectProtocol?
         private var frameObserver: NSObjectProtocol?
-        private var findObserver: NSObjectProtocol?
+        private var findSelectionObserver: NSObjectProtocol?
+        private var findHighlightObserver: NSObjectProtocol?
 
         init(_ parent: SyntaxTextView) {
             self.parent = parent
@@ -151,7 +151,10 @@ struct SyntaxTextView: NSViewRepresentable {
             if let observer = frameObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
-            if let observer = findObserver {
+            if let observer = findSelectionObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = findHighlightObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -162,7 +165,7 @@ struct SyntaxTextView: NSViewRepresentable {
             // Calculate margins: 15% of width on each side, but ensure max content width of 700
             let targetContentWidth = min(Theme.maxContentWidth, width * 0.7)
             let horizontalMargin = max(60, (width - targetContentWidth) / 2)
-            let verticalMargin: CGFloat = 60
+            let verticalMargin: CGFloat = 60 + parent.additionalTopInset
             
             let newInset = NSSize(width: horizontalMargin, height: verticalMargin)
             if textView.textContainerInset != newInset {
@@ -271,19 +274,36 @@ struct SyntaxTextView: NSViewRepresentable {
                 }
             }
 
-            // Observer for showing native find bar
-            findObserver = NotificationCenter.default.addObserver(
-                forName: .showFind,
+            // Observer for selecting custom find matches
+            findSelectionObserver = NotificationCenter.default.addObserver(
+                forName: .selectFindMatch,
                 object: nil,
                 queue: .main
             ) { [weak self] notification in
                 guard let self = self,
                       let documentId = notification.object as? UUID,
                       documentId == self.parent.documentId,
+                      let range = notification.userInfo?["range"] as? NSRange,
                       let textView = self.textView else { return }
 
-                textView.window?.makeFirstResponder(textView)
-                textView.showFindBar()
+                textView.selectAndScroll(to: range)
+            }
+
+            // Observer for highlighting find matches
+            findHighlightObserver = NotificationCenter.default.addObserver(
+                forName: .updateFindHighlights,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let documentId = notification.object as? UUID,
+                      documentId == self.parent.documentId,
+                      let textView = self.textView,
+                      let rangeValues = notification.userInfo?["ranges"] as? [NSValue] else { return }
+
+                let ranges = rangeValues.map { $0.rangeValue }
+                let currentIndex = notification.userInfo?["currentIndex"] as? Int ?? 0
+                textView.applyFindHighlights(ranges: ranges, currentIndex: currentIndex)
             }
         }
 
@@ -497,6 +517,33 @@ class SyntaxHighlightingTextView: NSTextView {
         textFinder.performAction(.showFindInterface)
     }
 
+    func selectAndScroll(to range: NSRange) {
+        guard range.location != NSNotFound,
+              range.location + range.length <= (textStorage?.length ?? 0) else { return }
+        setSelectedRange(range)
+        scrollRangeToVisible(range)
+    }
+
+    func applyFindHighlights(ranges: [NSRange], currentIndex: Int) {
+        guard let layoutManager = layoutManager,
+              let textStorage = textStorage else { return }
+
+        let fullRange = NSRange(location: 0, length: textStorage.length)
+        layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: fullRange)
+
+        guard !ranges.isEmpty else { return }
+
+        let baseColor = Theme.warningColor.nsColor.withAlphaComponent(0.22)
+        let currentColor = Theme.warningColor.nsColor.withAlphaComponent(0.38)
+
+        for (index, range) in ranges.enumerated() {
+            guard range.location != NSNotFound,
+                  range.location + range.length <= textStorage.length else { continue }
+            let color = (index == currentIndex) ? currentColor : baseColor
+            layoutManager.addTemporaryAttribute(.backgroundColor, value: color, forCharacterRange: range)
+        }
+    }
+
     func scheduleHighlighting() {
         highlightWorkItem?.cancel()
 
@@ -581,11 +628,12 @@ class FindBarScrollView: NSScrollView {
         
         // Style background
         findBar.wantsLayer = true
-        findBar.layer?.backgroundColor = NSColor(red: 0.15, green: 0.15, blue: 0.17, alpha: 1.0).cgColor
+        findBar.layer?.backgroundColor = Theme.secondaryBackgroundColor.nsColor.withAlphaComponent(0.97).cgColor
         
         // Remove default border by styling the layer
-        findBar.layer?.borderWidth = 0
-        findBar.layer?.cornerRadius = 0
+        findBar.layer?.borderWidth = 1
+        findBar.layer?.borderColor = Theme.borderColor.nsColor.cgColor
+        findBar.layer?.cornerRadius = Theme.mediumRadius
         
         // Try to find and style child views
         styleSubviews(of: findBar)
@@ -594,20 +642,77 @@ class FindBarScrollView: NSScrollView {
     private func styleSubviews(of view: NSView) {
         for subview in view.subviews {
             // Style text fields
-            if let textField = subview as? NSTextField {
-                textField.appearance = NSAppearance(named: .darkAqua)
+            if let searchField = subview as? NSSearchField {
+                styleSearchField(searchField)
+            } else if let textField = subview as? NSTextField {
+                styleTextField(textField)
             }
             // Style buttons
             if let button = subview as? NSButton {
-                button.appearance = NSAppearance(named: .darkAqua)
+                styleButton(button)
             }
             // Style segmented controls
             if let segmented = subview as? NSSegmentedControl {
-                segmented.appearance = NSAppearance(named: .darkAqua)
+                styleSegmentedControl(segmented)
             }
             // Recurse
             styleSubviews(of: subview)
         }
+    }
+
+    private func styleSearchField(_ searchField: NSSearchField) {
+        searchField.appearance = NSAppearance(named: .darkAqua)
+        searchField.focusRingType = .none
+        searchField.font = NSFont(name: "iAWriterQuattroS-Regular", size: 12) ?? NSFont.systemFont(ofSize: 12)
+        searchField.textColor = Theme.primaryTextColor.nsColor
+        searchField.isBezeled = false
+        searchField.drawsBackground = true
+        searchField.backgroundColor = Theme.tertiaryBackgroundColor.nsColor
+        searchField.wantsLayer = true
+        searchField.layer?.cornerRadius = Theme.smallRadius + 2
+        searchField.layer?.borderWidth = 1
+        searchField.layer?.borderColor = Theme.borderColor.nsColor.cgColor
+
+        if let placeholder = searchField.placeholderString {
+            searchField.placeholderAttributedString = NSAttributedString(
+                string: placeholder,
+                attributes: [
+                    .foregroundColor: Theme.tertiaryTextColor.nsColor,
+                    .font: searchField.font as Any
+                ]
+            )
+        }
+    }
+
+    private func styleTextField(_ textField: NSTextField) {
+        textField.appearance = NSAppearance(named: .darkAqua)
+        textField.focusRingType = .none
+        textField.font = NSFont(name: "iAWriterQuattroS-Regular", size: 12) ?? NSFont.systemFont(ofSize: 12)
+        textField.textColor = Theme.primaryTextColor.nsColor
+        textField.isBezeled = false
+        textField.drawsBackground = true
+        textField.backgroundColor = Theme.tertiaryBackgroundColor.nsColor
+        textField.wantsLayer = true
+        textField.layer?.cornerRadius = Theme.smallRadius + 2
+        textField.layer?.borderWidth = 1
+        textField.layer?.borderColor = Theme.borderColor.nsColor.cgColor
+    }
+
+    private func styleButton(_ button: NSButton) {
+        button.appearance = NSAppearance(named: .darkAqua)
+        button.isBordered = false
+        button.contentTintColor = Theme.secondaryTextColor.nsColor
+    }
+
+    private func styleSegmentedControl(_ segmented: NSSegmentedControl) {
+        segmented.appearance = NSAppearance(named: .darkAqua)
+        segmented.segmentStyle = .rounded
+        segmented.font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        segmented.wantsLayer = true
+        segmented.layer?.backgroundColor = Theme.tertiaryBackgroundColor.nsColor.cgColor
+        segmented.layer?.cornerRadius = Theme.smallRadius + 2
+        segmented.layer?.borderWidth = 1
+        segmented.layer?.borderColor = Theme.borderColor.nsColor.cgColor
     }
 }
 

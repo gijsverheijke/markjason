@@ -347,15 +347,24 @@ struct DocumentEditorView: View, Equatable {
     }
 
     private var markdownEditor: some View {
-        SyntaxTextView(
+        EditorFindOverlay(
             text: Binding(
                 get: { document.text },
                 set: { document.updateText($0) }
             ),
-            language: "markdown",
             documentId: document.id
-        )
-        .background(Theme.editorBackgroundColor)
+        ) { topInset in
+            SyntaxTextView(
+                text: Binding(
+                    get: { document.text },
+                    set: { document.updateText($0) }
+                ),
+                language: "markdown",
+                documentId: document.id,
+                additionalTopInset: topInset
+            )
+            .background(Theme.editorBackgroundColor)
+        }
     }
 
     private func handleTextChange(_ newText: String) {
@@ -451,6 +460,8 @@ extension Notification.Name {
     static let jumpToJSONError = Notification.Name("jumpToJSONError")
     static let toggleJSONReadMode = Notification.Name("toggleJSONReadMode")
     static let showFind = Notification.Name("showFind")
+    static let selectFindMatch = Notification.Name("selectFindMatch")
+    static let updateFindHighlights = Notification.Name("updateFindHighlights")
 }
 
 #Preview {

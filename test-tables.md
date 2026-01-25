@@ -1,4 +1,4 @@
-# Table Rendering Test
+# Taole Rendering Test
 
 ## Simple Table
 

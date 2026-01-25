@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		AAAB404327A101 /* JSONModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAF23CEB51100 /* JSONModeToggle.swift */; };
 		AAA193B0A18103 /* JSONReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62102 /* JSONReadView.swift */; };
+		AAA193B0A18104 /* FindBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62103 /* FindBarView.swift */; };
+		AAA193B0A18105 /* EditorFindOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62104 /* EditorFindOverlay.swift */; };
 
 		7B2B9DFF2F24D91000A36D4C /* iAWriterMonoS-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B2B9DF82F24D91000A36D4C /* iAWriterMonoS-Italic.ttf */; };
 		7B2B9E002F24D91000A36D4C /* iAWriterDuoS-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B2B9DF42F24D91000A36D4C /* iAWriterDuoS-Italic.ttf */; };
@@ -91,6 +93,8 @@
 /* Begin PBXFileReference section */
 		AAAF23CEB51100 /* JSONModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONModeToggle.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
+		AAA1EEB4F62103 /* FindBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBarView.swift; sourceTree = "<group>"; };
+		AAA1EEB4F62104 /* EditorFindOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFindOverlay.swift; sourceTree = "<group>"; };
 
 		7B2B9DF22F24D91000A36D4C /* iAWriterDuoS-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "iAWriterDuoS-Bold.ttf"; sourceTree = "<group>"; };
 		7B2B9DF32F24D91000A36D4C /* iAWriterDuoS-BoldItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "iAWriterDuoS-BoldItalic.ttf"; sourceTree = "<group>"; };
@@ -367,6 +371,8 @@
 				AAA00002021 /* MarkdownPreviewView.swift */,
 				AAA00002022 /* JSONEditorView.swift */,
 				AAA1EEB4F62102 /* JSONReadView.swift */,
+				AAA1EEB4F62103 /* FindBarView.swift */,
+				AAA1EEB4F62104 /* EditorFindOverlay.swift */,
 
 				AAA00002023 /* SyntaxTextView.swift */,
 			);
@@ -599,6 +605,8 @@
 				AAA00001025 /* JSONValidityBadge.swift in Sources */,
 				AAAB404327A101 /* JSONModeToggle.swift in Sources */,
 				AAA193B0A18103 /* JSONReadView.swift in Sources */,
+				AAA193B0A18104 /* FindBarView.swift in Sources */,
+				AAA193B0A18105 /* EditorFindOverlay.swift in Sources */,
 
 				AAA00001026 /* ModeToggle.swift in Sources */,
 				AAA00001027 /* EmptyStateView.swift in Sources */,

@@ -7,8 +7,15 @@ struct JSONEditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SyntaxTextView(text: $text, language: "json", documentId: documentId)
+            EditorFindOverlay(text: $text, documentId: documentId) { topInset in
+                SyntaxTextView(
+                    text: $text,
+                    language: "json",
+                    documentId: documentId,
+                    additionalTopInset: topInset
+                )
                 .background(Theme.editorBackgroundColor)
+            }
 
             // Error bar at bottom
             if let error = validationResult.error {

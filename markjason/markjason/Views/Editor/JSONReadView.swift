@@ -142,49 +142,16 @@ struct JSONReadView: View {
 
     @ViewBuilder
     private func findBar(horizontalMargin: CGFloat) -> some View {
-        HStack(spacing: Theme.smallPadding) {
-            TextField("Find", text: $searchQuery)
-                .textFieldStyle(.roundedBorder)
-                .font(Theme.uiFont)
-                .focused($isSearchFocused)
-                .onSubmit { selectMatch(delta: 1) }
-
-            if !matchIds.isEmpty {
-                Text("\(currentMatchIndex + 1) of \(matchIds.count)")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.secondaryTextColor)
-            } else if !searchQuery.isEmpty {
-                Text("No matches")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.secondaryTextColor)
-            }
-
-            Button(action: { selectMatch(delta: -1) }) {
-                Image(systemName: "chevron.up")
-            }
-            .buttonStyle(.plain)
-            .foregroundColor(Theme.secondaryTextColor)
-            .disabled(matchIds.isEmpty)
-
-            Button(action: { selectMatch(delta: 1) }) {
-                Image(systemName: "chevron.down")
-            }
-            .buttonStyle(.plain)
-            .foregroundColor(Theme.secondaryTextColor)
-            .disabled(matchIds.isEmpty)
-
-            Spacer()
-
-            Button(action: { isFindVisible = false }) {
-                Image(systemName: "xmark")
-            }
-            .buttonStyle(.plain)
-            .foregroundColor(Theme.tertiaryTextColor)
-        }
-        .padding(.horizontal, Theme.mediumPadding)
-        .padding(.vertical, Theme.smallPadding)
-        .background(Theme.secondaryBackgroundColor.opacity(0.95))
-        .cornerRadius(Theme.mediumRadius)
+        FindBarView(
+            searchQuery: $searchQuery,
+            matchCount: matchIds.count,
+            currentMatchIndex: currentMatchIndex,
+            placeholder: "Find in JSON",
+            isSearchFocused: $isSearchFocused,
+            onSelectPrevious: { selectMatch(delta: -1) },
+            onSelectNext: { selectMatch(delta: 1) },
+            onClose: { isFindVisible = false }
+        )
         .padding(.horizontal, horizontalMargin)
         .onExitCommand {
             isFindVisible = false
