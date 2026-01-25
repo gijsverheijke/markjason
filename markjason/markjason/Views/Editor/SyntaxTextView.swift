@@ -74,11 +74,15 @@ struct SyntaxTextView: NSViewRepresentable {
 
         textView.language = language
 
-        // Set initial text
+        // Set initial text (without highlighting to avoid blocking)
         textView.setTextWithoutNotification(text)
-        textView.applyHighlighting()
 
         scrollView.documentView = textView
+        
+        // Defer syntax highlighting to allow UI to render first
+        DispatchQueue.main.async {
+            textView.applyHighlighting()
+        }
         context.coordinator.textView = textView
         context.coordinator.scrollView = scrollView
 
