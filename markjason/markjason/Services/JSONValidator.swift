@@ -50,30 +50,49 @@ class JSONValidator {
     }
 
     private func parseJSONError(_ error: NSError, in jsonString: String) -> JSONValidationError {
-        let description = error.localizedDescription
-
-        // Try to extract position information from error description
-        // NSJSONSerialization errors often include position like "around character 42"
         var line: Int? = nil
         var column: Int? = nil
+        var message = "Invalid JSON"
 
-        if let range = description.range(of: "around character "),
-           let endRange = description.range(of: ".", range: range.upperBound..<description.endIndex) {
-            let charPosString = description[range.upperBound..<endRange.lowerBound]
-            if let charPos = Int(charPosString.trimmingCharacters(in: .whitespaces)) {
-                (line, column) = lineAndColumn(for: charPos, in: jsonString)
+        // First try NSDebugDescription which has the detailed error info
+        if let debugDescription = error.userInfo["NSDebugDescription"] as? String {
+            // Modern format: "Badly formed object around line 3, column 4."
+            if let lineRange = debugDescription.range(of: "around line "),
+               let commaRange = debugDescription.range(of: ", column ", range: lineRange.upperBound..<debugDescription.endIndex) {
+                let lineStr = debugDescription[lineRange.upperBound..<commaRange.lowerBound]
+                if let parsedLine = Int(lineStr) {
+                    line = parsedLine
+                }
+                
+                // Find column number (ends with "." or end of string)
+                let afterColumn = debugDescription[commaRange.upperBound...]
+                let columnStr = afterColumn.prefix(while: { $0.isNumber })
+                if let parsedColumn = Int(columnStr) {
+                    column = parsedColumn
+                }
+            }
+            // Legacy format: "around character 42"
+            else if let charRange = debugDescription.range(of: "around character ") {
+                let afterChar = debugDescription[charRange.upperBound...]
+                let charPosStr = afterChar.prefix(while: { $0.isNumber })
+                if let charPos = Int(charPosStr) {
+                    (line, column) = lineAndColumn(for: charPos, in: jsonString)
+                }
+            }
+
+            // Extract message (text before "around")
+            if let aroundRange = debugDescription.range(of: " around") {
+                message = String(debugDescription[..<aroundRange.lowerBound])
+            } else {
+                message = debugDescription
             }
         }
 
-        // Clean up the error message
-        var message = description
-        if let range = description.range(of: "around character") {
-            message = String(description[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
-            if message.hasSuffix(".") {
-                message = String(message.dropLast())
-            }
+        // Clean up message
+        message = message.trimmingCharacters(in: .whitespaces)
+        if message.hasSuffix(".") {
+            message = String(message.dropLast())
         }
-
         if message.isEmpty {
             message = "Invalid JSON"
         }
