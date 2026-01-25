@@ -37,6 +37,13 @@ enum Theme {
     static let borderColor = tertiaryBackgroundColor           // Barely visible
     static let dividerColor = secondaryBackgroundColor         // Nearly invisible
 
+    // MARK: - JSON Syntax Colors (for read mode)
+    static let jsonKeyColor = Color(hex: "8bb8d4")      // Soft blue for keys
+    static let jsonStringColor = Color(hex: "98c379")   // Soft green for strings
+    static let jsonNumberColor = Color(hex: "d19a66")   // Soft orange for numbers
+    static let jsonBoolColor = Color(hex: "c678dd")     // Soft purple for booleans
+    static let jsonNullColor = Color(hex: "5c5852")     // Muted for null
+
     // MARK: - Fonts (iA Writer family)
     // Mono: true monospace for raw editing
     // Quattro: proportional with monospace feel - for reading

@@ -160,6 +160,7 @@ struct DocumentEditorView: View {
     @ObservedObject var document: OpenDocument
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
+    @State private var isJSONReadMode = false
     @State private var isToolbarHovered = false
 
     var body: some View {
@@ -192,8 +193,12 @@ struct DocumentEditorView: View {
                         )
                     }
 
-                    // JSON validity badge
+                    // JSON mode toggle and validity badge
                     if document.documentType == .json {
+                        // Only show toggle if JSON is valid (can't render invalid JSON)
+                        if jsonValidationViewModel.isValid {
+                            JSONModeToggle(isReadMode: $isJSONReadMode)
+                        }
                         JSONValidityBadge(result: jsonValidationViewModel.validationResult)
                     }
 
@@ -233,6 +238,12 @@ struct DocumentEditorView: View {
         .onAppear {
             if document.documentType == .json {
                 jsonValidationViewModel.validateImmediately(document.text)
+            }
+        }
+        .onChange(of: jsonValidationViewModel.isValid) { _, isValid in
+            // Switch back to raw mode if JSON becomes invalid
+            if !isValid && isJSONReadMode {
+                isJSONReadMode = false
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .jumpToJSONError)) { notification in
@@ -284,14 +295,18 @@ struct DocumentEditorView: View {
                 markdownEditor
             }
         case .json:
-            JSONEditorView(
-                text: Binding(
-                    get: { document.text },
-                    set: { document.updateText($0) }
-                ),
-                validationResult: jsonValidationViewModel.validationResult,
-                documentId: document.id
-            )
+            if isJSONReadMode && jsonValidationViewModel.isValid {
+                JSONReadView(text: document.text)
+            } else {
+                JSONEditorView(
+                    text: Binding(
+                        get: { document.text },
+                        set: { document.updateText($0) }
+                    ),
+                    validationResult: jsonValidationViewModel.validationResult,
+                    documentId: document.id
+                )
+            }
         }
     }
 
