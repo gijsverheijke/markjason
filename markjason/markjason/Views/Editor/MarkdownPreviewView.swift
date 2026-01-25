@@ -188,19 +188,27 @@ struct MarkdownRenderedText: NSViewRepresentable {
 
             renderTask?.cancel()
 
-            renderTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 100_000_000)
-
+            renderTask = Task { [weak self] in
+                // Small yield to let tab switch complete first
+                try? await Task.sleep(nanoseconds: 10_000_000)  // 10ms
+                
                 guard !Task.isCancelled else { return }
-                self?.performRender(markdown: markdown, restoreScroll: restoreScroll)
+                
+                // Heavy rendering happens OFF main thread
+                let rendered = MarkdownRenderer.shared.render(markdown)
+                
+                guard !Task.isCancelled else { return }
+                
+                // Only UI updates on main thread
+                await MainActor.run {
+                    self?.applyRenderedContent(rendered, restoreScroll: restoreScroll)
+                }
             }
         }
 
         @MainActor
-        private func performRender(markdown: String, restoreScroll: Bool) {
+        private func applyRenderedContent(_ rendered: NSAttributedString, restoreScroll: Bool) {
             guard let textView = textView else { return }
-
-            let rendered = MarkdownRenderer.shared.render(markdown)
 
             let currentScrollPosition = textView.enclosingScrollView?.documentVisibleRect.origin ?? .zero
 
