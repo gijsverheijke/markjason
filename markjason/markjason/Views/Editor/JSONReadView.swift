@@ -10,27 +10,31 @@ struct JSONReadView: View {
     @State private var isLoading = true
 
     var body: some View {
-        ZStack {
-            if isLoading {
-                // Skeleton loading animation
-                JSONSkeletonView()
-                    .transition(.opacity)
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(visibleNodes) { node in
-                            JSONRowView(
-                                node: node,
-                                isCollapsed: collapsed.contains(node.id),
-                                onToggle: { toggleNode(node.id) }
-                            )
+        GeometryReader { geometry in
+            let horizontalMargin = max(60, (geometry.size.width - Theme.maxContentWidth) / 2)
+
+            ZStack {
+                if isLoading {
+                    // Skeleton loading animation
+                    JSONSkeletonView(horizontalMargin: horizontalMargin)
+                        .transition(.opacity)
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(visibleNodes) { node in
+                                JSONRowView(
+                                    node: node,
+                                    isCollapsed: collapsed.contains(node.id),
+                                    onToggle: { toggleNode(node.id) }
+                                )
+                            }
                         }
+                        .padding(.horizontal, horizontalMargin)
+                        .padding(.top, 60)
+                        .padding(.bottom, 60)
                     }
-                    .padding(.horizontal, Theme.largePadding * 2)
-                    .padding(.top, 60)
-                    .padding(.bottom, Theme.largePadding * 2)
+                    .transition(.opacity)
                 }
-                .transition(.opacity)
             }
         }
         .background(Theme.editorBackgroundColor)
@@ -96,6 +100,7 @@ struct JSONReadView: View {
 // MARK: - Skeleton Loading View
 
 struct JSONSkeletonView: View {
+    let horizontalMargin: CGFloat
     @State private var isAnimating = false
 
     var body: some View {
@@ -123,7 +128,7 @@ struct JSONSkeletonView: View {
                 .opacity(isAnimating ? 0.4 : 0.7)
             }
         }
-        .padding(.horizontal, Theme.largePadding * 2)
+        .padding(.horizontal, horizontalMargin)
         .padding(.top, 60)
         .onAppear {
             withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
