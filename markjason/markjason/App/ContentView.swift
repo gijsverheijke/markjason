@@ -238,6 +238,8 @@ struct DocumentEditorView: View {
         .onAppear {
             if document.documentType == .json {
                 jsonValidationViewModel.validateImmediately(document.text)
+                // Restore last used mode for JSON
+                isJSONReadMode = AppSettings.shared.jsonReadMode
             }
         }
         .onChange(of: jsonValidationViewModel.isValid) { _, isValid in
@@ -261,6 +263,17 @@ struct DocumentEditorView: View {
                     "placeCursorAtVisibleStart": true
                 ]
             )
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleJSONReadMode)) { notification in
+            guard let docId = notification.object as? UUID,
+                  docId == document.id,
+                  document.documentType == .json,
+                  jsonValidationViewModel.isValid else { return }
+
+            withAnimation(Theme.quickAnimation) {
+                isJSONReadMode.toggle()
+                AppSettings.shared.jsonReadMode = isJSONReadMode
+            }
         }
     }
 
@@ -413,6 +426,7 @@ extension Notification.Name {
     static let toggleSidebar = Notification.Name("toggleSidebar")
     static let folderOpened = Notification.Name("folderOpened")
     static let jumpToJSONError = Notification.Name("jumpToJSONError")
+    static let toggleJSONReadMode = Notification.Name("toggleJSONReadMode")
 }
 
 #Preview {

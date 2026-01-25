@@ -65,20 +65,23 @@ struct MarkjasonApp: App {
 
                 Divider()
 
-                Button("Toggle Preview Mode") {
-                    if let doc = DocumentManager.shared.selectedDocument,
-                       doc.documentType == .markdown {
-                        withAnimation(Theme.defaultAnimation) {
-                            doc.isRenderMode.toggle()
-                            AppSettings.shared.markdownPreviewMode = doc.isRenderMode
-                        }
-                        if !doc.isRenderMode {
-                            NotificationCenter.default.post(name: .focusEditor, object: doc.id)
+                Button("Toggle Read Mode") {
+                    if let doc = DocumentManager.shared.selectedDocument {
+                        if doc.documentType == .markdown {
+                            withAnimation(Theme.defaultAnimation) {
+                                doc.isRenderMode.toggle()
+                                AppSettings.shared.markdownPreviewMode = doc.isRenderMode
+                            }
+                            if !doc.isRenderMode {
+                                NotificationCenter.default.post(name: .focusEditor, object: doc.id)
+                            }
+                        } else if doc.documentType == .json {
+                            NotificationCenter.default.post(name: .toggleJSONReadMode, object: doc.id)
                         }
                     }
                 }
                 .keyboardShortcut("e", modifiers: .command)
-                .disabled(DocumentManager.shared.selectedDocument?.documentType != .markdown)
+                .disabled(DocumentManager.shared.selectedDocument == nil)
 
                 Button("Jump to JSON Error") {
                     if let doc = DocumentManager.shared.selectedDocument,

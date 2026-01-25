@@ -9,14 +9,18 @@ struct JSONReadView: View {
         ScrollView {
             if let node = parsedJSON {
                 JSONNodeView(node: node, depth: 0)
-                    .padding(Theme.largePadding)
+                    .padding(.horizontal, Theme.largePadding * 2)
+                    .padding(.top, 60) // Match editor top spacing
+                    .padding(.bottom, Theme.largePadding * 2)
             } else if let error = parseError {
                 Text("Parse error: \(error)")
                     .foregroundColor(Theme.errorColor)
                     .padding()
+                    .padding(.top, 60)
             } else {
                 ProgressView()
                     .padding()
+                    .padding(.top, 60)
             }
         }
         .background(Theme.editorBackgroundColor)
@@ -122,22 +126,15 @@ struct JSONNodeView: View {
     @State private var isExpanded = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            // Header row
-            HStack(spacing: 4) {
-                // Expand/collapse button for objects and arrays
+        VStack(alignment: .leading, spacing: 4) {
+            // Header row - entire row is clickable for expandable nodes
+            HStack(spacing: 6) {
+                // Expand/collapse indicator
                 if node.isExpandable {
-                    Button(action: { 
-                        withAnimation(Theme.quickAnimation) {
-                            isExpanded.toggle()
-                        }
-                    }) {
-                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(Theme.tertiaryTextColor)
-                            .frame(width: 16, height: 16)
-                    }
-                    .buttonStyle(.plain)
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Theme.tertiaryTextColor)
+                        .frame(width: 16, height: 16)
                 } else {
                     Spacer().frame(width: 16)
                 }
@@ -145,14 +142,25 @@ struct JSONNodeView: View {
                 // Key name
                 if let key = node.key {
                     Text(key)
-                        .font(.system(size: 13, weight: .medium, design: .monospaced))
+                        .font(.system(size: 15, weight: .medium, design: .monospaced))
                         .foregroundColor(Theme.jsonKeyColor)
                 }
 
                 // Value or type indicator
                 valueView
+
+                Spacer()
             }
-            .padding(.leading, CGFloat(depth) * 16)
+            .padding(.vertical, 4)
+            .padding(.leading, CGFloat(depth) * 20)
+            .contentShape(Rectangle()) // Make entire row tappable
+            .onTapGesture {
+                if node.isExpandable {
+                    withAnimation(Theme.quickAnimation) {
+                        isExpanded.toggle()
+                    }
+                }
+            }
 
             // Children (if expanded)
             if node.isExpandable && isExpanded {
@@ -177,28 +185,28 @@ struct JSONNodeView: View {
         switch node {
         case .object(_, let children, _):
             Text("{ \(children.count) }")
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 14, design: .monospaced))
                 .foregroundColor(Theme.tertiaryTextColor)
         case .array(_, let children, _):
             Text("[ \(children.count) ]")
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 14, design: .monospaced))
                 .foregroundColor(Theme.tertiaryTextColor)
         case .string(_, let value, _):
             Text("\"\(value)\"")
-                .font(.system(size: 13, design: .monospaced))
+                .font(.system(size: 15, design: .monospaced))
                 .foregroundColor(Theme.jsonStringColor)
                 .lineLimit(1)
         case .number(_, let value, _):
             Text(formatNumber(value))
-                .font(.system(size: 13, design: .monospaced))
+                .font(.system(size: 15, design: .monospaced))
                 .foregroundColor(Theme.jsonNumberColor)
         case .bool(_, let value, _):
             Text(value ? "true" : "false")
-                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .font(.system(size: 15, weight: .medium, design: .monospaced))
                 .foregroundColor(Theme.jsonBoolColor)
         case .null:
             Text("null")
-                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .font(.system(size: 15, weight: .medium, design: .monospaced))
                 .foregroundColor(Theme.jsonNullColor)
         }
     }
