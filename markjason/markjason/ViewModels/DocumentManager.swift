@@ -323,15 +323,16 @@ class DocumentManager {
 }
 
 /// Represents an open document
-class OpenDocument: Identifiable, ObservableObject {
+@Observable
+class OpenDocument: Identifiable {
     let id: UUID
-    @Published var url: URL?
-    @Published var text: String
-    @Published var documentType: DocumentType
-    @Published var hasUnsavedChanges: Bool = false
-    @Published var originalText: String
-    @Published var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
-    @Published var scrollSourceLine: Int = 0
+    var url: URL?
+    var text: String
+    var documentType: DocumentType
+    var hasUnsavedChanges: Bool = false
+    var originalText: String
+    var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
+    var scrollSourceLine: Int = 0
 
     var displayName: String {
         if let url = url {

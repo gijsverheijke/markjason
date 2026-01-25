@@ -36,7 +36,7 @@ struct ContentView: View {
                     ZStack {
                         // Keep ALL document views alive in the stack
                         ForEach(documentManager.openDocuments) { document in
-                            DocumentEditorView(document: document)
+                            DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
                                 .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
                                 .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
                                 .allowsHitTesting(document.id == documentManager.selectedDocumentId)
@@ -167,6 +167,7 @@ struct ContentView: View {
 
 struct DocumentEditorView: View {
     @ObservedObject var document: OpenDocument
+    let isSelected: Bool
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
     @State private var isJSONReadMode = false
@@ -294,7 +295,8 @@ struct DocumentEditorView: View {
                 MarkdownPreviewView(
                     text: document.text,
                     documentId: document.id,
-                    initialSourceLine: document.scrollSourceLine
+                    initialSourceLine: document.scrollSourceLine,
+                    isSelected: isSelected
                 ) { sourceLine in
                     document.scrollSourceLine = sourceLine
 

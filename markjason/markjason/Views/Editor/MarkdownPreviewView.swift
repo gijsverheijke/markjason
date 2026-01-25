@@ -5,6 +5,7 @@ struct MarkdownPreviewView: View {
     let text: String
     var documentId: UUID?
     var initialSourceLine: Int = 0
+    var isSelected: Bool = true
     /// Callback when double-clicking to edit. Passes source line number.
     var onDoubleClick: ((Int) -> Void)? = nil
 
@@ -13,6 +14,7 @@ struct MarkdownPreviewView: View {
             markdown: text,
             documentId: documentId,
             initialSourceLine: initialSourceLine,
+            isSelected: isSelected,
             onDoubleClick: onDoubleClick
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -24,6 +26,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
     let markdown: String
     var documentId: UUID?
     var initialSourceLine: Int = 0
+    var isSelected: Bool = true
     var onDoubleClick: ((Int) -> Void)? = nil
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -85,7 +88,11 @@ struct MarkdownRenderedText: NSViewRepresentable {
         context.coordinator.initialSourceLine = initialSourceLine
         context.coordinator.needsInitialFadeIn = needsScrollRestore
         context.coordinator.setupScrollCaptureObserver()
-        context.coordinator.scheduleRender(markdown: markdown, restoreScroll: true)
+        
+        // Only render if selected
+        if isSelected {
+            context.coordinator.scheduleRender(markdown: markdown, restoreScroll: true)
+        }
 
         return scrollView
     }
@@ -94,9 +101,13 @@ struct MarkdownRenderedText: NSViewRepresentable {
         // Update margins based on width
         context.coordinator.updateMarginsForWidth(scrollView.frame.width)
         
-        // Only update if content changed
-        if context.coordinator.lastMarkdown != markdown {
-            context.coordinator.scheduleRender(markdown: markdown, restoreScroll: false)
+        // Render if selected AND (content changed OR not rendered yet)
+        if isSelected {
+            if context.coordinator.lastMarkdown != markdown {
+                context.coordinator.scheduleRender(markdown: markdown, restoreScroll: false)
+            } else if context.coordinator.lastRenderedAt == nil {
+                context.coordinator.scheduleRender(markdown: markdown, restoreScroll: true)
+            }
         }
     }
 
@@ -110,6 +121,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         var documentId: UUID?
         var initialSourceLine: Int = 0
         var lastMarkdown: String = ""
+        var lastRenderedAt: Date?
         var needsInitialFadeIn: Bool = false
         private var renderTask: Task<Void, Never>?
         private var scrollCaptureObserver: NSObjectProtocol?
@@ -213,6 +225,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
             let currentScrollPosition = textView.enclosingScrollView?.documentVisibleRect.origin ?? .zero
 
             textView.textStorage?.setAttributedString(rendered)
+            lastRenderedAt = Date()
 
             if restoreScroll {
                 let targetLine: Int
