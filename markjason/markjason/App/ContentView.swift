@@ -235,6 +235,22 @@ struct DocumentEditorView: View {
                 jsonValidationViewModel.validateImmediately(document.text)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .jumpToJSONError)) { notification in
+            guard let docId = notification.object as? UUID,
+                  docId == document.id,
+                  document.documentType == .json,
+                  let error = jsonValidationViewModel.validationResult.error,
+                  let line = error.line else { return }
+
+            NotificationCenter.default.post(
+                name: .focusEditor,
+                object: document.id,
+                userInfo: [
+                    "sourceLine": line,
+                    "placeCursorAtVisibleStart": true
+                ]
+            )
+        }
     }
 
     @ViewBuilder
@@ -381,6 +397,7 @@ extension Notification.Name {
     static let toggleKeyboardShortcutsGuide = Notification.Name("toggleKeyboardShortcutsGuide")
     static let toggleSidebar = Notification.Name("toggleSidebar")
     static let folderOpened = Notification.Name("folderOpened")
+    static let jumpToJSONError = Notification.Name("jumpToJSONError")
 }
 
 #Preview {

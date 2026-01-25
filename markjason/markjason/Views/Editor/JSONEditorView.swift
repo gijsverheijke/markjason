@@ -18,22 +18,48 @@ struct JSONEditorView: View {
     }
 
     private func errorBar(_ error: JSONValidationError) -> some View {
-        HStack(spacing: Theme.smallPadding) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundColor(Theme.errorColor)
-                .font(.system(size: 12))
+        Button(action: {
+            jumpToError(error)
+        }) {
+            HStack(spacing: Theme.smallPadding) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundColor(Theme.errorColor)
+                    .font(.system(size: 12))
 
-            Text(error.displayMessage)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(Theme.errorColor)
-                .lineLimit(1)
+                Text(error.displayMessage)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Theme.errorColor)
+                    .lineLimit(1)
 
-            Spacer()
+                Spacer()
+
+                if error.line != nil {
+                    Text("Click to jump")
+                        .font(.system(size: 10))
+                        .foregroundColor(Theme.errorColor.opacity(0.7))
+                }
+            }
+            .padding(.horizontal, Theme.mediumPadding)
+            .padding(.vertical, Theme.smallPadding)
+            .background(Theme.errorColor.opacity(0.1))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, Theme.mediumPadding)
-        .padding(.vertical, Theme.smallPadding)
-        .background(Theme.errorColor.opacity(0.1))
+        .buttonStyle(.plain)
+        .cursor(.pointingHand)
         .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private func jumpToError(_ error: JSONValidationError) {
+        guard let line = error.line, let docId = documentId else { return }
+
+        NotificationCenter.default.post(
+            name: .focusEditor,
+            object: docId,
+            userInfo: [
+                "sourceLine": line,
+                "placeCursorAtVisibleStart": true
+            ]
+        )
     }
 }
 

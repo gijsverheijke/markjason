@@ -80,6 +80,15 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("e", modifiers: .command)
                 .disabled(DocumentManager.shared.selectedDocument?.documentType != .markdown)
 
+                Button("Jump to JSON Error") {
+                    if let doc = DocumentManager.shared.selectedDocument,
+                       doc.documentType == .json {
+                        NotificationCenter.default.post(name: .jumpToJSONError, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("j", modifiers: [.command, .shift])
+                .disabled(DocumentManager.shared.selectedDocument?.documentType != .json)
+
                 Divider()
 
                 Button("Next Tab") {
