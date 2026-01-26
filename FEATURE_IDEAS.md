@@ -62,6 +62,19 @@ Think: Carbon/Ray.so but for markdown output.
 
 ---
 
+## Performance (from code review)
+
+### JSONReadView Optimizations
+Ref: `docs/archive/PERFORMANCE_SIMPLICITY_REVIEW.md`
+
+1. **Cache visible nodes** — `visibleNodes` recomputes O(n × depth) every render. Precompute when `collapsed` changes.
+2. **Debounce search** — `updateMatches()` scans all nodes on every keystroke. Add 150-250ms debounce.
+3. **Cancel stale parses** — `parseJSONAsync()` has no cancellation. Use Task with cancellation or DispatchWorkItem.
+4. **Index nodes by ID** — Linear lookups in `expandAncestors`. Maintain `[Int: FlatJSONNode]` map.
+5. **Reduce ancestor memory** — Each node stores full ancestor chain. Consider `parentId` only + derived visibility.
+
+---
+
 ## Backlog (Hard)
 
 ### Capture Claude Conversation ID
