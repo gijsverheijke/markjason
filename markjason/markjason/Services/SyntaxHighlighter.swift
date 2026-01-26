@@ -61,6 +61,14 @@ final class SyntaxHighlighter {
     private let jsonNull: NSRegularExpression
     private let jsonBracket: NSRegularExpression
     private let jsonPunctuation: NSRegularExpression  // colons, commas
+    
+    // Pre-compiled regex patterns for .env files
+    private let envComment: NSRegularExpression
+    private let envExport: NSRegularExpression
+    private let envKey: NSRegularExpression
+    private let envEquals: NSRegularExpression
+    private let envQuotedValue: NSRegularExpression
+    private let envUnquotedValue: NSRegularExpression
 
     private init() {
         // Use iA Writer Mono font family
@@ -113,6 +121,14 @@ final class SyntaxHighlighter {
         jsonNull = try! NSRegularExpression(pattern: #"\bnull\b"#)
         jsonBracket = try! NSRegularExpression(pattern: #"[\[\]{}]"#)
         jsonPunctuation = try! NSRegularExpression(pattern: #"[:,]"#)
+        
+        // Pre-compile all .env patterns
+        envComment = try! NSRegularExpression(pattern: #"^#.*$"#, options: .anchorsMatchLines)
+        envExport = try! NSRegularExpression(pattern: #"^export\s+"#, options: [.anchorsMatchLines, .caseInsensitive])
+        envKey = try! NSRegularExpression(pattern: #"^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)(?==)"#, options: .anchorsMatchLines)
+        envEquals = try! NSRegularExpression(pattern: #"="#)
+        envQuotedValue = try! NSRegularExpression(pattern: #"=(["\']).*?\1$"#, options: .anchorsMatchLines)
+        envUnquotedValue = try! NSRegularExpression(pattern: #"=([^"'\s#][^\n#]*)$"#, options: .anchorsMatchLines)
     }
 
     func highlight(code: String, language: String) -> NSAttributedString {
@@ -130,6 +146,7 @@ final class SyntaxHighlighter {
         switch language {
         case "json": result = highlightJSON(code)
         case "markdown": result = highlightMarkdown(code)
+        case "env", "bash": result = highlightEnv(code)
         default: result = plainText(code)
         }
         
@@ -220,6 +237,72 @@ final class SyntaxHighlighter {
         applyRegex(jsonPunctuation, to: attributed, color: Colors.jsonPunctuation)
 
         return attributed
+    }
+
+    func highlightEnv(_ code: String) -> NSAttributedString {
+        let attributed = NSMutableAttributedString(string: code)
+        let fullRange = NSRange(location: 0, length: attributed.length)
+
+        attributed.addAttribute(.font, value: monoFont, range: fullRange)
+        attributed.addAttribute(.foregroundColor, value: Colors.text, range: fullRange)
+
+        // Comments - blue like markdown headings
+        applyRegex(envComment, to: attributed, color: Colors.envComment)
+        
+        // Export keyword - dimmed
+        applyRegex(envExport, to: attributed, color: Colors.envExport)
+        
+        // Keys - purple (env color)
+        applyEnvKeys(to: attributed)
+        
+        // Equals sign - dimmed
+        applyRegex(envEquals, to: attributed, color: Colors.envEquals)
+        
+        // Quoted values - green like JSON strings
+        applyEnvValues(to: attributed)
+
+        return attributed
+    }
+    
+    private func applyEnvKeys(to attributed: NSMutableAttributedString) {
+        let range = NSRange(location: 0, length: attributed.length)
+        envKey.enumerateMatches(in: attributed.string, range: range) { match, _, _ in
+            guard let match = match else { return }
+            // The key is in capture group 1, but we want to color the whole match minus the =
+            let fullRange = match.range
+            if fullRange.length > 1 {
+                let keyRange = NSRange(location: fullRange.location, length: fullRange.length - 1)
+                attributed.addAttribute(.foregroundColor, value: Colors.envKey, range: keyRange)
+                attributed.addAttribute(.font, value: monoBoldFont, range: keyRange)
+            }
+        }
+    }
+    
+    private func applyEnvValues(to attributed: NSMutableAttributedString) {
+        let range = NSRange(location: 0, length: attributed.length)
+        let string = attributed.string
+        
+        // Handle quoted values
+        envQuotedValue.enumerateMatches(in: string, range: range) { match, _, _ in
+            guard let match = match else { return }
+            let fullRange = match.range
+            // Skip the = sign, color the rest (including quotes)
+            if fullRange.length > 1 {
+                let valueRange = NSRange(location: fullRange.location + 1, length: fullRange.length - 1)
+                attributed.addAttribute(.foregroundColor, value: Colors.envValue, range: valueRange)
+            }
+        }
+        
+        // Handle unquoted values
+        envUnquotedValue.enumerateMatches(in: string, range: range) { match, _, _ in
+            guard let match = match else { return }
+            let fullRange = match.range
+            // Skip the = sign, color the rest
+            if fullRange.length > 1 {
+                let valueRange = NSRange(location: fullRange.location + 1, length: fullRange.length - 1)
+                attributed.addAttribute(.foregroundColor, value: Colors.envValue, range: valueRange)
+            }
+        }
     }
 
     private func plainText(_ code: String) -> NSAttributedString {
@@ -315,6 +398,13 @@ final class SyntaxHighlighter {
         static let jsonNull = NSColor(red: 0.60, green: 0.55, blue: 0.65, alpha: 1)     // Muted purple (empty)
         static let jsonBracket = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 0.7) // Dimmed brackets
         static let jsonPunctuation = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 0.5) // Very dimmed : and ,
+        
+        // Env file colors
+        static let envComment = NSColor(red: 0.45, green: 0.65, blue: 0.90, alpha: 1)  // Blue like markdown headings
+        static let envKey = NSColor(red: 0.65, green: 0.55, blue: 0.98, alpha: 1)      // Purple (env color)
+        static let envValue = NSColor(red: 0.55, green: 0.72, blue: 0.55, alpha: 1)    // Green like JSON strings
+        static let envEquals = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 0.6) // Dimmed
+        static let envExport = NSColor(red: 0.65, green: 0.55, blue: 0.98, alpha: 0.6) // Dimmed purple
         
         // Legacy (keeping for compatibility)
         static let comment = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 1)

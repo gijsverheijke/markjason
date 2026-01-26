@@ -195,6 +195,8 @@ struct EnvRowView: View {
     let onCopyBoth: () -> Void
     
     @State private var isHovered = false
+    @State private var isKeyHovered = false
+    @State private var isValueHovered = false
     
     var body: some View {
         if entry.isComment {
@@ -208,10 +210,10 @@ struct EnvRowView: View {
         HStack(spacing: 6) {
             Text("#")
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
-                .foregroundColor(Theme.tertiaryTextColor)
+                .foregroundColor(Theme.markdownColor.opacity(0.6))
             Text(entry.value)
                 .font(.system(size: 14, design: .monospaced))
-                .foregroundColor(Theme.tertiaryTextColor)
+                .foregroundColor(Theme.markdownColor.opacity(0.85))
             Spacer()
         }
         .padding(.vertical, 6)
@@ -234,33 +236,69 @@ struct EnvRowView: View {
                     .padding(.trailing, 8)
             }
             
-            // Key (clickable)
+            // Key (clickable with hover indicator)
             Button(action: onCopyKey) {
-                Text(entry.key)
-                    .font(.system(size: 15, weight: .medium, design: .monospaced))
-                    .foregroundColor(Theme.envColor)
+                HStack(spacing: 4) {
+                    Text(entry.key)
+                        .font(.system(size: 15, weight: .medium, design: .monospaced))
+                        .foregroundColor(Theme.envColor)
+                    if isKeyHovered {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 10))
+                            .foregroundColor(Theme.envColor.opacity(0.6))
+                    }
+                }
+                .padding(.horizontal, isKeyHovered ? 6 : 0)
+                .padding(.vertical, 2)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(isKeyHovered ? Theme.envColor.opacity(0.1) : Color.clear)
+                )
             }
             .buttonStyle(.plain)
             .help("Click to copy key")
+            .onHover { hovering in
+                withAnimation(Theme.quickAnimation) {
+                    isKeyHovered = hovering
+                }
+            }
             
             Text("=")
                 .font(.system(size: 15, design: .monospaced))
                 .foregroundColor(Theme.tertiaryTextColor)
                 .padding(.horizontal, 2)
             
-            // Value (clickable)
+            // Value (clickable with hover indicator)
             Button(action: onCopyValue) {
-                Text(entry.value)
-                    .font(.system(size: 15, design: .monospaced))
-                    .foregroundColor(Theme.jsonStringColor)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(entry.value)
+                        .font(.system(size: 15, design: .monospaced))
+                        .foregroundColor(Theme.jsonStringColor)
+                        .lineLimit(1)
+                    if isValueHovered {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 10))
+                            .foregroundColor(Theme.jsonStringColor.opacity(0.6))
+                    }
+                }
+                .padding(.horizontal, isValueHovered ? 6 : 0)
+                .padding(.vertical, 2)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(isValueHovered ? Theme.jsonStringColor.opacity(0.1) : Color.clear)
+                )
             }
             .buttonStyle(.plain)
             .help("Click to copy value")
+            .onHover { hovering in
+                withAnimation(Theme.quickAnimation) {
+                    isValueHovered = hovering
+                }
+            }
             
             Spacer()
             
-            // Copy feedback or copy-all button
+            // Copy feedback
             if isCopied {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark")
@@ -270,24 +308,6 @@ struct EnvRowView: View {
                 }
                 .foregroundColor(Theme.successColor)
                 .transition(.scale.combined(with: .opacity))
-            } else if isHovered {
-                Button(action: onCopyBoth) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "doc.on.doc")
-                            .font(.system(size: 11))
-                        Text("Copy line")
-                            .font(.system(size: 11))
-                    }
-                    .foregroundColor(Theme.secondaryTextColor)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Theme.tertiaryBackgroundColor)
-                    )
-                }
-                .buttonStyle(.plain)
-                .transition(.opacity)
             }
         }
         .padding(.vertical, 8)

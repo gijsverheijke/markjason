@@ -592,6 +592,49 @@ class SyntaxHighlightingTextView: NSTextView {
         }
         enclosingScrollView?.documentView?.scroll(scrollPosition)
     }
+    
+    // MARK: - Auto-close quotes for .env files
+    
+    override func insertText(_ string: Any, replacementRange: NSRange) {
+        guard let insertString = string as? String else {
+            super.insertText(string, replacementRange: replacementRange)
+            return
+        }
+        
+        // Auto-close quotes for env and json files
+        if (language == "env" || language == "bash" || language == "json") && 
+           (insertString == "\"" || insertString == "'") {
+            let selectedRange = self.selectedRange()
+            
+            // Check if there's selected text to wrap
+            if selectedRange.length > 0, let textStorage = self.textStorage {
+                let selectedText = (textStorage.string as NSString).substring(with: selectedRange)
+                let wrapped = insertString + selectedText + insertString
+                
+                undoManager?.beginUndoGrouping()
+                if shouldChangeText(in: selectedRange, replacementString: wrapped) {
+                    textStorage.replaceCharacters(in: selectedRange, with: wrapped)
+                    didChangeText()
+                    // Select the wrapped content
+                    setSelectedRange(NSRange(location: selectedRange.location + 1, length: selectedText.count))
+                }
+                undoManager?.endUndoGrouping()
+                scheduleHighlighting()
+                return
+            }
+            
+            // No selection - auto-close and position cursor between quotes
+            let pair = insertString + insertString
+            super.insertText(pair, replacementRange: replacementRange)
+            
+            // Move cursor between the quotes
+            let newCursorPos = self.selectedRange().location - 1
+            setSelectedRange(NSRange(location: newCursorPos, length: 0))
+            return
+        }
+        
+        super.insertText(string, replacementRange: replacementRange)
+    }
 }
 
 extension NSTextView: NSTextFinderClient {}
