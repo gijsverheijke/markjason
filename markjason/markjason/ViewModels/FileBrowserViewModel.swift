@@ -272,7 +272,7 @@ class FileBrowserViewModel {
     
     /// Create a new file of the specified type in the given folder
     func createFile(type: DocumentType, inFolder folderURL: URL) {
-        let ext = type == .markdown ? "md" : "json"
+        let ext = type.fileExtension
         var filename = "Untitled.\(ext)"
         var counter = 1
         var fileURL = folderURL.appendingPathComponent(filename)
@@ -285,7 +285,15 @@ class FileBrowserViewModel {
         }
         
         // Create file with initial content
-        let initialContent = type == .markdown ? "# " : "{}"
+        let initialContent: String
+        switch type {
+        case .markdown:
+            initialContent = "# "
+        case .json:
+            initialContent = "{}"
+        case .env:
+            initialContent = ""
+        }
         do {
             try initialContent.write(to: fileURL, atomically: true, encoding: .utf8)
             refresh()
