@@ -268,13 +268,11 @@ final class SyntaxHighlighter {
         let range = NSRange(location: 0, length: attributed.length)
         envKey.enumerateMatches(in: attributed.string, range: range) { match, _, _ in
             guard let match = match else { return }
-            // The key is in capture group 1, but we want to color the whole match minus the =
-            let fullRange = match.range
-            if fullRange.length > 1 {
-                let keyRange = NSRange(location: fullRange.location, length: fullRange.length - 1)
-                attributed.addAttribute(.foregroundColor, value: Colors.envKey, range: keyRange)
-                attributed.addAttribute(.font, value: monoBoldFont, range: keyRange)
-            }
+            // Capture group 1 is just the key name (without optional "export " prefix)
+            let keyRange = match.range(at: 1)
+            guard keyRange.location != NSNotFound else { return }
+            attributed.addAttribute(.foregroundColor, value: Colors.envKey, range: keyRange)
+            attributed.addAttribute(.font, value: monoBoldFont, range: keyRange)
         }
     }
     
