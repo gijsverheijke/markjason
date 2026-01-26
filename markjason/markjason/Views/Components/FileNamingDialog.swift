@@ -22,6 +22,22 @@ struct FileNamingDialog: View {
         isCreateMode ? "New File" : "Rename"
     }
 
+    private var typeIcon: String {
+        switch documentType {
+        case .markdown: return "#"
+        case .json: return "{}"
+        case .env: return "$"
+        }
+    }
+
+    private var typeColor: Color {
+        switch documentType {
+        case .markdown: return Color(hex: "3b82f6")  // Blue
+        case .json: return Color(hex: "f59e0b")      // Orange
+        case .env: return Color(hex: "a78bfa")       // Purple
+        }
+    }
+
     private var confirmButtonTitle: String {
         if !isCreateMode && willMoveFile {
             return "Rename & Move"
@@ -65,15 +81,16 @@ struct FileNamingDialog: View {
 
     var body: some View {
         VStack(spacing: Theme.largePadding) {
-            // Title with logo accent
+            // Title with dynamic type icon
             HStack(spacing: Theme.smallPadding) {
-                Text("#")
+                Text(typeIcon)
                     .font(.system(size: 20, weight: .bold, design: .monospaced))
-                    .foregroundColor(Color(hex: "3b82f6"))
+                    .foregroundColor(typeColor)
                 Text(title)
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(Theme.primaryTextColor)
             }
+            .animation(Theme.quickAnimation, value: selectedType)
 
             // File type picker
             fileTypePicker
@@ -92,7 +109,7 @@ struct FileNamingDialog: View {
 
                     Text(".\(documentType.fileExtension)")
                         .font(.system(size: 15, weight: .regular, design: .monospaced))
-                        .foregroundColor(Theme.tertiaryTextColor)
+                        .foregroundColor(typeColor)
                 }
                 .padding(.horizontal, Theme.mediumPadding)
                 .padding(.vertical, Theme.mediumPadding)
