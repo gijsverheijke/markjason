@@ -17,6 +17,9 @@ struct FileBrowserView: View {
             } else {
                 emptyStateView
             }
+            
+            // Brand footer
+            sidebarFooter
         }
         .background(Theme.sidebarBackgroundColor)
         .alert("Delete \(viewModel.itemToDelete?.isDirectory == true ? "Folder" : "File")?",
@@ -164,6 +167,27 @@ struct FileBrowserView: View {
 
             Spacer()
         }
+    }
+    
+    private var sidebarFooter: some View {
+        HStack(spacing: 4) {
+            // Logo glyph (smaller version)
+            HStack(spacing: 0) {
+                Text("#")
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundColor(Color(hex: "22c55e"))
+                Text("{}")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundColor(Color(hex: "f59e0b"))
+            }
+            
+            Text("markjason")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(Theme.tertiaryTextColor)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Theme.smallPadding)
+        .background(Theme.sidebarBackgroundColor)
     }
 }
 
