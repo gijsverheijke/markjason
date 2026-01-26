@@ -134,10 +134,19 @@ struct TabActionButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            withAnimation(Theme.quickAnimation) {
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+            // Use .linear(duration: 0.1) instead of Theme.quickAnimation
+            // to avoid any spring-based lag that might cause dismissal
+            // issues when moving between menu items
+            withAnimation(.linear(duration: 0.1)) {
                 isHovering = hovering
             }
         }
+        .contentShape(Rectangle())
         .help(label)
     }
 }
@@ -224,6 +233,11 @@ struct DocumentTab: View, Equatable {
                 }
         )
         .onHover { hovering in
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
             isHovering = hovering
         }
         .contextMenu {

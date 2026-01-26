@@ -41,6 +41,14 @@ struct EnvSuggestionBanner: View {
         .padding(.horizontal, Theme.largePadding * 1.5)
         .padding(.vertical, Theme.mediumPadding * 1.5)
         .background(Theme.envColor.opacity(0.15))
+        .onHover { hovering in
+            if hovering {
+                NSCursor.arrow.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .contentShape(Rectangle())
     }
 }
 

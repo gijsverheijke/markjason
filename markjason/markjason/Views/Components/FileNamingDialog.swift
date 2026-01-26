@@ -117,6 +117,13 @@ struct FileNamingDialog: View {
                     RoundedRectangle(cornerRadius: Theme.smallRadius)
                         .fill(Theme.editorBackgroundColor)
                 )
+                .onHover { hovering in
+                    if hovering {
+                        NSCursor.iBeam.push()
+                    } else {
+                        NSCursor.pop()
+                    }
+                }
                 .overlay(
                     RoundedRectangle(cornerRadius: Theme.smallRadius)
                         .stroke(state.errorMessage != nil ? Theme.errorColor : Theme.borderColor, lineWidth: 1)
@@ -175,6 +182,9 @@ struct FileNamingDialog: View {
                                     RoundedRectangle(cornerRadius: Theme.smallRadius)
                                         .fill(state.targetFolderURL == documentsURL ? Theme.accentColor.opacity(0.2) : Theme.tertiaryBackgroundColor)
                                 )
+                                .onHover { hovering in
+                                    if hovering { NSCursor.arrow.push() } else { NSCursor.pop() }
+                                }
                             }
                             .buttonStyle(.plain)
                         }
@@ -196,6 +206,9 @@ struct FileNamingDialog: View {
                                 RoundedRectangle(cornerRadius: Theme.smallRadius)
                                     .fill(Theme.tertiaryBackgroundColor)
                             )
+                            .onHover { hovering in
+                                if hovering { NSCursor.arrow.push() } else { NSCursor.pop() }
+                            }
                         }
                         .buttonStyle(.plain)
 

@@ -26,10 +26,16 @@ struct AutoSaveIndicator: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering in
+            if hovering {
+                NSCursor.arrow.push()
+            } else {
+                NSCursor.pop()
+            }
             withAnimation(Theme.quickAnimation) {
                 isHovering = hovering
             }
         }
+        .contentShape(Rectangle())
         .help(isEnabled ? "Click to disable auto-save" : "Click to enable auto-save")
     }
 

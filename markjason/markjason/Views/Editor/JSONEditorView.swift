@@ -25,34 +25,54 @@ struct JSONEditorView: View {
     }
 
     private func errorBar(_ error: JSONValidationError) -> some View {
-        Button(action: {
-            jumpToError(error)
-        }) {
-            HStack(spacing: Theme.smallPadding) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundColor(Theme.errorColor)
-                    .font(.system(size: 12))
+        HStack(spacing: Theme.largePadding) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 24))
+                .foregroundColor(Theme.errorColor)
 
+            VStack(alignment: .leading, spacing: 4) {
+                Text("JSON Error")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Theme.primaryTextColor)
+                
                 Text(error.displayMessage)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Theme.errorColor)
-                    .lineLimit(1)
-
-                Spacer()
-
-                if error.line != nil {
-                    Text("Click to jump")
-                        .font(.system(size: 10))
-                        .foregroundColor(Theme.errorColor.opacity(0.7))
-                }
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.secondaryTextColor)
             }
-            .padding(.horizontal, Theme.mediumPadding)
-            .padding(.vertical, Theme.smallPadding)
-            .background(Theme.errorColor.opacity(0.1))
-            .contentShape(Rectangle())
+            
+            if error.line != nil {
+                Button("Jump to Error") {
+                    jumpToError(error)
+                }
+                .buttonStyle(JSONErrorButtonStyle())
+            }
+
+            Spacer()
+
+            // Keeping the close button for visual parity with EnvSuggestionBanner, 
+            // though JSON error banners usually disappear automatically when fixed.
+            Button {
+                // If we wanted to allow dismissing even when invalid:
+                // NotificationCenter.default.post(name: .hideJSONError, object: nil)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundColor(Theme.tertiaryTextColor)
+            }
+            .buttonStyle(.plain)
+            .opacity(0) // Keep hidden to maintain exact layout without adding new behavior
         }
-        .buttonStyle(.plain)
-        .cursor(.pointingHand)
+        .padding(.horizontal, Theme.largePadding * 1.5)
+        .padding(.vertical, Theme.mediumPadding * 1.5)
+        .background(Theme.errorColor.opacity(0.15))
+        .onHover { hovering in
+            if hovering {
+                NSCursor.arrow.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .contentShape(Rectangle())
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
@@ -67,6 +87,22 @@ struct JSONEditorView: View {
                 "placeCursorAtVisibleStart": true
             ]
         )
+    }
+}
+
+/// Button style matching EnvButtonStyle but with Error color
+struct JSONErrorButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .medium))
+            .foregroundColor(.white)
+            .padding(.horizontal, Theme.largePadding)
+            .padding(.vertical, Theme.mediumPadding)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(Theme.errorColor)
+            )
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
