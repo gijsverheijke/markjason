@@ -85,6 +85,7 @@ struct DocumentTabBar: View {
                         }
                     )
                 }
+                .contentShape(Rectangle())
                 .padding(.trailing, Theme.smallPadding)
             }
         }

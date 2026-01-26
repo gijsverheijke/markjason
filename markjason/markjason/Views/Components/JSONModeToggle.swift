@@ -59,7 +59,14 @@ struct JSONModeToggle: View {
                 )
         }
         .buttonStyle(.plain)
-        .cursor(.arrow)
+        .onHover { hovering in
+            if hovering {
+                NSCursor.arrow.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .contentShape(Rectangle())
     }
 }
 
