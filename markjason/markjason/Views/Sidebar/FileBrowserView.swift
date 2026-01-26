@@ -74,21 +74,11 @@ struct FileBrowserView: View {
                 Menu {
                     Button {
                         if let folder = viewModel.currentFolderURL {
-                            viewModel.createFile(type: .markdown, inFolder: folder)
+                            DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
                         }
                     } label: {
-                        Label("New Markdown File", systemImage: "doc.text")
+                        Label("New File", systemImage: "doc.badge.plus")
                     }
-                    
-                    Button {
-                        if let folder = viewModel.currentFolderURL {
-                            viewModel.createFile(type: .json, inFolder: folder)
-                        }
-                    } label: {
-                        Label("New JSON File", systemImage: "curlybraces")
-                    }
-                    
-                    Divider()
                     
                     Button {
                         if let folder = viewModel.currentFolderURL {
@@ -334,15 +324,9 @@ struct FileTreeRow: View {
     private var contextMenuContent: some View {
         if item.isDirectory {
             Button {
-                viewModel.createFile(type: .markdown, inFolder: item.url)
+                DocumentManager.shared.startFileCreation(type: .markdown, folderURL: item.url)
             } label: {
-                Label("New Markdown File", systemImage: "doc.text")
-            }
-            
-            Button {
-                viewModel.createFile(type: .json, inFolder: item.url)
-            } label: {
-                Label("New JSON File", systemImage: "curlybraces")
+                Label("New File", systemImage: "doc.badge.plus")
             }
             
             Button {

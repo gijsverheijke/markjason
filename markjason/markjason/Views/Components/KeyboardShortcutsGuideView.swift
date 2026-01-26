@@ -39,8 +39,7 @@ struct KeyboardShortcutsGuideView: View {
                     shortcutSection(
                         title: "File",
                         shortcuts: [
-                            ShortcutItem(keys: "⌘N", description: "New Markdown file"),
-                            ShortcutItem(keys: "⌘⇧N", description: "New JSON file"),
+                            ShortcutItem(keys: "⌘N", description: "New file"),
                             ShortcutItem(keys: "⌘S", description: "Save"),
                             ShortcutItem(keys: "⌘⇧S", description: "Save As..."),
                             ShortcutItem(keys: "⌘W", description: "Close tab"),

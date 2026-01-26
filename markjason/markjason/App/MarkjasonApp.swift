@@ -14,15 +14,10 @@ struct MarkjasonApp: App {
         .defaultSize(width: 1200, height: 800)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("New Markdown File") {
-                    documentManager.newDocument(type: .markdown)
+                Button("New File") {
+                    documentManager.newDocument()
                 }
                 .keyboardShortcut("n", modifiers: .command)
-
-                Button("New JSON File") {
-                    documentManager.newDocument(type: .json)
-                }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
             }
 
             CommandGroup(replacing: .saveItem) {
