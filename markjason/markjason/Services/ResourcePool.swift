@@ -67,17 +67,25 @@ final class ResourcePool {
     enum Colors {
         // Warm off-white text - not harsh
         static let text = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1)
-        static let heading = NSColor(red: 0.93, green: 0.91, blue: 0.88, alpha: 1)
+
+        // Headings - blue gradient matching Raw mode for consistency
+        // Makes scanning documents much easier
+        static let h1 = NSColor(red: 0.45, green: 0.65, blue: 0.90, alpha: 1)    // Bright blue
+        static let h2 = NSColor(red: 0.50, green: 0.68, blue: 0.85, alpha: 1)    // Medium blue
+        static let h3 = NSColor(red: 0.55, green: 0.70, blue: 0.80, alpha: 1)    // Soft blue
+        static let h4 = NSColor(red: 0.58, green: 0.70, blue: 0.78, alpha: 1)    // Muted blue
+        static let h5 = NSColor(red: 0.60, green: 0.70, blue: 0.76, alpha: 1)    // Subtle blue
+        static let h6 = NSColor(red: 0.62, green: 0.70, blue: 0.74, alpha: 1)    // Faint blue
         
         // Muted accents
         static let code = NSColor(red: 0.70, green: 0.78, blue: 0.65, alpha: 1)  // Soft green
         static let codeBackground = NSColor(red: 0.10, green: 0.09, blue: 0.08, alpha: 1)
-        static let inlineCode = NSColor(red: 0.75, green: 0.72, blue: 0.68, alpha: 1)
-        static let inlineCodeBackground = NSColor(red: 0.14, green: 0.13, blue: 0.11, alpha: 1)
+        static let inlineCode = NSColor(red: 0.72, green: 0.78, blue: 0.68, alpha: 1)  // Soft olive
+        static let inlineCodeBackground = NSColor(red: 0.12, green: 0.11, blue: 0.09, alpha: 1)
         static let link = NSColor(red: 0.55, green: 0.70, blue: 0.82, alpha: 1)  // Soft blue
-        static let blockquote = NSColor(red: 0.60, green: 0.58, blue: 0.55, alpha: 1)
-        static let blockquoteBorder = NSColor(red: 0.35, green: 0.33, blue: 0.30, alpha: 1)
-        static let listBullet = NSColor(red: 0.45, green: 0.43, blue: 0.40, alpha: 1)
+        static let blockquote = NSColor(red: 0.72, green: 0.70, blue: 0.76, alpha: 1)  // Soft lavender
+        static let blockquoteBorder = NSColor(red: 0.40, green: 0.38, blue: 0.44, alpha: 1)  // Matching border
+        static let listBullet = NSColor(red: 0.65, green: 0.50, blue: 0.45, alpha: 1)  // Warm rust
         static let divider = NSColor(red: 0.30, green: 0.28, blue: 0.26, alpha: 1)
         static let tableBorder = NSColor(red: 0.30, green: 0.28, blue: 0.26, alpha: 1)
         static let tableHeaderBackground = NSColor(red: 0.12, green: 0.11, blue: 0.10, alpha: 1)
@@ -152,8 +160,12 @@ final class ResourcePool {
 
         let localHeadingFonts = headingFonts
         let localHeadingParagraphStyles = headingParagraphStyles
+        let headingColors: [Int: NSColor] = [
+            1: Colors.h1, 2: Colors.h2, 3: Colors.h3,
+            4: Colors.h4, 5: Colors.h5, 6: Colors.h6
+        ]
         headingAttributes = Dictionary(uniqueKeysWithValues: (1...6).map { level in
-            (level, [.font: localHeadingFonts[level]!, .foregroundColor: Colors.heading, .paragraphStyle: localHeadingParagraphStyles[level]!] as [NSAttributedString.Key: Any])
+            (level, [.font: localHeadingFonts[level]!, .foregroundColor: headingColors[level]!, .paragraphStyle: localHeadingParagraphStyles[level]!] as [NSAttributedString.Key: Any])
         })
 
         codeBlockAttributes = [.font: monoFont, .foregroundColor: Colors.code, .backgroundColor: Colors.codeBackground, .paragraphStyle: codeBlockParagraphStyle]
