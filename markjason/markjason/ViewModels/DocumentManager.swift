@@ -132,7 +132,7 @@ class DocumentManager {
         NotificationCenter.default.post(name: .fileBrowserShouldRefresh, object: nil)
     }
 
-    /// Confirm rename - validates and renames the file on disk
+    /// Confirm rename - validates and renames/moves the file on disk
     func confirmRename(newFilename: String) {
         guard case .rename(let documentId, let currentName) = fileNamingState.mode,
               let document = openDocuments.first(where: { $0.id == documentId }),
@@ -144,30 +144,33 @@ class DocumentManager {
             return
         }
 
-        let folder = oldURL.deletingLastPathComponent()
+        // Determine target folder (original or new location)
+        let originalFolder = oldURL.deletingLastPathComponent()
+        let targetFolder = fileNamingState.targetFolderURL ?? originalFolder
+        
         // Use selected type from dialog if available, otherwise preserve original extension
         let newType = fileNamingState.selectedType ?? document.documentType
         let ext = newType.fileExtension
         let fullFilename = "\(newFilename).\(ext)"
-        let newURL = folder.appendingPathComponent(fullFilename)
+        let newURL = targetFolder.appendingPathComponent(fullFilename)
 
-        // Check if we're renaming to the same name
-        if newURL.lastPathComponent == currentName {
+        // Check if we're renaming to the same path (no changes)
+        if newURL == oldURL {
             fileNamingState.reset()
             return
         }
 
-        // Check if file exists
+        // Check if file exists at target
         if FileManager.default.fileExists(atPath: newURL.path) {
-            fileNamingState.errorMessage = "A file with this name already exists"
+            fileNamingState.errorMessage = "A file with this name already exists at the target location"
             return
         }
 
-        // Rename the file
+        // Rename/move the file
         do {
             try FileManager.default.moveItem(at: oldURL, to: newURL)
         } catch {
-            fileNamingState.errorMessage = "Failed to rename file: \(error.localizedDescription)"
+            fileNamingState.errorMessage = "Failed to rename/move file: \(error.localizedDescription)"
             return
         }
 

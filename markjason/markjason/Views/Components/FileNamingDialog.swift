@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct FileNamingDialog: View {
     @Binding var state: FileNamingDialogState
@@ -22,19 +23,44 @@ struct FileNamingDialog: View {
     }
 
     private var confirmButtonTitle: String {
-        isCreateMode ? "Create" : "Rename"
+        if !isCreateMode && willMoveFile {
+            return "Rename & Move"
+        }
+        return isCreateMode ? "Create" : "Rename"
+    }
+
+    private var currentFolderURL: URL {
+        state.folderURL ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+    }
+
+    private var targetFolderURL: URL {
+        state.targetFolderURL ?? currentFolderURL
+    }
+
+    private var willMoveFile: Bool {
+        !isCreateMode && state.targetFolderURL != nil && state.targetFolderURL != state.folderURL
     }
 
     private var displayPath: String {
-        guard let folderURL = state.folderURL else {
-            return "~/Documents"
-        }
-        let path = folderURL.path
+        formatPath(targetFolderURL)
+    }
+
+    private func formatPath(_ url: URL) -> String {
+        let path = url.path
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         if path.hasPrefix(home) {
             return "~" + path.dropFirst(home.count)
         }
         return path
+    }
+
+    private var documentsURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+    }
+
+    private var showMoveToDocuments: Bool {
+        // Show "Move to Documents" only in rename mode and if not already in Documents
+        !isCreateMode && currentFolderURL != documentsURL
     }
 
     var body: some View {
@@ -87,19 +113,98 @@ struct FileNamingDialog: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
-            .frame(width: 260)
+            .frame(width: 280)
 
-            // Location display
-            HStack(spacing: Theme.smallPadding) {
-                Image(systemName: "folder")
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.tertiaryTextColor)
-                Text(displayPath)
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.tertiaryTextColor)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            // Location picker section
+            VStack(alignment: .leading, spacing: Theme.smallPadding) {
+                // Current location display
+                HStack(spacing: Theme.smallPadding) {
+                    Image(systemName: "folder")
+                        .font(.system(size: 11))
+                        .foregroundColor(willMoveFile ? Theme.accentColor : Theme.tertiaryTextColor)
+                    Text(displayPath)
+                        .font(.system(size: 11))
+                        .foregroundColor(willMoveFile ? Theme.accentColor : Theme.tertiaryTextColor)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    
+                    if willMoveFile {
+                        Text("(moving)")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(Theme.accentColor)
+                    }
+                }
+
+                // Location action buttons (only in rename mode)
+                if !isCreateMode {
+                    HStack(spacing: Theme.smallPadding) {
+                        // Move to Documents quick action
+                        if showMoveToDocuments {
+                            Button {
+                                withAnimation(Theme.quickAnimation) {
+                                    state.targetFolderURL = documentsURL
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "doc.text")
+                                        .font(.system(size: 10))
+                                    Text("Move to Documents")
+                                        .font(.system(size: 11))
+                                }
+                                .foregroundColor(state.targetFolderURL == documentsURL ? Theme.primaryTextColor : Theme.secondaryTextColor)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                        .fill(state.targetFolderURL == documentsURL ? Theme.accentColor.opacity(0.2) : Theme.tertiaryBackgroundColor)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        // Choose folder button
+                        Button {
+                            chooseFolder()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "folder.badge.plus")
+                                    .font(.system(size: 10))
+                                Text("Choose folder...")
+                                    .font(.system(size: 11))
+                            }
+                            .foregroundColor(Theme.secondaryTextColor)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .background(
+                                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                    .fill(Theme.tertiaryBackgroundColor)
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        // Reset to original location if changed
+                        if willMoveFile {
+                            Button {
+                                withAnimation(Theme.quickAnimation) {
+                                    state.targetFolderURL = nil
+                                }
+                            } label: {
+                                Image(systemName: "arrow.uturn.backward")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(Theme.tertiaryTextColor)
+                                    .padding(5)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                            .fill(Theme.tertiaryBackgroundColor)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .help("Reset to original location")
+                        }
+                    }
+                }
             }
+            .frame(width: 280, alignment: .leading)
 
             // Buttons
             HStack(spacing: Theme.mediumPadding) {
@@ -148,6 +253,7 @@ struct FileNamingDialog: View {
             state.selectedType = newType
         }
         .animation(Theme.quickAnimation, value: state.errorMessage)
+        .animation(Theme.quickAnimation, value: willMoveFile)
     }
 
     private var fileTypePicker: some View {
@@ -189,6 +295,23 @@ struct FileNamingDialog: View {
         guard !state.filename.isEmpty else { return }
         onConfirm(state.filename)
     }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Choose"
+        panel.message = "Select a folder for the file"
+        panel.directoryURL = targetFolderURL
+
+        if panel.runModal() == .OK, let url = panel.url {
+            withAnimation(Theme.quickAnimation) {
+                state.targetFolderURL = url
+            }
+        }
+    }
 }
 
 #Preview("Create Mode") {
@@ -205,7 +328,7 @@ struct FileNamingDialog: View {
             onCancel: {}
         )
     }
-    .frame(width: 500, height: 400)
+    .frame(width: 500, height: 450)
 }
 
 #Preview("Rename Mode") {
@@ -216,11 +339,11 @@ struct FileNamingDialog: View {
                 isPresented: true,
                 mode: .rename(documentId: UUID(), currentName: "notes.md"),
                 filename: "notes",
-                folderURL: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
+                folderURL: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Containers")
             )),
             onConfirm: { _ in },
             onCancel: {}
         )
     }
-    .frame(width: 500, height: 400)
+    .frame(width: 500, height: 450)
 }

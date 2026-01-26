@@ -176,6 +176,7 @@ struct DocumentEditorView: View, Equatable {
     @State private var isJSONReadMode = false
     @State private var isEnvReadMode = false
     @State private var isToolbarHovered = false
+    @State private var isFilenameHovered = false
 
     static func == (lhs: DocumentEditorView, rhs: DocumentEditorView) -> Bool {
         lhs.isSelected == rhs.isSelected &&
@@ -184,24 +185,67 @@ struct DocumentEditorView: View, Equatable {
         lhs.document.isRenderMode == rhs.document.isRenderMode &&
         lhs.document.url == rhs.document.url &&
         lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
-        lhs.document.suggestEnvExtension == rhs.document.suggestEnvExtension
+        lhs.document.suggestEnvExtension == rhs.document.suggestEnvExtension &&
+        lhs.document.needsRenamePrompt == rhs.document.needsRenamePrompt
+    }
+
+    private var canRename: Bool {
+        document.url != nil
+    }
+
+    private func triggerRename() {
+        guard canRename else { return }
+        DocumentManager.shared.startRename(document: document)
     }
 
     var body: some View {
         @Bindable var bindableAutoSave = autoSaveService
 
-        ZStack(alignment: .top) {
+        ZStack {
             // Editor content - full bleed
             editorContent
 
             // Always-visible top bar with mode toggle and status
             VStack {
                 HStack(spacing: Theme.mediumPadding) {
-                    // Document name (subtle)
+                    // Document name - clickable to rename
                     if let url = document.url {
-                        Text(url.lastPathComponent)
-                            .font(Theme.uiFont)
-                            .foregroundColor(Theme.tertiaryTextColor)
+                        HStack(spacing: 6) {
+                            Text(url.lastPathComponent)
+                                .font(Theme.uiFont)
+                                .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
+                            
+                            // "Rename me" badge for scratchpad files - prominent in editor header
+                            if document.needsRenamePrompt {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "pencil")
+                                        .font(.system(size: 9, weight: .semibold))
+                                    Text("Rename & Move")
+                                        .font(.system(size: 10, weight: .semibold))
+                                }
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(Theme.accentColor)
+                                )
+                            }
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(
+                            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            triggerRename()
+                        }
+                        .onHover { hovering in
+                            isFilenameHovered = hovering
+                        }
+                        .help(canRename ? "Click to rename or move file" : "")
                     }
 
                     Spacer()
@@ -256,8 +300,10 @@ struct DocumentEditorView: View, Equatable {
                 .onHover { hovering in
                     isToolbarHovered = hovering
                 }
-
-                // ENV suggestion banner - non-intrusive nudge
+                
+                Spacer()
+                
+                // ENV suggestion banner at bottom - prominent notification
                 if document.suggestEnvExtension {
                     EnvSuggestionBanner(
                         onAccept: {
@@ -269,10 +315,8 @@ struct DocumentEditorView: View, Equatable {
                             }
                         }
                     )
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                
-                Spacer()
             }
         }
         .animation(Theme.quickAnimation, value: document.suggestEnvExtension)

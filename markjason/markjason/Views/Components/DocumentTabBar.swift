@@ -155,8 +155,7 @@ struct DocumentTab: View, Equatable {
         lhs.isSelected == rhs.isSelected &&
         lhs.document.id == rhs.document.id &&
         lhs.document.displayName == rhs.document.displayName &&
-        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
-        lhs.document.needsRenamePrompt == rhs.document.needsRenamePrompt
+        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges
     }
 
     private var canRename: Bool {
@@ -175,25 +174,6 @@ struct DocumentTab: View, Equatable {
                         onRename()
                     }
                 }
-
-            // "Rename me" badge for scratchpad files
-            if document.needsRenamePrompt {
-                Button {
-                    document.needsRenamePrompt = false
-                } label: {
-                    Text("Rename me")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(Theme.accentColor)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(Theme.accentColor.opacity(0.15))
-                        )
-                }
-                .buttonStyle(.plain)
-                .help("Click to dismiss, or rename the file")
-            }
 
             // Unsaved indicator or close button
             if document.hasUnsavedChanges && !isHovering {

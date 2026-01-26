@@ -21,7 +21,8 @@ struct FileNamingDialogState {
     var mode: FileNamingMode = .create(type: .markdown)
     var filename: String = ""
     var errorMessage: String? = nil
-    var folderURL: URL? = nil
+    var folderURL: URL? = nil  // Original folder (for display/comparison)
+    var targetFolderURL: URL? = nil  // Where to save/move the file
     var selectedType: DocumentType? = nil
 
     mutating func reset() {
@@ -29,5 +30,6 @@ struct FileNamingDialogState {
         filename = ""
         errorMessage = nil
         selectedType = nil
+        targetFolderURL = nil
     }
 }
