@@ -17,20 +17,17 @@ struct EnvSuggestionBanner: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(Theme.primaryTextColor)
                 
-                Text("Change the extension to enable syntax highlighting")
+                Text("Change file type to show syntax")
                     .font(.system(size: 13))
                     .foregroundColor(Theme.secondaryTextColor)
             }
-
-            Spacer()
-
+            
             Button("Change to .env") {
                 onAccept()
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.envColor)
-            .font(.system(size: 14, weight: .semibold))
-            .controlSize(.large)
+            .buttonStyle(EnvButtonStyle())
+
+            Spacer()
 
             Button {
                 onDismiss()
@@ -39,12 +36,27 @@ struct EnvSuggestionBanner: View {
                     .font(.system(size: 20))
                     .foregroundColor(Theme.tertiaryTextColor)
             }
-            .buttonStyle(.borderless)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, Theme.largePadding * 1.5)
         .padding(.vertical, Theme.mediumPadding * 1.5)
         .background(Theme.envColor.opacity(0.15))
+    }
+}
+
+/// Button style matching app design system, with ENV purple color
+struct EnvButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .medium))
+            .foregroundColor(.white)
+            .padding(.horizontal, Theme.largePadding)
+            .padding(.vertical, Theme.mediumPadding)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(Theme.envColor)
+            )
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
