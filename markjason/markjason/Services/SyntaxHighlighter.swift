@@ -15,6 +15,12 @@ final class SyntaxHighlighter {
     private let monoFont: NSFont
     private let monoBoldFont: NSFont
     private let monoItalicFont: NSFont
+    
+    // Scaled fonts for headers
+    private let h1Font: NSFont
+    private let h2Font: NSFont
+    private let h3Font: NSFont
+    private let h456Font: NSFont
 
     // Pre-compiled regex patterns for markdown
     private let mdH1: NSRegularExpression
@@ -36,6 +42,15 @@ final class SyntaxHighlighter {
     private let mdListNumber: NSRegularExpression
     private let mdHorizontalRule: NSRegularExpression
     private let mdStrikethrough: NSRegularExpression
+    
+    // Patterns for dimmed markers (just the syntax characters)
+    private let mdH1Marker: NSRegularExpression
+    private let mdH2Marker: NSRegularExpression
+    private let mdH3Marker: NSRegularExpression
+    private let mdH456Marker: NSRegularExpression
+    private let mdBoldMarker: NSRegularExpression
+    private let mdItalicMarker: NSRegularExpression
+    private let mdBacktickMarker: NSRegularExpression
 
     // Pre-compiled regex patterns for JSON
     private let jsonString: NSRegularExpression
@@ -49,6 +64,12 @@ final class SyntaxHighlighter {
         monoFont = NSFont(name: "iAWriterMonoS-Regular", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
         monoBoldFont = NSFont(name: "iAWriterMonoS-Bold", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .bold)
         monoItalicFont = NSFont(name: "iAWriterMonoS-Italic", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
+        
+        // Scaled fonts for headers (H1=24pt, H2=20pt, H3=18pt, H4-6=16pt)
+        h1Font = NSFont(name: "iAWriterMonoS-Bold", size: 24) ?? NSFont.monospacedSystemFont(ofSize: 24, weight: .bold)
+        h2Font = NSFont(name: "iAWriterMonoS-Bold", size: 20) ?? NSFont.monospacedSystemFont(ofSize: 20, weight: .bold)
+        h3Font = NSFont(name: "iAWriterMonoS-Bold", size: 18) ?? NSFont.monospacedSystemFont(ofSize: 18, weight: .bold)
+        h456Font = NSFont(name: "iAWriterMonoS-Bold", size: 16) ?? NSFont.monospacedSystemFont(ofSize: 16, weight: .bold)
         
         // Pre-compile all markdown patterns (more specific heading patterns)
         mdH1 = try! NSRegularExpression(pattern: #"^#\s+.*$"#, options: .anchorsMatchLines)
@@ -70,6 +91,15 @@ final class SyntaxHighlighter {
         mdListNumber = try! NSRegularExpression(pattern: #"^[\s]*\d+\.\s"#, options: .anchorsMatchLines)
         mdHorizontalRule = try! NSRegularExpression(pattern: #"^[\s]*[-*_]{3,}[\s]*$"#, options: .anchorsMatchLines)
         mdStrikethrough = try! NSRegularExpression(pattern: #"~~[^~]+~~"#)
+        
+        // Patterns for dimmed markers (just the syntax characters, not content)
+        mdH1Marker = try! NSRegularExpression(pattern: #"^#(?=\s)"#, options: .anchorsMatchLines)
+        mdH2Marker = try! NSRegularExpression(pattern: #"^##(?=\s)"#, options: .anchorsMatchLines)
+        mdH3Marker = try! NSRegularExpression(pattern: #"^###(?=\s)"#, options: .anchorsMatchLines)
+        mdH456Marker = try! NSRegularExpression(pattern: #"^#{4,6}(?=\s)"#, options: .anchorsMatchLines)
+        mdBoldMarker = try! NSRegularExpression(pattern: #"\*\*|\b__"#)
+        mdItalicMarker = try! NSRegularExpression(pattern: #"(?<!\*)\*(?!\*)|\b_(?!_)"#)
+        mdBacktickMarker = try! NSRegularExpression(pattern: #"`"#)
 
         // Pre-compile all JSON patterns
         jsonString = try! NSRegularExpression(pattern: #""[^"\\]*(?:\\.[^"\\]*)*""#)
@@ -115,12 +145,20 @@ final class SyntaxHighlighter {
         
         // Inline code
         applyRegex(mdInlineCode, to: attributed, color: Colors.code, backgroundColor: Colors.codeBackground)
+        // Dim the backticks
+        applyRegex(mdBacktickMarker, to: attributed, color: Colors.dimmedMarker)
 
-        // Headings with different sizes/weights
-        applyHeadingRegex(mdH1, to: attributed, color: Colors.h1)
-        applyHeadingRegex(mdH2, to: attributed, color: Colors.h2)
-        applyHeadingRegex(mdH3, to: attributed, color: Colors.h3)
-        applyRegex(mdH456, to: attributed, color: Colors.h456)
+        // Headings with scaled font sizes (H1=24pt, H2=20pt, H3=18pt, H4-6=16pt)
+        applyHeadingRegex(mdH1, to: attributed, color: Colors.h1, font: h1Font)
+        applyHeadingRegex(mdH2, to: attributed, color: Colors.h2, font: h2Font)
+        applyHeadingRegex(mdH3, to: attributed, color: Colors.h3, font: h3Font)
+        applyHeadingRegex(mdH456, to: attributed, color: Colors.h456, font: h456Font)
+        
+        // Dim the heading markers (###)
+        applyRegex(mdH1Marker, to: attributed, color: Colors.dimmedMarker)
+        applyRegex(mdH2Marker, to: attributed, color: Colors.dimmedMarker)
+        applyRegex(mdH3Marker, to: attributed, color: Colors.dimmedMarker)
+        applyRegex(mdH456Marker, to: attributed, color: Colors.dimmedMarker)
 
         // Bold with font
         applyRegexWithFont(mdBoldAsterisk, to: attributed, color: Colors.bold, font: monoBoldFont)
@@ -129,6 +167,10 @@ final class SyntaxHighlighter {
         // Italic with font
         applyRegexWithFont(mdItalicAsterisk, to: attributed, color: Colors.italic, font: monoItalicFont)
         applyRegexWithFont(mdItalicUnderscore, to: attributed, color: Colors.italic, font: monoItalicFont)
+        
+        // Dim bold/italic markers (**, *, _, __)
+        applyRegex(mdBoldMarker, to: attributed, color: Colors.dimmedMarker)
+        applyRegex(mdItalicMarker, to: attributed, color: Colors.dimmedMarker)
         
         // Strikethrough
         applyStrikethrough(mdStrikethrough, to: attributed)
@@ -191,12 +233,12 @@ final class SyntaxHighlighter {
         }
     }
     
-    private func applyHeadingRegex(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString, color: NSColor) {
+    private func applyHeadingRegex(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString, color: NSColor, font: NSFont) {
         let range = NSRange(location: 0, length: attributed.length)
         regex.enumerateMatches(in: attributed.string, range: range) { match, _, _ in
             if let matchRange = match?.range {
                 attributed.addAttribute(.foregroundColor, value: color, range: matchRange)
-                attributed.addAttribute(.font, value: monoBoldFont, range: matchRange)
+                attributed.addAttribute(.font, value: font, range: matchRange)
             }
         }
     }
@@ -217,6 +259,9 @@ final class SyntaxHighlighter {
     private enum Colors {
         // Base text - warm off-white (primary text from BRAND.md)
         static let text = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1)  // #e8e4df
+        
+        // Dimmed markers (###, **, *, `) - 50% opacity of text
+        static let dimmedMarker = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 0.4)
         
         // Headings - BLUE colors (familiar, expected)
         static let h1 = NSColor(red: 0.45, green: 0.65, blue: 0.90, alpha: 1)       // Bright blue - prominent
