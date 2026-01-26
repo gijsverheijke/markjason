@@ -368,7 +368,8 @@ class SyntaxHighlightingTextView: NSTextView {
             return super.performKeyEquivalent(with: event)
         }
 
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        // Only check the modifiers we care about (ignore capsLock, numericPad, function, etc.)
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
 
         // Cmd+B → Bold
