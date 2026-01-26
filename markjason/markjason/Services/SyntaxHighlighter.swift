@@ -56,8 +56,11 @@ final class SyntaxHighlighter {
     private let jsonString: NSRegularExpression
     private let jsonKey: NSRegularExpression
     private let jsonNumber: NSRegularExpression
-    private let jsonKeyword: NSRegularExpression
+    private let jsonTrue: NSRegularExpression
+    private let jsonFalse: NSRegularExpression
+    private let jsonNull: NSRegularExpression
     private let jsonBracket: NSRegularExpression
+    private let jsonPunctuation: NSRegularExpression  // colons, commas
 
     private init() {
         // Use iA Writer Mono font family
@@ -105,8 +108,11 @@ final class SyntaxHighlighter {
         jsonString = try! NSRegularExpression(pattern: #""[^"\\]*(?:\\.[^"\\]*)*""#)
         jsonKey = try! NSRegularExpression(pattern: #""[^"\\]*(?:\\.[^"\\]*)*"\s*:"#)
         jsonNumber = try! NSRegularExpression(pattern: #"\b-?\d+\.?\d*(?:[eE][+-]?\d+)?\b"#)
-        jsonKeyword = try! NSRegularExpression(pattern: #"\b(true|false|null)\b"#)
+        jsonTrue = try! NSRegularExpression(pattern: #"\btrue\b"#)
+        jsonFalse = try! NSRegularExpression(pattern: #"\bfalse\b"#)
+        jsonNull = try! NSRegularExpression(pattern: #"\bnull\b"#)
         jsonBracket = try! NSRegularExpression(pattern: #"[\[\]{}]"#)
+        jsonPunctuation = try! NSRegularExpression(pattern: #"[:,]"#)
     }
 
     func highlight(code: String, language: String) -> NSAttributedString {
@@ -195,11 +201,23 @@ final class SyntaxHighlighter {
         attributed.addAttribute(.font, value: monoFont, range: fullRange)
         attributed.addAttribute(.foregroundColor, value: Colors.text, range: fullRange)
 
-        applyRegex(jsonString, to: attributed, color: Colors.string)
-        applyRegex(jsonKey, to: attributed, color: Colors.key)
-        applyRegex(jsonNumber, to: attributed, color: Colors.number)
-        applyRegex(jsonKeyword, to: attributed, color: Colors.keyword)
-        applyRegex(jsonBracket, to: attributed, color: Colors.bracket)
+        // String values (green)
+        applyRegex(jsonString, to: attributed, color: Colors.jsonString)
+        
+        // Keys (blue, bold) - applied after strings to override
+        applyRegexWithFont(jsonKey, to: attributed, color: Colors.jsonKey, font: monoBoldFont)
+        
+        // Numbers (gold)
+        applyRegex(jsonNumber, to: attributed, color: Colors.jsonNumber)
+        
+        // Boolean/null with distinct colors
+        applyRegex(jsonTrue, to: attributed, color: Colors.jsonTrue)
+        applyRegex(jsonFalse, to: attributed, color: Colors.jsonFalse)
+        applyRegex(jsonNull, to: attributed, color: Colors.jsonNull)
+        
+        // Structural elements (dimmed)
+        applyRegex(jsonBracket, to: attributed, color: Colors.jsonBracket)
+        applyRegex(jsonPunctuation, to: attributed, color: Colors.jsonPunctuation)
 
         return attributed
     }
@@ -288,12 +306,22 @@ final class SyntaxHighlighter {
         static let marker = NSColor(red: 0.70, green: 0.55, blue: 0.50, alpha: 1)     // Warm rust for bullets
         static let horizontalRule = NSColor(red: 0.45, green: 0.43, blue: 0.40, alpha: 1)
         
-        // JSON colors
-        static let comment = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 1)  // Warm gray
-        static let keyword = NSColor(red: 0.78, green: 0.60, blue: 0.58, alpha: 1)  // Muted coral
-        static let string = NSColor(red: 0.55, green: 0.72, blue: 0.55, alpha: 1)   // Same as code green
-        static let number = NSColor(red: 0.82, green: 0.72, blue: 0.55, alpha: 1)   // Warm gold
-        static let key = NSColor(red: 0.55, green: 0.70, blue: 0.85, alpha: 1)      // Same as link blue
-        static let bracket = NSColor(red: 0.55, green: 0.53, blue: 0.50, alpha: 1)  // Muted gray
+        // JSON colors - distinct colors for each type
+        static let jsonKey = NSColor(red: 0.55, green: 0.70, blue: 0.85, alpha: 1)      // Blue (prominent)
+        static let jsonString = NSColor(red: 0.55, green: 0.72, blue: 0.55, alpha: 1)   // Green
+        static let jsonNumber = NSColor(red: 0.82, green: 0.72, blue: 0.55, alpha: 1)   // Warm gold
+        static let jsonTrue = NSColor(red: 0.55, green: 0.78, blue: 0.65, alpha: 1)     // Teal-green (positive)
+        static let jsonFalse = NSColor(red: 0.78, green: 0.55, blue: 0.55, alpha: 1)    // Muted red (negative)
+        static let jsonNull = NSColor(red: 0.60, green: 0.55, blue: 0.65, alpha: 1)     // Muted purple (empty)
+        static let jsonBracket = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 0.7) // Dimmed brackets
+        static let jsonPunctuation = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 0.5) // Very dimmed : and ,
+        
+        // Legacy (keeping for compatibility)
+        static let comment = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 1)
+        static let keyword = NSColor(red: 0.78, green: 0.60, blue: 0.58, alpha: 1)
+        static let string = NSColor(red: 0.55, green: 0.72, blue: 0.55, alpha: 1)
+        static let number = NSColor(red: 0.82, green: 0.72, blue: 0.55, alpha: 1)
+        static let key = NSColor(red: 0.55, green: 0.70, blue: 0.85, alpha: 1)
+        static let bracket = NSColor(red: 0.55, green: 0.53, blue: 0.50, alpha: 1)
     }
 }
