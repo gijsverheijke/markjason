@@ -75,6 +75,24 @@ Ref: `docs/archive/PERFORMANCE_SIMPLICITY_REVIEW.md`
 
 ---
 
+## Technical Debt
+
+### Cursor Issues (macOS/SwiftUI)
+Cursor shows I-beam in middle of buttons instead of arrow. Affected areas:
+- JSONModeToggle (read/raw button) - typing cursor in center
+- AutoSave toggle - typing cursor
+- FileNamingDialog - typing cursor outside text field
+- JSON error banner - typing cursor in notification area
+
+**Root cause:** SwiftUI buttons with text children can still show I-beam cursors even with `.cursor()` or `NSCursor` handling.
+
+**Next steps:**
+- Try `.allowHitTesting(false)` on text elements inside buttons
+- Or wrap buttons in container views with proper hit testing
+- Research SwiftUI macOS cursor handling patterns
+
+---
+
 ## Backlog (Hard)
 
 ### Capture Claude Conversation ID
