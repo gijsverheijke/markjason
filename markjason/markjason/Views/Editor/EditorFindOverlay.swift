@@ -9,6 +9,7 @@ struct EditorFindOverlay<Content: View>: View {
     @State private var matchRanges: [NSRange] = []
     @State private var currentMatchIndex = 0
     @State private var isFindVisible = false
+    @State private var searchWorkItem: DispatchWorkItem?
     @FocusState private var isSearchFocused: Bool
 
     private var topInset: CGFloat {
@@ -56,6 +57,9 @@ struct EditorFindOverlay<Content: View>: View {
     }
 
     private func updateMatches() {
+        // Cancel pending search
+        searchWorkItem?.cancel()
+        
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             matchRanges = []
@@ -64,12 +68,15 @@ struct EditorFindOverlay<Content: View>: View {
             return
         }
 
-        let matches = findRanges(in: text, query: query)
-        matchRanges = matches
-        currentMatchIndex = 0
-
-        // Don't auto-select while typing to avoid stealing focus.
-        postHighlights()
+        // Debounce: 150ms delay before searching
+        let workItem = DispatchWorkItem { [query] in
+            let matches = findRanges(in: text, query: query)
+            matchRanges = matches
+            currentMatchIndex = 0
+            postHighlights()
+        }
+        searchWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
     }
 
     private func selectMatch(delta: Int) {

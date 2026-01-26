@@ -408,7 +408,7 @@ struct DocumentEditorView: View, Equatable {
                 }
                 .equatable()
             } else {
-                markdownEditor
+                syntaxEditor(language: "markdown")
             }
         case .json:
             if isJSONReadMode && jsonValidationViewModel.isValid {
@@ -427,12 +427,12 @@ struct DocumentEditorView: View, Equatable {
             if isEnvReadMode {
                 EnvReadView(text: document.text, documentId: document.id)
             } else {
-                envEditor
+                syntaxEditor(language: "bash")
             }
         }
     }
     
-    private var envEditor: some View {
+    private func syntaxEditor(language: String) -> some View {
         EditorFindOverlay(
             text: Binding(
                 get: { document.text },
@@ -445,28 +445,7 @@ struct DocumentEditorView: View, Equatable {
                     get: { document.text },
                     set: { document.updateText($0) }
                 ),
-                language: "bash",
-                documentId: document.id,
-                additionalTopInset: topInset
-            )
-            .background(Theme.editorBackgroundColor)
-        }
-    }
-
-    private var markdownEditor: some View {
-        EditorFindOverlay(
-            text: Binding(
-                get: { document.text },
-                set: { document.updateText($0) }
-            ),
-            documentId: document.id
-        ) { topInset in
-            SyntaxTextView(
-                text: Binding(
-                    get: { document.text },
-                    set: { document.updateText($0) }
-                ),
-                language: "markdown",
+                language: language,
                 documentId: document.id,
                 additionalTopInset: topInset
             )

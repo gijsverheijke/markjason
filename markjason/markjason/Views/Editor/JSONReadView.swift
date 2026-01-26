@@ -12,14 +12,13 @@ struct JSONReadView: View {
     @State private var isLoading = true
     @State private var searchQuery = ""
     @State private var matchIds: [Int] = []
+    @State private var matchIdSet: Set<Int> = []  // Cached for O(1) lookup
+    @State private var visibleNodesCache: [FlatJSONNode] = []  // Cached visible nodes
     @State private var currentMatchIndex: Int = 0
     @State private var isFindVisible = false
     @State private var parseTask: Task<Void, Never>?
     @State private var searchWorkItem: DispatchWorkItem?
     @FocusState private var isSearchFocused: Bool
-    
-    // Derived from matchIds - no separate state to maintain
-    private var matchIdSet: Set<Int> { Set(matchIds) }
 
     var body: some View {
         GeometryReader { geometry in
@@ -35,7 +34,7 @@ struct JSONReadView: View {
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: 0) {
-                                ForEach(visibleNodes) { node in
+                                ForEach(visibleNodesCache) { node in
                                     JSONRowView(
                                         node: node,
                                         isCollapsed: collapsed.contains(node.id),
@@ -72,6 +71,7 @@ struct JSONReadView: View {
         .onAppear { parseJSONAsync() }
         .onChange(of: text) { _, _ in parseJSONAsync() }
         .onChange(of: searchQuery) { _, _ in scheduleSearch() }
+        .onChange(of: collapsed) { _, _ in updateVisibleNodesCache() }
         .onReceive(NotificationCenter.default.publisher(for: .showFind)) { notification in
             guard let docId = notification.object as? UUID,
                   docId == documentId else { return }
@@ -86,8 +86,8 @@ struct JSONReadView: View {
         return matchIds[currentMatchIndex]
     }
 
-    private var visibleNodes: [FlatJSONNode] {
-        nodes.filter { node in
+    private func updateVisibleNodesCache() {
+        visibleNodesCache = nodes.filter { node in
             // Check if any ancestor is collapsed
             for ancestorId in node.ancestorIds {
                 if collapsed.contains(ancestorId) {
@@ -115,6 +115,7 @@ struct JSONReadView: View {
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             matchIds = []
+            matchIdSet = []
             currentMatchIndex = 0
             return
         }
@@ -125,6 +126,7 @@ struct JSONReadView: View {
                 node.matchesSearch(query) ? node.id : nil
             }
             matchIds = matches
+            matchIdSet = Set(matches)
             currentMatchIndex = 0
             if let firstMatch = matches.first {
                 expandAncestors(for: firstMatch)
@@ -205,6 +207,7 @@ struct JSONReadView: View {
         nodes = newNodes
         nodesById = Dictionary(uniqueKeysWithValues: newNodes.map { ($0.id, $0) })
         parseError = error
+        updateVisibleNodesCache()
         scheduleSearch()  // Re-run search with new nodes
         withAnimation(Theme.quickAnimation) { isLoading = false }
     }
