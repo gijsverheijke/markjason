@@ -81,7 +81,7 @@ class DocumentManager {
         }
 
         let folder = fileNamingState.folderURL ?? defaultDocumentsURL()
-        let ext = type == .markdown ? "md" : "json"
+        let ext = type.fileExtension
         let fullFilename = "\(filename).\(ext)"
         let fileURL = folder.appendingPathComponent(fullFilename)
 
