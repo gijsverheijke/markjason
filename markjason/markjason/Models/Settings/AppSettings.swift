@@ -39,11 +39,18 @@ class AppSettings {
         }
     }
 
+    var envReadMode: Bool {
+        didSet {
+            UserDefaults.standard.set(envReadMode, forKey: "envReadMode")
+        }
+    }
+
     private init() {
         self.autoSaveEnabled = UserDefaults.standard.object(forKey: "autoSaveEnabled") as? Bool ?? true
         self.hasLaunchedBefore = UserDefaults.standard.bool(forKey: "hasLaunchedBefore")
         self.markdownPreviewMode = UserDefaults.standard.bool(forKey: "markdownPreviewMode")
         self.jsonReadMode = UserDefaults.standard.bool(forKey: "jsonReadMode")
+        self.envReadMode = UserDefaults.standard.bool(forKey: "envReadMode")
 
         if let path = UserDefaults.standard.string(forKey: "lastOpenedFolderPath") {
             self.lastOpenedFolderURL = URL(fileURLWithPath: path)

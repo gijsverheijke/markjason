@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 enum DocumentType: String, CaseIterable {
     case markdown
     case json
+    case env
 
     var utType: UTType {
         switch self {
@@ -10,6 +11,8 @@ enum DocumentType: String, CaseIterable {
             return UTType(filenameExtension: "md") ?? .plainText
         case .json:
             return .json
+        case .env:
+            return UTType(filenameExtension: "env") ?? .plainText
         }
     }
 
@@ -19,6 +22,8 @@ enum DocumentType: String, CaseIterable {
             return "Markdown"
         case .json:
             return "JSON"
+        case .env:
+            return "Env"
         }
     }
 
@@ -28,6 +33,8 @@ enum DocumentType: String, CaseIterable {
             return "md"
         case .json:
             return "json"
+        case .env:
+            return "env"
         }
     }
 
@@ -37,6 +44,8 @@ enum DocumentType: String, CaseIterable {
             return "markdown"
         case .json:
             return "json"
+        case .env:
+            return "bash"  // Close enough for KEY=value highlighting
         }
     }
 
@@ -55,12 +64,19 @@ enum DocumentType: String, CaseIterable {
             return .json
         case "md", "markdown":
             return .markdown
+        case "env":
+            return .env
         default:
             return .markdown
         }
     }
 
     static func from(url: URL) -> DocumentType {
-        return from(fileExtension: url.pathExtension)
+        let ext = url.pathExtension
+        // Handle .env files (which have no extension but start with dot)
+        if url.lastPathComponent.lowercased().hasPrefix(".env") {
+            return .env
+        }
+        return from(fileExtension: ext)
     }
 }

@@ -155,7 +155,8 @@ struct ContentView: View {
                 }
 
                 let ext = url.pathExtension.lowercased()
-                if ext == "md" || ext == "markdown" || ext == "json" {
+                let filename = url.lastPathComponent.lowercased()
+                if ext == "md" || ext == "markdown" || ext == "json" || ext == "env" || filename.hasPrefix(".env") {
                     DispatchQueue.main.async {
                         documentManager.openDocument(at: url)
                         fileBrowserViewModel.revealFile(at: url)
@@ -173,6 +174,7 @@ struct DocumentEditorView: View, Equatable {
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
     @State private var isJSONReadMode = false
+    @State private var isEnvReadMode = false
     @State private var isToolbarHovered = false
 
     static func == (lhs: DocumentEditorView, rhs: DocumentEditorView) -> Bool {
@@ -222,6 +224,11 @@ struct DocumentEditorView: View, Equatable {
                         }
                         JSONValidityBadge(result: jsonValidationViewModel.validationResult)
                     }
+                    
+                    // Env mode toggle
+                    if document.documentType == .env {
+                        EnvModeToggle(isReadMode: $isEnvReadMode)
+                    }
 
                     // Auto-save indicator (shows on hover)
                     AutoSaveIndicator(state: autoSaveService.state, isEnabled: $bindableAutoSave.isEnabled)
@@ -262,6 +269,10 @@ struct DocumentEditorView: View, Equatable {
                 // Restore last used mode for JSON
                 isJSONReadMode = AppSettings.shared.jsonReadMode
             }
+            if document.documentType == .env {
+                // Restore last used mode for Env
+                isEnvReadMode = AppSettings.shared.envReadMode
+            }
         }
         .onChange(of: jsonValidationViewModel.isValid) { _, isValid in
             // Switch back to raw mode if JSON becomes invalid
@@ -294,6 +305,16 @@ struct DocumentEditorView: View, Equatable {
             withAnimation(Theme.quickAnimation) {
                 isJSONReadMode.toggle()
                 AppSettings.shared.jsonReadMode = isJSONReadMode
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleEnvReadMode)) { notification in
+            guard let docId = notification.object as? UUID,
+                  docId == document.id,
+                  document.documentType == .env else { return }
+
+            withAnimation(Theme.quickAnimation) {
+                isEnvReadMode.toggle()
+                AppSettings.shared.envReadMode = isEnvReadMode
             }
         }
     }
@@ -343,6 +364,33 @@ struct DocumentEditorView: View, Equatable {
                     documentId: document.id
                 )
             }
+        case .env:
+            if isEnvReadMode {
+                EnvReadView(text: document.text, documentId: document.id)
+            } else {
+                envEditor
+            }
+        }
+    }
+    
+    private var envEditor: some View {
+        EditorFindOverlay(
+            text: Binding(
+                get: { document.text },
+                set: { document.updateText($0) }
+            ),
+            documentId: document.id
+        ) { topInset in
+            SyntaxTextView(
+                text: Binding(
+                    get: { document.text },
+                    set: { document.updateText($0) }
+                ),
+                language: "bash",
+                documentId: document.id,
+                additionalTopInset: topInset
+            )
+            .background(Theme.editorBackgroundColor)
         }
     }
 
@@ -457,6 +505,7 @@ extension Notification.Name {
     static let folderOpened = Notification.Name("folderOpened")
     static let jumpToJSONError = Notification.Name("jumpToJSONError")
     static let toggleJSONReadMode = Notification.Name("toggleJSONReadMode")
+    static let toggleEnvReadMode = Notification.Name("toggleEnvReadMode")
     static let showFind = Notification.Name("showFind")
     static let selectFindMatch = Notification.Name("selectFindMatch")
     static let updateFindHighlights = Notification.Name("updateFindHighlights")

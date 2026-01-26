@@ -159,6 +159,7 @@ struct FileNamingDialog: View {
         HStack(spacing: 0) {
             typeButton(type: .markdown, label: ".md")
             typeButton(type: .json, label: ".json")
+            typeButton(type: .env, label: ".env")
         }
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)

@@ -420,13 +420,29 @@ struct FileTreeRow: View {
                 .foregroundColor(Theme.tertiaryTextColor)
                 .font(.system(size: 12))
         } else if let fileType = item.fileType {
-            Image(systemName: fileType == .markdown ? "doc.text" : "curlybraces")
-                .foregroundColor(fileType == .markdown ? Theme.markdownColor.opacity(0.7) : Theme.jsonColor.opacity(0.7))
+            Image(systemName: iconName(for: fileType))
+                .foregroundColor(iconColor(for: fileType))
                 .font(.system(size: 12))
         } else {
             Image(systemName: "doc")
                 .foregroundColor(Theme.tertiaryTextColor)
                 .font(.system(size: 12))
+        }
+    }
+    
+    private func iconName(for type: DocumentType) -> String {
+        switch type {
+        case .markdown: return "doc.text"
+        case .json: return "curlybraces"
+        case .env: return "key.fill"
+        }
+    }
+    
+    private func iconColor(for type: DocumentType) -> Color {
+        switch type {
+        case .markdown: return Theme.markdownColor.opacity(0.7)
+        case .json: return Theme.jsonColor.opacity(0.7)
+        case .env: return Theme.envColor.opacity(0.7)
         }
     }
 }

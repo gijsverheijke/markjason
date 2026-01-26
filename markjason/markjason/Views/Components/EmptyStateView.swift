@@ -7,7 +7,7 @@ struct EmptyStateView: View {
         VStack(spacing: Theme.largePadding) {
             Spacer()
 
-            Image(systemName: documentType == .markdown ? "doc.text" : "curlybraces")
+            Image(systemName: iconName)
                 .font(.system(size: 48))
                 .foregroundColor(Theme.tertiaryTextColor)
 
@@ -21,16 +21,32 @@ struct EmptyStateView: View {
                     .foregroundColor(Theme.tertiaryTextColor)
             }
 
-            if documentType == .markdown {
-                markdownHints
-            } else {
-                jsonHints
-            }
+            hints
 
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.editorBackgroundColor)
+    }
+    
+    private var iconName: String {
+        switch documentType {
+        case .markdown: return "doc.text"
+        case .json: return "curlybraces"
+        case .env: return "key.fill"
+        }
+    }
+    
+    @ViewBuilder
+    private var hints: some View {
+        switch documentType {
+        case .markdown:
+            markdownHints
+        case .json:
+            jsonHints
+        case .env:
+            envHints
+        }
     }
 
     private var markdownHints: some View {
@@ -62,12 +78,27 @@ struct EmptyStateView: View {
         )
         .padding(.top, Theme.largePadding)
     }
+    
+    private var envHints: some View {
+        VStack(alignment: .leading, spacing: Theme.smallPadding) {
+            hintRow("KEY=value", description: "Set a variable")
+            hintRow("# comment", description: "Add a comment")
+            hintRow("export KEY=value", description: "Export variable")
+        }
+        .font(.system(size: 12, design: .monospaced))
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: Theme.mediumRadius)
+                .fill(Theme.tertiaryBackgroundColor)
+        )
+        .padding(.top, Theme.largePadding)
+    }
 
     private func hintRow(_ code: String, description: String) -> some View {
         HStack {
             Text(code)
                 .foregroundColor(Theme.accentColor)
-                .frame(width: 100, alignment: .leading)
+                .frame(width: 120, alignment: .leading)
             Text(description)
                 .foregroundColor(Theme.tertiaryTextColor)
         }
@@ -78,6 +109,7 @@ struct EmptyStateView: View {
     HStack {
         EmptyStateView(documentType: .markdown)
         EmptyStateView(documentType: .json)
+        EmptyStateView(documentType: .env)
     }
-    .frame(width: 800, height: 400)
+    .frame(width: 1200, height: 400)
 }

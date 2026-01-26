@@ -8,7 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		AAAB404327A101 /* JSONModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAF23CEB51100 /* JSONModeToggle.swift */; };
+		AAAENVTOG001 /* EnvModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVTOG002 /* EnvModeToggle.swift */; };
 		AAA193B0A18103 /* JSONReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62102 /* JSONReadView.swift */; };
+		AAAENV001 /* EnvReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENV002 /* EnvReadView.swift */; };
 		AAA193B0A18104 /* FindBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62103 /* FindBarView.swift */; };
 		AAA193B0A18105 /* EditorFindOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62104 /* EditorFindOverlay.swift */; };
 
@@ -93,7 +95,9 @@
 
 /* Begin PBXFileReference section */
 		AAAF23CEB51100 /* JSONModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONModeToggle.swift; sourceTree = "<group>"; };
+		AAAENVTOG002 /* EnvModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvModeToggle.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
+		AAAENV002 /* EnvReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvReadView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62103 /* FindBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBarView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62104 /* EditorFindOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFindOverlay.swift; sourceTree = "<group>"; };
 
@@ -373,6 +377,7 @@
 				AAA00002021 /* MarkdownPreviewView.swift */,
 				AAA00002022 /* JSONEditorView.swift */,
 				AAA1EEB4F62102 /* JSONReadView.swift */,
+				AAAENV002 /* EnvReadView.swift */,
 				AAA1EEB4F62103 /* FindBarView.swift */,
 				AAA1EEB4F62104 /* EditorFindOverlay.swift */,
 
@@ -387,6 +392,7 @@
 				AAA00002024 /* AutoSaveIndicator.swift */,
 				AAA00002025 /* JSONValidityBadge.swift */,
 				AAAF23CEB51100 /* JSONModeToggle.swift */,
+				AAAENVTOG002 /* EnvModeToggle.swift */,
 
 				AAA00002026 /* ModeToggle.swift */,
 				AAA00002027 /* EmptyStateView.swift */,
@@ -607,7 +613,9 @@
 				AAA00001024 /* AutoSaveIndicator.swift in Sources */,
 				AAA00001025 /* JSONValidityBadge.swift in Sources */,
 				AAAB404327A101 /* JSONModeToggle.swift in Sources */,
+				AAAENVTOG001 /* EnvModeToggle.swift in Sources */,
 				AAA193B0A18103 /* JSONReadView.swift in Sources */,
+				AAAENV001 /* EnvReadView.swift in Sources */,
 				AAA193B0A18104 /* FindBarView.swift in Sources */,
 				AAA193B0A18105 /* EditorFindOverlay.swift in Sources */,
 

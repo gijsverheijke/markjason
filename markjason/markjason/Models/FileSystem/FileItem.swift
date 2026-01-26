@@ -29,11 +29,15 @@ class FileItem: Identifiable, Hashable {
             self.isSupportedFile = false
         } else {
             let ext = url.pathExtension.lowercased()
+            let filename = url.lastPathComponent.lowercased()
             if ext == "md" || ext == "markdown" {
                 self.fileType = .markdown
                 self.isSupportedFile = true
             } else if ext == "json" {
                 self.fileType = .json
+                self.isSupportedFile = true
+            } else if ext == "env" || filename.hasPrefix(".env") {
+                self.fileType = .env
                 self.isSupportedFile = true
             } else {
                 self.fileType = nil

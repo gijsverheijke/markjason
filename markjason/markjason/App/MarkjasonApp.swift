@@ -73,6 +73,8 @@ struct MarkjasonApp: App {
                             }
                         } else if doc.documentType == .json {
                             NotificationCenter.default.post(name: .toggleJSONReadMode, object: doc.id)
+                        } else if doc.documentType == .env {
+                            NotificationCenter.default.post(name: .toggleEnvReadMode, object: doc.id)
                         }
                     }
                 }
