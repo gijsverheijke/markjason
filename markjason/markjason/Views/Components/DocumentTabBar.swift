@@ -155,15 +155,33 @@ struct DocumentTab: View, Equatable {
         lhs.isSelected == rhs.isSelected &&
         lhs.document.id == rhs.document.id &&
         lhs.document.displayName == rhs.document.displayName &&
-        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges
+        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
+        lhs.document.documentType == rhs.document.documentType
     }
 
     private var canRename: Bool {
         document.url != nil
     }
 
+    /// Color for the file type indicator dot
+    private var fileTypeColor: Color {
+        switch document.documentType {
+        case .markdown:
+            return Theme.markdownColor
+        case .json:
+            return Theme.jsonColor
+        case .env:
+            return Theme.envColor
+        }
+    }
+
     var body: some View {
         HStack(spacing: 6) {
+            // File type indicator dot (subtle)
+            Circle()
+                .fill(fileTypeColor.opacity(isSelected ? 0.8 : 0.5))
+                .frame(width: 5, height: 5)
+
             // Document name
             Text(document.displayName)
                 .font(Theme.uiFont)

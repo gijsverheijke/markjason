@@ -175,7 +175,7 @@ struct FileBrowserView: View {
             HStack(spacing: 0) {
                 Text("#")
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundColor(Color(hex: "22c55e"))
+                    .foregroundColor(Color(hex: "3b82f6"))
                 Text("{}")
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .foregroundColor(Color(hex: "f59e0b"))

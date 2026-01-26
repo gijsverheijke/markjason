@@ -69,7 +69,7 @@ struct FileNamingDialog: View {
             HStack(spacing: Theme.smallPadding) {
                 Text("#")
                     .font(.system(size: 20, weight: .bold, design: .monospaced))
-                    .foregroundColor(Color(hex: "22c55e"))
+                    .foregroundColor(Color(hex: "3b82f6"))
                 Text(title)
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(Theme.primaryTextColor)

@@ -6,7 +6,7 @@ struct LogoView: View {
     
     // Brand colors from landing page
     private let backgroundColor = Color(hex: "0a0a0b")
-    private let hashColor = Color(hex: "22c55e")      // Green
+    private let hashColor = Color(hex: "3b82f6")      // Blue
     private let braceColor = Color(hex: "f59e0b")     // Orange/amber
     
     private var cornerRadius: CGFloat {
@@ -47,7 +47,7 @@ struct LogoView: View {
 struct LogoGlyph: View {
     let size: CGFloat
     
-    private let hashColor = Color(hex: "22c55e")      // Green
+    private let hashColor = Color(hex: "3b82f6")      // Blue
     private let braceColor = Color(hex: "f59e0b")     // Orange/amber
     
     private var hashSize: CGFloat {
