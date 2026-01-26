@@ -328,6 +328,15 @@ class DocumentManager {
         alert.runModal()
     }
 
+    private func showSaveError(_ error: Error, for url: URL) {
+        let alert = NSAlert()
+        alert.messageText = "Couldn't Save File"
+        alert.informativeText = "Failed to save '\(url.lastPathComponent)': \(error.localizedDescription)"
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
     /// Close a document
     func closeDocument(id: UUID) {
         guard let index = openDocuments.firstIndex(where: { $0.id == id }) else { return }
@@ -411,9 +420,13 @@ class DocumentManager {
 
         if let url = document.url {
             // Save to existing URL
-            try? document.text.write(to: url, atomically: true, encoding: .utf8)
-            document.hasUnsavedChanges = false
-            document.originalText = document.text
+            do {
+                try document.text.write(to: url, atomically: true, encoding: .utf8)
+                document.hasUnsavedChanges = false
+                document.originalText = document.text
+            } catch {
+                showSaveError(error, for: url)
+            }
         } else {
             // Prompt for save location
             saveDocumentAs(id: id)
@@ -434,12 +447,16 @@ class DocumentManager {
         }
         panel.nameFieldStringValue = document.displayName
 
-        panel.begin { response in
+        panel.begin { [weak self] response in
             if response == .OK, let url = panel.url {
-                try? document.text.write(to: url, atomically: true, encoding: .utf8)
-                document.url = url
-                document.hasUnsavedChanges = false
-                document.originalText = document.text
+                do {
+                    try document.text.write(to: url, atomically: true, encoding: .utf8)
+                    document.url = url
+                    document.hasUnsavedChanges = false
+                    document.originalText = document.text
+                } catch {
+                    self?.showSaveError(error, for: url)
+                }
             }
         }
     }
