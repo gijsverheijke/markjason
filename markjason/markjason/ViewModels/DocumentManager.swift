@@ -134,7 +134,7 @@ class DocumentManager {
 
     /// Confirm rename - validates and renames/moves the file on disk
     func confirmRename(newFilename: String) {
-        guard case .rename(let documentId, let currentName) = fileNamingState.mode,
+        guard case .rename(let documentId, _) = fileNamingState.mode,
               let document = openDocuments.first(where: { $0.id == documentId }),
               let oldURL = document.url else { return }
 

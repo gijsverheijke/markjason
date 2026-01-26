@@ -518,9 +518,7 @@ class SyntaxHighlightingTextView: NSTextView {
 
     func configureFindBar(container: NSScrollView) {
         textFinder.client = self
-        if let barContainer = container as? NSTextFinderBarContainer {
-            textFinder.findBarContainer = barContainer
-        }
+        textFinder.findBarContainer = container
         textFinder.isIncrementalSearchingEnabled = true
     }
 

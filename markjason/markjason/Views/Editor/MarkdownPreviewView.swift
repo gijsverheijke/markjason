@@ -381,8 +381,10 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 guard !Task.isCancelled else { return }
                 
                 // Only UI updates on main thread
-                await MainActor.run {
-                    self?.applyRenderedContent(rendered, restoreScroll: restoreScroll)
+                // Note: nonisolated(unsafe) needed because NSAttributedString is non-Sendable
+                nonisolated(unsafe) let sendableRendered = rendered
+                await MainActor.run { [weak self] in
+                    self?.applyRenderedContent(sendableRendered, restoreScroll: restoreScroll)
                 }
             }
         }
@@ -490,9 +492,7 @@ class DoubleClickTextView: NSTextView {
 
     func configureFindBar(container: NSScrollView) {
         textFinder.client = self
-        if let barContainer = container as? NSTextFinderBarContainer {
-            textFinder.findBarContainer = barContainer
-        }
+        textFinder.findBarContainer = container
         textFinder.isIncrementalSearchingEnabled = true
     }
 
