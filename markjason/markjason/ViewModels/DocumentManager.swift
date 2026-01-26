@@ -178,6 +178,11 @@ class DocumentManager {
         document.url = newURL
         document.documentType = newType
         document.needsRenamePrompt = false
+        
+        // Clear ENV suggestion if renamed to .env
+        if newType == .env {
+            document.suggestEnvExtension = false
+        }
 
         // Close the dialog
         fileNamingState.reset()
