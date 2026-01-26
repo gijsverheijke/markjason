@@ -4,6 +4,22 @@ Collected from user feedback (Mark, Jan 2026)
 
 ---
 
+## Next Up
+
+### Rename + Move UX
+**Problem:** Scratchpad files land in sandboxed container. Need easy way to rename AND move in one step.
+
+**Solution:**
+- Rename dialog includes **location picker**
+- Default: current folder
+- Quick option: "Move to Documents" 
+- Or "Choose folder..." for custom location
+- Rename + move happen together in one action
+
+**Also:** Move the "Rename me" badge from tab bar to **editor header area** — more prominent, near the filename display.
+
+---
+
 ## High Value
 
 ### Copy as Image (Export to WhatsApp)
@@ -32,6 +48,17 @@ Think: Carbon/Ray.so but for markdown output.
 **Solution:** Use local LLM to help generate/format complex tables? Or convert to richer format?
 
 *Needs more thought on UX*
+
+---
+
+## Not Now
+
+### Scratchpad Browser
+**Concept:** Sidebar section showing all files in the scratchpad/container folder — an "inbox" of unsorted captures.
+
+**Why not now:** Rename+Move UX solves the immediate pain. Browser is nice-to-have for power users with lots of scratch files.
+
+**When to revisit:** If users accumulate many scratch files and lose track of them.
 
 ---
 
