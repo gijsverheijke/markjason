@@ -18,6 +18,11 @@ struct MarkjasonApp: App {
                     documentManager.newDocument()
                 }
                 .keyboardShortcut("n", modifiers: .command)
+
+                Button("New from Clipboard") {
+                    documentManager.newDocumentFromClipboard()
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
             }
 
             CommandGroup(replacing: .saveItem) {

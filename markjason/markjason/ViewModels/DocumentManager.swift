@@ -66,6 +66,7 @@ class DocumentManager {
         fileNamingState.mode = .rename(documentId: document.id, currentName: url.lastPathComponent)
         fileNamingState.filename = nameWithoutExtension
         fileNamingState.folderURL = url.deletingLastPathComponent()
+        fileNamingState.selectedType = document.documentType
         fileNamingState.errorMessage = nil
         fileNamingState.isPresented = true
     }
@@ -144,7 +145,9 @@ class DocumentManager {
         }
 
         let folder = oldURL.deletingLastPathComponent()
-        let ext = oldURL.pathExtension
+        // Use selected type from dialog if available, otherwise preserve original extension
+        let newType = fileNamingState.selectedType ?? document.documentType
+        let ext = newType.fileExtension
         let fullFilename = "\(newFilename).\(ext)"
         let newURL = folder.appendingPathComponent(fullFilename)
 
@@ -170,6 +173,8 @@ class DocumentManager {
 
         // Update the document
         document.url = newURL
+        document.documentType = newType
+        document.needsRenamePrompt = false
 
         // Close the dialog
         fileNamingState.reset()
@@ -203,6 +208,111 @@ class DocumentManager {
     private func defaultDocumentsURL() -> URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
+    }
+
+    // MARK: - Scratchpad / Quick Paste
+
+    private func scratchpadFolderURL() -> URL? {
+        guard let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        return documentsURL.appendingPathComponent("markjason")
+    }
+
+    private func ensureScratchpadFolder() -> URL? {
+        guard let folder = scratchpadFolderURL() else { return nil }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return folder
+        } catch {
+            print("Failed to create scratchpad folder: \(error)")
+            return nil
+        }
+    }
+
+    /// Create a new document from clipboard content (Cmd+Shift+N)
+    func newDocumentFromClipboard() {
+        // 1. Get clipboard content
+        guard let clipboardString = NSPasteboard.general.string(forType: .string) else {
+            showClipboardError()
+            return
+        }
+
+        // 2. Detect format
+        let documentType = DocumentType.from(content: clipboardString)
+
+        // 3. Check auto-save setting
+        let autoSaveEnabled = AppSettings.shared.autoSaveEnabled
+
+        var fileURL: URL? = nil
+
+        if autoSaveEnabled {
+            // Generate filename with seconds for uniqueness
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+            let timestamp = formatter.string(from: Date())
+            let filename = "scratch-\(timestamp).\(documentType.fileExtension)"
+
+            // Ensure scratchpad folder exists
+            guard let folder = ensureScratchpadFolder() else {
+                showFolderError()
+                return
+            }
+
+            // Save file
+            fileURL = folder.appendingPathComponent(filename)
+            do {
+                try clipboardString.write(to: fileURL!, atomically: true, encoding: .utf8)
+            } catch {
+                showSaveError(error)
+                return
+            }
+        }
+
+        // Create and open document (with or without file URL)
+        let document = OpenDocument(
+            url: fileURL,
+            text: clipboardString,
+            documentType: documentType
+        )
+        document.hasUnsavedChanges = !autoSaveEnabled  // Unsaved if no file
+        document.originalText = clipboardString
+        document.needsRenamePrompt = autoSaveEnabled  // Only show badge if saved to disk
+
+        openDocuments.append(document)
+        selectedDocumentId = document.id
+
+        // Refresh file browser if we created a file
+        if autoSaveEnabled {
+            NotificationCenter.default.post(name: .fileBrowserShouldRefresh, object: nil)
+        }
+    }
+
+    private func showClipboardError() {
+        let alert = NSAlert()
+        alert.messageText = "No Text Content"
+        alert.informativeText = "The clipboard doesn't contain any text content to paste."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    private func showFolderError() {
+        let alert = NSAlert()
+        alert.messageText = "Couldn't Create Scratchpad Folder"
+        alert.informativeText = "Unable to create the scratchpad folder in your Documents directory. Please check your permissions."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    private func showSaveError(_ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = "Couldn't Save File"
+        alert.informativeText = "Failed to save the file: \(error.localizedDescription)"
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
     }
 
     /// Close a document
@@ -333,6 +443,7 @@ class OpenDocument: Identifiable, ObservableObject {
     var originalText: String
     var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
     var scrollSourceLine: Int = 0
+    var needsRenamePrompt: Bool = false
 
     var displayName: String {
         if let url = url {

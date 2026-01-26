@@ -14,15 +14,7 @@ struct FileNamingDialog: View {
     }
 
     private var documentType: DocumentType {
-        if isCreateMode {
-            return selectedType
-        }
-        switch state.mode {
-        case .create(let type):
-            return type
-        case .rename(_, let currentName):
-            return currentName.hasSuffix(".json") ? .json : .markdown
-        }
+        selectedType
     }
 
     private var title: String {
@@ -57,10 +49,8 @@ struct FileNamingDialog: View {
                     .foregroundColor(Theme.primaryTextColor)
             }
 
-            // File type picker (only in create mode)
-            if isCreateMode {
-                fileTypePicker
-            }
+            // File type picker
+            fileTypePicker
 
             // Filename input
             VStack(alignment: .leading, spacing: Theme.smallPadding) {
@@ -139,18 +129,23 @@ struct FileNamingDialog: View {
         .shadow(color: .black.opacity(0.4), radius: 30, x: 0, y: 15)
         .onAppear {
             // Initialize selected type from state
-            if case .create(let type) = state.mode {
+            switch state.mode {
+            case .create(let type):
                 selectedType = type
+            case .rename:
+                selectedType = state.selectedType ?? .markdown
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 isTextFieldFocused = true
             }
         }
         .onChange(of: selectedType) { _, newType in
-            // Update the state mode when type changes
+            // Update the state when type changes
             if isCreateMode {
                 state.mode = .create(type: newType)
             }
+            // Always update selectedType so DocumentManager can access it
+            state.selectedType = newType
         }
         .animation(Theme.quickAnimation, value: state.errorMessage)
     }

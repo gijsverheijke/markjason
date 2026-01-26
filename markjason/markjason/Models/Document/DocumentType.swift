@@ -79,4 +79,22 @@ enum DocumentType: String, CaseIterable {
         }
         return from(fileExtension: ext)
     }
+
+    /// Detect document type from content (used for clipboard paste)
+    /// Defaults to markdown, detects JSON if valid
+    static func from(content: String) -> DocumentType {
+        // Size check - skip JSON detection for large content (>1MB)
+        guard content.utf8.count <= 1_000_000 else { return .markdown }
+
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // JSON detection - must start with { or [ to be valid JSON
+        if (trimmed.hasPrefix("{") || trimmed.hasPrefix("[")),
+           let data = trimmed.data(using: .utf8),
+           (try? JSONSerialization.jsonObject(with: data)) != nil {
+            return .json
+        }
+
+        return .markdown
+    }
 }

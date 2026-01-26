@@ -22,10 +22,12 @@ struct FileNamingDialogState {
     var filename: String = ""
     var errorMessage: String? = nil
     var folderURL: URL? = nil
+    var selectedType: DocumentType? = nil
 
     mutating func reset() {
         isPresented = false
         filename = ""
         errorMessage = nil
+        selectedType = nil
     }
 }
