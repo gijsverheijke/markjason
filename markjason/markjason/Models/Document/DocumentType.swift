@@ -97,4 +97,33 @@ enum DocumentType: String, CaseIterable {
 
         return .markdown
     }
+
+    /// Check if content looks like an ENV file (for suggestion prompt, not auto-detection)
+    /// Returns true if 2+ of the first 5 non-empty, non-comment lines match KEY=value pattern
+    static func looksLikeEnv(content: String) -> Bool {
+        let lines = content.components(separatedBy: .newlines).prefix(10)
+        let envPattern = #"^[A-Za-z_][A-Za-z0-9_]*=.+"#
+        guard let regex = try? NSRegularExpression(pattern: envPattern) else { return false }
+
+        var envLineCount = 0
+        var checkedLines = 0
+
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            // Skip empty lines and comments
+            if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
+
+            checkedLines += 1
+            let range = NSRange(trimmed.startIndex..., in: trimmed)
+            if regex.firstMatch(in: trimmed, range: range) != nil {
+                envLineCount += 1
+            }
+
+            // Only check first 5 non-empty, non-comment lines
+            if checkedLines >= 5 { break }
+        }
+
+        // If 2+ of first 5 lines match KEY=value pattern, suggest .env
+        return envLineCount >= 2
+    }
 }

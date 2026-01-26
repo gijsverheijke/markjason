@@ -279,6 +279,11 @@ class DocumentManager {
         document.originalText = clipboardString
         document.needsRenamePrompt = autoSaveEnabled  // Only show badge if saved to disk
 
+        // Check if markdown content looks like ENV (suggest but don't auto-apply)
+        if documentType == .markdown && DocumentType.looksLikeEnv(content: clipboardString) {
+            document.suggestEnvExtension = true
+        }
+
         openDocuments.append(document)
         selectedDocumentId = document.id
 
@@ -444,6 +449,7 @@ class OpenDocument: Identifiable, ObservableObject {
     var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
     var scrollSourceLine: Int = 0
     var needsRenamePrompt: Bool = false
+    var suggestEnvExtension: Bool = false
 
     var displayName: String {
         if let url = url {

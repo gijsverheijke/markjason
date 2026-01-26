@@ -183,7 +183,8 @@ struct DocumentEditorView: View, Equatable {
         lhs.document.text == rhs.document.text &&
         lhs.document.isRenderMode == rhs.document.isRenderMode &&
         lhs.document.url == rhs.document.url &&
-        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges
+        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
+        lhs.document.suggestEnvExtension == rhs.document.suggestEnvExtension
     }
 
     var body: some View {
@@ -255,10 +256,26 @@ struct DocumentEditorView: View, Equatable {
                 .onHover { hovering in
                     isToolbarHovered = hovering
                 }
+
+                // ENV suggestion banner - non-intrusive nudge
+                if document.suggestEnvExtension {
+                    EnvSuggestionBanner(
+                        onAccept: {
+                            acceptEnvSuggestion()
+                        },
+                        onDismiss: {
+                            withAnimation(Theme.quickAnimation) {
+                                document.suggestEnvExtension = false
+                            }
+                        }
+                    )
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
                 
                 Spacer()
             }
         }
+        .animation(Theme.quickAnimation, value: document.suggestEnvExtension)
         .background(Theme.editorBackgroundColor)
         .onChange(of: document.text) { _, newValue in
             handleTextChange(newValue)
@@ -426,6 +443,43 @@ struct DocumentEditorView: View, Equatable {
 
         if document.documentType == .json {
             jsonValidationViewModel.validate(newText)
+        }
+    }
+
+    /// Accept the .env suggestion: rename file and update document type
+    private func acceptEnvSuggestion() {
+        guard let oldURL = document.url else {
+            // No file yet - just change the type
+            document.documentType = .env
+            document.suggestEnvExtension = false
+            return
+        }
+
+        // Build new URL with .env extension
+        let folder = oldURL.deletingLastPathComponent()
+        let nameWithoutExt = oldURL.deletingPathExtension().lastPathComponent
+        let newURL = folder.appendingPathComponent("\(nameWithoutExt).env")
+
+        // Check if file already exists
+        if FileManager.default.fileExists(atPath: newURL.path) && oldURL != newURL {
+            // Can't rename - file exists. Just clear the suggestion.
+            document.suggestEnvExtension = false
+            return
+        }
+
+        // Rename the file
+        do {
+            try FileManager.default.moveItem(at: oldURL, to: newURL)
+            document.url = newURL
+            document.documentType = .env
+            document.suggestEnvExtension = false
+
+            // Notify file browser to refresh
+            NotificationCenter.default.post(name: .fileBrowserShouldRefresh, object: nil)
+        } catch {
+            // Failed to rename - just clear the suggestion
+            print("Failed to rename file to .env: \(error)")
+            document.suggestEnvExtension = false
         }
     }
 }
