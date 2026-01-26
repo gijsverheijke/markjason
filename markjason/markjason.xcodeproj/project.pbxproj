@@ -44,6 +44,7 @@
 		AAA00001025 /* JSONValidityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002025 /* JSONValidityBadge.swift */; };
 		AAA00001026 /* ModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002026 /* ModeToggle.swift */; };
 		AAA00001027 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002027 /* EmptyStateView.swift */; };
+		AAALOGO001 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAALOGO002 /* LogoView.swift */; };
 		AAA00001028 /* DefaultAppPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002028 /* DefaultAppPromptView.swift */; };
 		AAA00001029 /* SyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002029 /* SyntaxHighlighter.swift */; };
 		AAA00001030 /* MarkdownRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002030 /* MarkdownRenderer.swift */; };
@@ -128,6 +129,7 @@
 		AAA00002025 /* JSONValidityBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidityBadge.swift; sourceTree = "<group>"; };
 		AAA00002026 /* ModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeToggle.swift; sourceTree = "<group>"; };
 		AAA00002027 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		AAALOGO002 /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		AAA00002028 /* DefaultAppPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultAppPromptView.swift; sourceTree = "<group>"; };
 		AAA00002029 /* SyntaxHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntaxHighlighter.swift; sourceTree = "<group>"; };
 		AAA00002030 /* MarkdownRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownRenderer.swift; sourceTree = "<group>"; };
@@ -388,6 +390,7 @@
 
 				AAA00002026 /* ModeToggle.swift */,
 				AAA00002027 /* EmptyStateView.swift */,
+				AAALOGO002 /* LogoView.swift */,
 				AAA00002041 /* DocumentTabBar.swift */,
 				AAA00002071 /* FileNamingDialog.swift */,
 				AAA00002072 /* MarkdownSyntaxGuideView.swift */,
@@ -610,6 +613,7 @@
 
 				AAA00001026 /* ModeToggle.swift in Sources */,
 				AAA00001027 /* EmptyStateView.swift in Sources */,
+				AAALOGO001 /* LogoView.swift in Sources */,
 				AAA00001028 /* DefaultAppPromptView.swift in Sources */,
 				AAA00001029 /* SyntaxHighlighter.swift in Sources */,
 				AAA00001030 /* MarkdownRenderer.swift in Sources */,

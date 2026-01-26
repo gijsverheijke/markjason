@@ -390,10 +390,8 @@ struct WelcomeView: View {
         VStack(spacing: 32) {
             Spacer()
 
-            // Minimal logo mark
-            Text("mj")
-                .font(.system(size: 48, weight: .light, design: .monospaced))
-                .foregroundColor(Theme.tertiaryTextColor)
+            // App logo
+            LogoGlyph(size: 80)
                 .accessibilityIdentifier("welcomeIcon")
 
             VStack(spacing: 8) {
