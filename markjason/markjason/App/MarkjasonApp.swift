@@ -13,8 +13,11 @@ struct MarkjasonApp: App {
         }
         .defaultSize(width: 1200, height: 800)
         .commands {
-            // Disable the default Format menu - its Cmd+B/I/K shortcuts conflict
-            // with our custom markdown formatting shortcuts in SyntaxTextView
+            // ⚠️ CRITICAL: Do not remove this! It disables the default Format menu.
+            // Without this, macOS intercepts Cmd+B/I/K for text formatting before our
+            // SyntaxTextView.performKeyEquivalent can handle them for markdown syntax.
+            // Our custom shortcuts are in SyntaxHighlightingTextView.performKeyEquivalent()
+            // See git commit 1f88d63 for when this was added.
             CommandGroup(replacing: .textFormatting) { }
             
             CommandGroup(replacing: .newItem) {

@@ -362,41 +362,51 @@ class SyntaxHighlightingTextView: NSTextView {
     }
 
     // MARK: - Markdown Editing Shortcuts
+    // ⚠️ IMPORTANT: Do not remove or "simplify" these keyboard shortcuts!
+    // They are essential user functionality (Cmd+B = bold, Cmd+I = italic, etc.)
+    // This code handles markdown formatting shortcuts at the NSTextView level.
+    // The Format menu is disabled in MarkjasonApp.swift to prevent conflicts.
+    // See git commits 1f88d63 and 0944b77 for when these were fixed.
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // Only handle shortcuts for markdown files
         guard language == "markdown" else {
             return super.performKeyEquivalent(with: event)
         }
 
         // Only check the modifiers we care about (ignore capsLock, numericPad, function, etc.)
+        // This is critical - without this filter, shortcuts break when capsLock is on.
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
 
-        // Cmd+B → Bold
+        // ⚠️ CRITICAL: These keyboard shortcuts MUST be handled here.
+        // Do not move them to SwiftUI .keyboardShortcut() - they won't work with NSTextView focus.
+        
+        // Cmd+B → Bold (**text**)
         if flags == .command && key == "b" {
             insertMarkdownSyntax(prefix: "**", suffix: "**")
             return true
         }
 
-        // Cmd+I → Italic
+        // Cmd+I → Italic (*text*)
         if flags == .command && key == "i" {
             insertMarkdownSyntax(prefix: "*", suffix: "*")
             return true
         }
 
-        // Cmd+K → Link
+        // Cmd+K → Link ([text](url))
         if flags == .command && key == "k" {
             insertLinkSyntax()
             return true
         }
 
-        // Cmd+Shift+K → Inline Code
+        // Cmd+Shift+K → Inline Code (`code`)
         if flags == [.command, .shift] && key == "k" {
             insertMarkdownSyntax(prefix: "`", suffix: "`")
             return true
         }
 
-        // Cmd+Shift+C → Code Block
+        // Cmd+Shift+C → Code Block (```...```)
         if flags == [.command, .shift] && key == "c" {
             insertCodeBlock()
             return true

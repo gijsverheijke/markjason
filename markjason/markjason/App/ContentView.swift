@@ -408,7 +408,10 @@ struct DocumentEditorView: View, Equatable {
                 }
                 .equatable()
             } else {
+                // ⚠️ IMPORTANT: Keyboard shortcuts (Cmd+B/I/K) are handled in SyntaxTextView's
+                // performKeyEquivalent method. Do NOT remove this or replace with a different editor.
                 syntaxEditor(language: "markdown")
+                    .id("markdown-editor") // View identity to prevent SwiftUI view reuse issues
             }
         case .json:
             if isJSONReadMode && jsonValidationViewModel.isValid {
@@ -428,10 +431,16 @@ struct DocumentEditorView: View, Equatable {
                 EnvReadView(text: document.text, documentId: document.id)
             } else {
                 syntaxEditor(language: "bash")
+                    .id("env-editor") // View identity to prevent SwiftUI view reuse issues
             }
         }
     }
     
+    // ⚠️ IMPORTANT: This function creates the syntax-highlighted editor for markdown and env files.
+    // The 'language' parameter is passed to SyntaxTextView, which uses it to:
+    // 1. Apply appropriate syntax highlighting
+    // 2. Enable keyboard shortcuts (Cmd+B/I/K) for markdown files only
+    // Do NOT "simplify" this by removing the language parameter or the .id() modifiers above.
     private func syntaxEditor(language: String) -> some View {
         EditorFindOverlay(
             text: Binding(
