@@ -14,10 +14,8 @@ struct ContentView: View {
         ZStack {
             // Main content
             VStack(spacing: 0) {
-                // Tab bar - only show when multiple documents
-                if documentManager.openDocuments.count > 1 {
-                    DocumentTabBar(documentManager: documentManager)
-                }
+                // Tab bar - always visible
+                DocumentTabBar(documentManager: documentManager)
 
                 // Main content with sidebar
                 NavigationSplitView(columnVisibility: $columnVisibility) {
