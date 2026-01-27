@@ -1,11 +1,7 @@
 # BUGS and finishing touches
 
-## Content leakage between files ((!!!))
-- We have a more fundamental problem here. After switching tabs a bit, when using a shortcut like CMD+B causes the markdown syntax stars to go into ANOTHER FILE! 
-- This can never happen, this must be fixed
-
 ## Markdown read mode
-- The Read view still looks a bit cluttered. It needs a more space between lines. Make it nice
+- The Read view looks better but still a bit cluttered. It needs a more space between lines. Make it nice!
 
 ## Finishing touches
 
