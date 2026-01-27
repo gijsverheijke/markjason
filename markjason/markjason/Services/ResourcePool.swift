@@ -65,8 +65,8 @@ final class ResourcePool {
     // MARK: - Colors (warm, low contrast, easy on eyes)
 
     enum Colors {
-        // Warm off-white text - not harsh
-        static let text = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1)
+        // Soft warm gray text - easy on the eyes, not harsh
+        static let text = NSColor(red: 0.78, green: 0.76, blue: 0.74, alpha: 1)
 
         // Headings - blue gradient matching Raw mode for consistency
         // Makes scanning documents much easier
@@ -119,14 +119,14 @@ final class ResourcePool {
         italicFont = quattroItalic
         tableHeaderFont = monoBold
 
-        // Heading fonts - clear hierarchy
+        // Heading fonts - clear hierarchy (refined sizes)
         headingFonts = [
-            1: NSFont(name: "iAWriterQuattroS-Bold", size: 32) ?? NSFont.boldSystemFont(ofSize: 32),
-            2: NSFont(name: "iAWriterQuattroS-Bold", size: 26) ?? NSFont.boldSystemFont(ofSize: 26),
-            3: NSFont(name: "iAWriterQuattroS-Bold", size: 22) ?? NSFont.boldSystemFont(ofSize: 22),
-            4: NSFont(name: "iAWriterQuattroS-Bold", size: 19) ?? NSFont.boldSystemFont(ofSize: 19),
-            5: NSFont(name: "iAWriterQuattroS-Bold", size: 17) ?? NSFont.boldSystemFont(ofSize: 17),
-            6: NSFont(name: "iAWriterQuattroS-Bold", size: 17) ?? NSFont.boldSystemFont(ofSize: 17)
+            1: NSFont(name: "iAWriterQuattroS-Bold", size: 28) ?? NSFont.boldSystemFont(ofSize: 28),
+            2: NSFont(name: "iAWriterQuattroS-Bold", size: 24) ?? NSFont.boldSystemFont(ofSize: 24),
+            3: NSFont(name: "iAWriterQuattroS-Bold", size: 20) ?? NSFont.boldSystemFont(ofSize: 20),
+            4: NSFont(name: "iAWriterQuattroS-Bold", size: 18) ?? NSFont.boldSystemFont(ofSize: 18),
+            5: NSFont(name: "iAWriterQuattroS-Bold", size: 16) ?? NSFont.boldSystemFont(ofSize: 16),
+            6: NSFont(name: "iAWriterQuattroS-Bold", size: 16) ?? NSFont.boldSystemFont(ofSize: 16)
         ]
 
         // Paragraph styles - generous line height and spacing
@@ -141,7 +141,7 @@ final class ResourcePool {
             return style.copy() as! NSParagraphStyle
         }
 
-        baseParagraphStyle = makeStyle(paragraphSpacing: 12)
+        baseParagraphStyle = makeStyle(paragraphSpacing: 16)
         codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.5, paragraphSpacing: 12, spacingBefore: 8, headIndent: 20, tailIndent: -20)
         blockquoteParagraphStyle = makeStyle(paragraphSpacing: 8, headIndent: 24)
         listItemParagraphStyle = makeStyle(paragraphSpacing: 6)

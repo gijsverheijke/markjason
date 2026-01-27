@@ -185,23 +185,42 @@ struct DocumentTab: View, Equatable {
         }
     }
 
+    /// Split filename into base name and extension for colored display
+    private var fileNameParts: (baseName: String, extension: String?) {
+        let name = document.displayName
+        guard let dotIndex = name.lastIndex(of: ".") else {
+            return (name, nil)
+        }
+        let baseName = String(name[..<dotIndex])
+        let ext = String(name[dotIndex...])  // includes the dot
+        return (baseName, ext)
+    }
+
     var body: some View {
         HStack(spacing: 6) {
-            // File type indicator dot (subtle)
+            // File type indicator dot (prominent)
             Circle()
-                .fill(fileTypeColor.opacity(isSelected ? 0.8 : 0.5))
-                .frame(width: 5, height: 5)
+                .fill(fileTypeColor.opacity(isSelected ? 1.0 : 0.7))
+                .frame(width: 6, height: 6)
 
-            // Document name
-            Text(document.displayName)
-                .font(Theme.uiFont)
-                .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
-                .lineLimit(1)
-                .onTapGesture(count: 2) {
-                    if canRename {
-                        onRename()
-                    }
+            // Document name with colored extension
+            HStack(spacing: 0) {
+                let parts = fileNameParts
+                Text(parts.baseName)
+                    .font(Theme.uiFont)
+                    .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
+                if let ext = parts.extension {
+                    Text(ext)
+                        .font(Theme.uiFont)
+                        .foregroundColor(fileTypeColor)
                 }
+            }
+            .lineLimit(1)
+            .onTapGesture(count: 2) {
+                if canRename {
+                    onRename()
+                }
+            }
 
             // Unsaved indicator or close button
             if document.hasUnsavedChanges && !isHovering {
