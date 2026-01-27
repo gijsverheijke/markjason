@@ -23,15 +23,25 @@ struct ContentView: View {
                     )
                     .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                 } detail: {
-                    if let document = documentManager.selectedDocument ?? documentManager.openDocuments.first {
-                        DocumentEditorView(document: document, isSelected: true)
-                            .id(document.id)  // Force view recreation on tab switch to prevent stale state
-                    } else {
-                        WelcomeView(onOpenFolder: {
-                            fileTreeController.openFolderPicker()
-                        }, onNewDocument: {
-                            documentManager.newDocument()
-                        })
+                    // Cache all open document views - just toggle visibility for instant switching
+                    ZStack {
+                        // Keep ALL document views alive in the stack
+                        ForEach(documentManager.openDocuments) { document in
+                            DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
+                                .equatable()
+                                .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                .allowsHitTesting(document.id == documentManager.selectedDocumentId)
+                        }
+                        
+                        // Welcome view when no documents
+                        if documentManager.openDocuments.isEmpty {
+                            WelcomeView(onOpenFolder: {
+                                fileTreeController.openFolderPicker()
+                            }, onNewDocument: {
+                                documentManager.newDocument()
+                            })
+                        }
                     }
                 }
             }
@@ -467,27 +477,10 @@ struct DocumentEditorView: View, Equatable {
 
     private func handleTextChange(_ newText: String) {
         if let url = document.url {
-            // Capture document ID to verify we're saving to the right document
-            let documentId = document.id
-            
             autoSaveService.documentDidChange {
-                do {
-                    try newText.write(to: url, atomically: true, encoding: .utf8)
-                    
-                    // Only mark as saved if this is still the same document
-                    DispatchQueue.main.async {
-                        guard let doc = DocumentManager.shared.openDocuments.first(where: { $0.id == documentId }),
-                              doc.url == url else {
-                            return  // Document was closed or URL changed
-                        }
-                        doc.hasUnsavedChanges = false
-                        doc.originalText = newText
-                    }
-                } catch {
-                    // Save failed - keep hasUnsavedChanges = true and log the error
-                    print("❌ Auto-save failed for \(url.lastPathComponent): \(error.localizedDescription)")
-                    // TODO: Show user-visible error notification
-                }
+                try? newText.write(to: url, atomically: true, encoding: .utf8)
+                document.hasUnsavedChanges = false
+                document.originalText = newText
             }
         }
 
