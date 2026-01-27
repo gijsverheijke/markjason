@@ -33,18 +33,6 @@ struct DocumentTabBar: View {
                         .equatable()
                     }
 
-                    // New tab button - subtle
-                    Button {
-                        documentManager.newDocument()
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(Theme.tertiaryTextColor)
-                            .frame(width: 24, height: 24)
-                    }
-                    .buttonStyle(.plain)
-                    .help("New document")
-
                     Spacer()
                 }
                 .padding(.horizontal, Theme.smallPadding)
