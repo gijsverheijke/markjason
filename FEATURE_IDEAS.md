@@ -51,7 +51,7 @@ Ref: `docs/archive/PERFORMANCE_SIMPLICITY_REVIEW.md`
 3. **Cancel stale parses** — `parseJSONAsync()` has no cancellation. Use Task with cancellation or DispatchWorkItem.
 4. **Index nodes by ID** — Linear lookups in `expandAncestors`. Maintain `[Int: FlatJSONNode]` map.
 5. **Reduce ancestor memory** — Each node stores full ancestor chain. Consider `parentId` only + derived visibility.
-
+********
 ---
 
 ## Backlog (Hard)
