@@ -330,13 +330,13 @@ func refreshSubtree(at url: URL) {
 
 ## 5. Implementation Priority
 
-| Priority | Fix | Effort | Impact |
-|----------|-----|--------|--------|
-| **P0** | Fix 1A: Store expansion state by URL | 1-2 hours | High - Fixes major UX issue |
-| **P0** | Fix 2: Implement selectedFolderURL | 1 hour | High - Fixes major UX issue |
-| P1 | Persist expansion state | 30 min | Medium - Nice to have |
-| P2 | Debounce/batch FileWatcher | 30 min | Low - Edge case improvement |
-| P3 | Smart subtree refresh | 2-3 hours | Low - Performance optimization |
+| Priority | Fix | Impact |
+|----------|-----|--------|
+| **P0** | Fix 1A: Store expansion state by URL | High - Fixes major UX issue |
+| **P0** | Fix 2: Implement selectedFolderURL | High - Fixes major UX issue |
+| P1 | Persist expansion state | Medium - Nice to have |
+| P2 | Debounce/batch FileWatcher | Low - Edge case improvement |
+| P3 | Smart subtree refresh | Low - Performance optimization |
 
 ---
 
