@@ -168,6 +168,7 @@ struct ContentView: View {
 struct DocumentEditorView: View, Equatable {
     @ObservedObject var document: OpenDocument
     let isSelected: Bool
+    @Environment(\.colorScheme) var colorScheme
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
     @State private var isJSONReadMode = false
@@ -275,6 +276,7 @@ struct DocumentEditorView: View, Equatable {
             .padding(.horizontal, Theme.largePadding)
             .padding(.vertical, Theme.mediumPadding)
             .background(Theme.editorBackgroundColor)
+            .shadow(color: colorScheme == .light ? .black.opacity(0.15) : .clear, radius: 8, x: 0, y: 4)
             .contentShape(Rectangle())
             .onHover { hovering in
                 isToolbarHovered = hovering
