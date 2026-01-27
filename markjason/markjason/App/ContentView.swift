@@ -28,7 +28,8 @@ struct ContentView: View {
                         // Keep ALL document views alive in the stack
                         ForEach(documentManager.openDocuments) { document in
                             DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
-                                .equatable()
+                                // NOTE: .equatable() removed - it breaks onChange(of: document.text) 
+                                // because Equatable compares reference type properties that are always equal
                                 .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
                                 .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
                                 .allowsHitTesting(document.id == documentManager.selectedDocumentId)
@@ -150,7 +151,7 @@ struct ContentView: View {
     }
 }
 
-struct DocumentEditorView: View, Equatable {
+struct DocumentEditorView: View {
     @ObservedObject var document: OpenDocument
     let isSelected: Bool
     @State private var autoSaveService = AutoSaveService()
@@ -160,16 +161,11 @@ struct DocumentEditorView: View, Equatable {
     @State private var isToolbarHovered = false
     @State private var isFilenameHovered = false
 
-    static func == (lhs: DocumentEditorView, rhs: DocumentEditorView) -> Bool {
-        lhs.isSelected == rhs.isSelected &&
-        lhs.document.id == rhs.document.id &&
-        lhs.document.text == rhs.document.text &&
-        lhs.document.isRenderMode == rhs.document.isRenderMode &&
-        lhs.document.url == rhs.document.url &&
-        lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
-        lhs.document.suggestEnvExtension == rhs.document.suggestEnvExtension &&
-        lhs.document.needsRenamePrompt == rhs.document.needsRenamePrompt
-    }
+    // NOTE: Equatable conformance removed - it was breaking auto-save
+    // The previous == implementation compared document.text, but since document
+    // is a reference type, both lhs and rhs point to the same object, making
+    // the comparison always return true after mutations. This caused SwiftUI
+    // to skip body re-evaluation, preventing onChange(of: document.text) from firing.
 
     private var canRename: Bool {
         document.url != nil
