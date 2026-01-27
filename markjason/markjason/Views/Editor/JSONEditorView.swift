@@ -19,7 +19,9 @@ struct JSONEditorView: View {
 
             // Error bar at bottom
             if let error = validationResult.error {
-                errorBar(error)
+                ArrowCursorWrapper {
+                    errorBar(error)
+                }
             }
         }
     }
@@ -65,13 +67,6 @@ struct JSONEditorView: View {
         .padding(.horizontal, Theme.largePadding * 1.5)
         .padding(.vertical, Theme.mediumPadding * 1.5)
         .background(Theme.errorColor.opacity(0.15))
-        .onHover { hovering in
-            if hovering {
-                NSCursor.arrow.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
         .contentShape(Rectangle())
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }

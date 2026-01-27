@@ -61,23 +61,25 @@ struct ContentView: View {
                         documentManager.cancelFileNaming()
                     }
 
-                FileNamingDialog(
-                    state: Binding(
-                        get: { documentManager.fileNamingState },
-                        set: { documentManager.fileNamingState = $0 }
-                    ),
-                    onConfirm: { filename in
-                        switch documentManager.fileNamingState.mode {
-                        case .create:
-                            documentManager.confirmFileCreation(filename: filename)
-                        case .rename:
-                            documentManager.confirmRename(newFilename: filename)
+                ArrowCursorWrapper {
+                    FileNamingDialog(
+                        state: Binding(
+                            get: { documentManager.fileNamingState },
+                            set: { documentManager.fileNamingState = $0 }
+                        ),
+                        onConfirm: { filename in
+                            switch documentManager.fileNamingState.mode {
+                            case .create:
+                                documentManager.confirmFileCreation(filename: filename)
+                            case .rename:
+                                documentManager.confirmRename(newFilename: filename)
+                            }
+                        },
+                        onCancel: {
+                            documentManager.cancelFileNaming()
                         }
-                    },
-                    onCancel: {
-                        documentManager.cancelFileNaming()
-                    }
-                )
+                    )
+                }
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
@@ -214,114 +216,118 @@ struct DocumentEditorView: View, Equatable {
 
             // Always-visible top bar with mode toggle and status
             VStack {
-                HStack(spacing: Theme.mediumPadding) {
-                    // Document name - clickable to rename
-                    if let url = document.url {
-                        HStack(spacing: 6) {
-                            Text(url.lastPathComponent)
-                                .font(Theme.uiFont)
-                                .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
-                            
-                            // "Rename me" badge for scratchpad files - prominent in editor header
-                            if document.needsRenamePrompt {
-                                HStack(spacing: 3) {
-                                    Image(systemName: "pencil")
-                                        .font(.system(size: 9, weight: .semibold))
-                                    Text("Rename & Move")
-                                        .font(.system(size: 10, weight: .semibold))
+                ArrowCursorWrapper {
+                    HStack(spacing: Theme.mediumPadding) {
+                        // Document name - clickable to rename
+                        if let url = document.url {
+                            HStack(spacing: 6) {
+                                Text(url.lastPathComponent)
+                                    .font(Theme.uiFont)
+                                    .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
+                                
+                                // "Rename me" badge for scratchpad files - prominent in editor header
+                                if document.needsRenamePrompt {
+                                    HStack(spacing: 3) {
+                                        Image(systemName: "pencil")
+                                            .font(.system(size: 9, weight: .semibold))
+                                        Text("Rename & Move")
+                                            .font(.system(size: 10, weight: .semibold))
+                                    }
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .fill(Theme.accentColor)
+                                    )
                                 }
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(Theme.accentColor)
-                                )
                             }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                    .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
+                            )
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                triggerRename()
+                            }
+                            .onHover { hovering in
+                                isFilenameHovered = hovering
+                            }
+                            .help(canRename ? "Click to rename or move file" : "")
                         }
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
+
+                        Spacer()
+
+                        // Mode toggle for Markdown - ALWAYS visible
+                        if document.documentType == .markdown {
+                            ModeToggle(
+                                isRenderMode: Binding(
+                                    get: { document.isRenderMode },
+                                    set: { document.isRenderMode = $0 }
+                                ),
+                                documentId: document.id
+                            )
+                        }
+
+                        // JSON mode toggle and validity badge
+                        if document.documentType == .json {
+                            // Only show toggle if JSON is valid (can't render invalid JSON)
+                            if jsonValidationViewModel.isValid {
+                                JSONModeToggle(isReadMode: $isJSONReadMode)
+                            }
+                            JSONValidityBadge(result: jsonValidationViewModel.validationResult)
+                        }
+                        
+                        // Env mode toggle
+                        if document.documentType == .env {
+                            EnvModeToggle(isReadMode: $isEnvReadMode)
+                        }
+
+                        // Auto-save indicator (shows on hover)
+                        AutoSaveIndicator(state: autoSaveService.state, isEnabled: $bindableAutoSave.isEnabled)
+                            .opacity(isToolbarHovered ? 1 : 0.4)
+                    }
+                    .padding(.horizontal, Theme.largePadding)
+                    .padding(.top, Theme.mediumPadding)
+                    .padding(.bottom, Theme.smallPadding)
+                    .background(
+                        // Subtle gradient fade for readability
+                        LinearGradient(
+                            colors: [
+                                Theme.editorBackgroundColor.opacity(0.95),
+                                Theme.editorBackgroundColor.opacity(0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            triggerRename()
-                        }
-                        .onHover { hovering in
-                            isFilenameHovered = hovering
-                        }
-                        .help(canRename ? "Click to rename or move file" : "")
-                    }
-
-                    Spacer()
-
-                    // Mode toggle for Markdown - ALWAYS visible
-                    if document.documentType == .markdown {
-                        ModeToggle(
-                            isRenderMode: Binding(
-                                get: { document.isRenderMode },
-                                set: { document.isRenderMode = $0 }
-                            ),
-                            documentId: document.id
-                        )
-                    }
-
-                    // JSON mode toggle and validity badge
-                    if document.documentType == .json {
-                        // Only show toggle if JSON is valid (can't render invalid JSON)
-                        if jsonValidationViewModel.isValid {
-                            JSONModeToggle(isReadMode: $isJSONReadMode)
-                        }
-                        JSONValidityBadge(result: jsonValidationViewModel.validationResult)
-                    }
-                    
-                    // Env mode toggle
-                    if document.documentType == .env {
-                        EnvModeToggle(isReadMode: $isEnvReadMode)
-                    }
-
-                    // Auto-save indicator (shows on hover)
-                    AutoSaveIndicator(state: autoSaveService.state, isEnabled: $bindableAutoSave.isEnabled)
-                        .opacity(isToolbarHovered ? 1 : 0.4)
-                }
-                .padding(.horizontal, Theme.largePadding)
-                .padding(.top, Theme.mediumPadding)
-                .padding(.bottom, Theme.smallPadding)
-                .background(
-                    // Subtle gradient fade for readability
-                    LinearGradient(
-                        colors: [
-                            Theme.editorBackgroundColor.opacity(0.95),
-                            Theme.editorBackgroundColor.opacity(0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
+                        .frame(height: 80)
+                        .allowsHitTesting(false),
+                        alignment: .top
                     )
-                    .frame(height: 80)
-                    .allowsHitTesting(false),
-                    alignment: .top
-                )
-                .contentShape(Rectangle())
-                .onHover { hovering in
-                    isToolbarHovered = hovering
+                    .contentShape(Rectangle())
+                    .onHover { hovering in
+                        isToolbarHovered = hovering
+                    }
                 }
                 
                 Spacer()
                 
                 // ENV suggestion banner at bottom - prominent notification
                 if document.suggestEnvExtension {
-                    EnvSuggestionBanner(
-                        onAccept: {
-                            acceptEnvSuggestion()
-                        },
-                        onDismiss: {
-                            withAnimation(Theme.quickAnimation) {
-                                document.suggestEnvExtension = false
+                    ArrowCursorWrapper {
+                        EnvSuggestionBanner(
+                            onAccept: {
+                                acceptEnvSuggestion()
+                            },
+                            onDismiss: {
+                                withAnimation(Theme.quickAnimation) {
+                                    document.suggestEnvExtension = false
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }

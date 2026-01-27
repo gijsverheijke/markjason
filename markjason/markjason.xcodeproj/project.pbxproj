@@ -69,6 +69,7 @@
 		AAAENV001 /* EnvReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENV002 /* EnvReadView.swift */; };
 		AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVSUG002 /* EnvSuggestionBanner.swift */; };
 		AAAENVTOG001 /* EnvModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVTOG002 /* EnvModeToggle.swift */; };
+		AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAACURSOR002 /* ArrowCursorWrapper.swift */; };
 		AAALOGO001 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAALOGO002 /* LogoView.swift */; };
 		BBB00001001 /* AutoSaveServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002001 /* AutoSaveServiceTests.swift */; };
 		BBB00001002 /* FileItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002002 /* FileItemTests.swift */; };
@@ -158,6 +159,7 @@
 		AAAENV002 /* EnvReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvReadView.swift; sourceTree = "<group>"; };
 		AAAENVSUG002 /* EnvSuggestionBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvSuggestionBanner.swift; sourceTree = "<group>"; };
 		AAAENVTOG002 /* EnvModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvModeToggle.swift; sourceTree = "<group>"; };
+		AAACURSOR002 /* ArrowCursorWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrowCursorWrapper.swift; sourceTree = "<group>"; };
 		AAAF23CEB51100 /* JSONModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONModeToggle.swift; sourceTree = "<group>"; };
 		AAALOGO002 /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		BBB00002001 /* AutoSaveServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveServiceTests.swift; sourceTree = "<group>"; };
@@ -401,6 +403,7 @@
 		AAA00005017 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				AAACURSOR002 /* ArrowCursorWrapper.swift */,
 				AAA00002024 /* AutoSaveIndicator.swift */,
 				AAA00002025 /* JSONValidityBadge.swift */,
 				AAAF23CEB51100 /* JSONModeToggle.swift */,
@@ -628,6 +631,7 @@
 				AAA00001025 /* JSONValidityBadge.swift in Sources */,
 				AAAB404327A101 /* JSONModeToggle.swift in Sources */,
 				AAAENVTOG001 /* EnvModeToggle.swift in Sources */,
+				AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */,
 				AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */,
 				AAA193B0A18103 /* JSONReadView.swift in Sources */,
 				AAAENV001 /* EnvReadView.swift in Sources */,

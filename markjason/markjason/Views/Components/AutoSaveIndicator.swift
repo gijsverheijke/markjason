@@ -26,11 +26,6 @@ struct AutoSaveIndicator: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            if hovering {
-                NSCursor.arrow.push()
-            } else {
-                NSCursor.pop()
-            }
             withAnimation(Theme.quickAnimation) {
                 isHovering = hovering
             }

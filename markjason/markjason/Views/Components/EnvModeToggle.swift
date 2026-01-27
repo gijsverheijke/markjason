@@ -59,7 +59,6 @@ struct EnvModeToggle: View {
                 )
         }
         .buttonStyle(.plain)
-        .cursor(.arrow)
     }
 }
 
