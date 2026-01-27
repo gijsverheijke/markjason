@@ -34,7 +34,6 @@ struct ContentView: View {
                         })
                     }
                 }
-                .toolbar(.hidden, for: .windowToolbar)
             }
 
             // Markdown syntax guide overlay

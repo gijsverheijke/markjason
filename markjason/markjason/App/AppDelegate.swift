@@ -31,9 +31,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = .black
 
-        // Transparent title bar - content extends behind it
+        // Transparent title bar with standard controls
         window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
+        window.titleVisibility = .visible
         window.styleMask.insert(.fullSizeContentView)
         window.isMovableByWindowBackground = true  // Easier window dragging
 
