@@ -77,6 +77,12 @@
 		BBB00001004 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002004 /* SnapshotTests.swift */; };
 		CCC00001001 /* MarkjasonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002001 /* MarkjasonUITests.swift */; };
 		CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002002 /* MarkjasonUITestsLaunchTests.swift */; };
+		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
+		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
+		BFNSFBFDS002 /* FileOutlineDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFDS002 /* FileOutlineDataSource.swift */; };
+		BFNSFBFDL003 /* FileOutlineDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFDL003 /* FileOutlineDelegate.swift */; };
+		BFNSFBFRW004 /* FileRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFRW004 /* FileRowView.swift */; };
+		BFNSFBOVW005 /* OutlineViewWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBOVW005 /* OutlineViewWrapper.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -170,6 +176,12 @@
 		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
 		CCC00002002 /* MarkjasonUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		CCC00002039 /* markjasonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
+		NSFBFTC001 /* FileTreeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeController.swift; sourceTree = "<group>"; };
+		NSFBFDS002 /* FileOutlineDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileOutlineDataSource.swift; sourceTree = "<group>"; };
+		NSFBFDL003 /* FileOutlineDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileOutlineDelegate.swift; sourceTree = "<group>"; };
+		NSFBFRW004 /* FileRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRowView.swift; sourceTree = "<group>"; };
+		NSFBOVW005 /* OutlineViewWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlineViewWrapper.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -287,6 +299,7 @@
 		AAA00005006 /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
+				NSFBFTC001 /* FileTreeController.swift */,
 				AAA00002011 /* FileBrowserViewModel.swift */,
 				AAA00002013 /* JSONValidationViewModel.swift */,
 				AAA00002040 /* DocumentManager.swift */,
@@ -355,6 +368,7 @@
 		AAA00005012 /* FileSystem */ = {
 			isa = PBXGroup;
 			children = (
+				NSFBFTN000 /* FileTreeNode.swift */,
 				AAA00002006 /* FileItem.swift */,
 				AAA00002007 /* FolderBookmark.swift */,
 				AAA00002008 /* FileWatcher.swift */,
@@ -380,6 +394,10 @@
 		AAA00005015 /* Sidebar */ = {
 			isa = PBXGroup;
 			children = (
+				NSFBFDS002 /* FileOutlineDataSource.swift */,
+				NSFBFDL003 /* FileOutlineDelegate.swift */,
+				NSFBFRW004 /* FileRowView.swift */,
+				NSFBOVW005 /* OutlineViewWrapper.swift */,
 				AAA00002016 /* FileBrowserView.swift */,
 			);
 			path = Sidebar;
@@ -611,6 +629,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BFNSFBFTN000 /* FileTreeNode.swift in Sources */,
+				BFNSFBFTC001 /* FileTreeController.swift in Sources */,
+				BFNSFBFDS002 /* FileOutlineDataSource.swift in Sources */,
+				BFNSFBFDL003 /* FileOutlineDelegate.swift in Sources */,
+				BFNSFBFRW004 /* FileRowView.swift in Sources */,
+				BFNSFBOVW005 /* OutlineViewWrapper.swift in Sources */,
 				AAA00001001 /* MarkjasonApp.swift in Sources */,
 				AAA00001002 /* AppDelegate.swift in Sources */,
 				AAA00001003 /* ContentView.swift in Sources */,
