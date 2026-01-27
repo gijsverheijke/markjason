@@ -160,6 +160,8 @@ struct DocumentEditorView: View {
     @State private var isEnvReadMode = false
     @State private var isToolbarHovered = false
     @State private var isFilenameHovered = false
+    @State private var showSaveError = false
+    @State private var saveErrorMessage = ""
 
     // NOTE: Equatable conformance removed - it was breaking auto-save
     // The previous == implementation compared document.text, but since document
@@ -363,6 +365,11 @@ struct DocumentEditorView: View {
                 AppSettings.shared.envReadMode = isEnvReadMode
             }
         }
+        .alert("Save Failed", isPresented: $showSaveError) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(saveErrorMessage)
+        }
     }
 
     @ViewBuilder
@@ -473,10 +480,19 @@ struct DocumentEditorView: View {
 
     private func handleTextChange(_ newText: String) {
         if let url = document.url {
-            autoSaveService.documentDidChange {
-                try? newText.write(to: url, atomically: true, encoding: .utf8)
-                document.hasUnsavedChanges = false
-                document.originalText = newText
+            autoSaveService.documentDidChange { [self] in
+                do {
+                    try newText.write(to: url, atomically: true, encoding: .utf8)
+                    document.hasUnsavedChanges = false
+                    document.originalText = newText
+                } catch {
+                    // Show error to user - this is critical!
+                    DispatchQueue.main.async {
+                        self.saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
+                        self.showSaveError = true
+                        print("❌ SAVE FAILED: \(error)")
+                    }
+                }
             }
         }
 

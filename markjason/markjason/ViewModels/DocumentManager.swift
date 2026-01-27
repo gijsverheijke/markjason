@@ -39,6 +39,11 @@ class DocumentManager {
         document.isLoading = true
         document.loadToken = UUID()
         let loadToken = document.loadToken
+        
+        // Keep security-scoped access for the lifetime of the document (needed for saving)
+        if didStartAccessing {
+            document.securityScopedURL = url
+        }
 
         openDocuments.append(document)
         selectedDocumentId = document.id
@@ -50,7 +55,9 @@ class DocumentManager {
                 DispatchQueue.main.async {
                     print("Failed to read file: \(url)")
                     document.isLoading = false
+                    // Only release if we failed - otherwise keep for saving
                     if didStartAccessing {
+                        document.securityScopedURL = nil
                         url.stopAccessingSecurityScopedResource()
                     }
                 }
@@ -64,9 +71,8 @@ class DocumentManager {
                     document.originalText = text
                 }
                 document.isLoading = false
-                if didStartAccessing {
-                    url.stopAccessingSecurityScopedResource()
-                }
+                // DON'T release security access here - we need it for saving!
+                // It will be released in OpenDocument.deinit when the tab is closed
             }
         }
     }
@@ -505,6 +511,9 @@ class OpenDocument: Identifiable, ObservableObject {
     var scrollSourceLine: Int = 0
     var needsRenamePrompt: Bool = false
     var suggestEnvExtension: Bool = false
+    
+    /// Track security-scoped resource access for files opened from bookmarks
+    var securityScopedURL: URL?
 
     var displayName: String {
         if let url = url {
@@ -520,6 +529,13 @@ class OpenDocument: Identifiable, ObservableObject {
         self.text = text
         self.documentType = documentType
         self.originalText = text
+    }
+    
+    deinit {
+        // Release security-scoped resource access when document is closed
+        if let securityURL = securityScopedURL {
+            securityURL.stopAccessingSecurityScopedResource()
+        }
     }
 
     func updateText(_ newText: String) {
