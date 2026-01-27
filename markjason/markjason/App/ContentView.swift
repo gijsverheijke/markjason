@@ -53,34 +53,6 @@ struct ContentView: View {
                 }
             }
 
-            // File naming dialog overlay
-            if documentManager.fileNamingState.isPresented {
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
-                    .onTapGesture {
-                        documentManager.cancelFileNaming()
-                    }
-
-                FileNamingDialog(
-                    state: Binding(
-                        get: { documentManager.fileNamingState },
-                        set: { documentManager.fileNamingState = $0 }
-                    ),
-                    onConfirm: { filename in
-                        switch documentManager.fileNamingState.mode {
-                        case .create:
-                            documentManager.confirmFileCreation(filename: filename)
-                        case .rename:
-                            documentManager.confirmRename(newFilename: filename)
-                        }
-                    },
-                    onCancel: {
-                        documentManager.cancelFileNaming()
-                    }
-                )
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
-            }
-
             // Markdown syntax guide overlay
             if showMarkdownGuide {
                 Color.black.opacity(0.4)
@@ -106,10 +78,28 @@ struct ContentView: View {
             }
 
         }
-        .animation(Theme.quickAnimation, value: documentManager.fileNamingState.isPresented)
         .animation(Theme.quickAnimation, value: showMarkdownGuide)
         .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
         .background(Theme.backgroundColor)
+        .sheet(isPresented: $bindableManager.fileNamingState.isPresented) {
+            FileNamingDialog(
+                state: Binding(
+                    get: { documentManager.fileNamingState },
+                    set: { documentManager.fileNamingState = $0 }
+                ),
+                onConfirm: { filename in
+                    switch documentManager.fileNamingState.mode {
+                    case .create:
+                        documentManager.confirmFileCreation(filename: filename)
+                    case .rename:
+                        documentManager.confirmRename(newFilename: filename)
+                    }
+                },
+                onCancel: {
+                    documentManager.cancelFileNaming()
+                }
+            )
+        }
         .onChange(of: selectedFileURL) { _, newURL in
             if let url = newURL {
                 documentManager.openDocument(at: url)

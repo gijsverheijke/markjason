@@ -240,15 +240,8 @@ struct FileNamingDialog: View {
             }
         }
         .padding(Theme.largePadding * 1.5)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.mediumRadius)
-                .fill(Theme.secondaryBackgroundColor)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.mediumRadius)
-                        .stroke(Theme.borderColor, lineWidth: 1)
-                )
-        )
-        .shadow(color: .black.opacity(0.4), radius: 30, x: 0, y: 15)
+        .frame(minWidth: 340)
+        .background(Theme.secondaryBackgroundColor)
         .onAppear {
             // Initialize selected type from state
             switch state.mode {
@@ -332,35 +325,27 @@ struct FileNamingDialog: View {
 }
 
 #Preview("Create Mode") {
-    ZStack {
-        Color.black.opacity(0.5)
-        FileNamingDialog(
-            state: .constant(FileNamingDialogState(
-                isPresented: true,
-                mode: .create(type: .markdown),
-                filename: "MyDocument",
-                folderURL: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/my-project")
-            )),
-            onConfirm: { _ in },
-            onCancel: {}
-        )
-    }
-    .frame(width: 500, height: 450)
+    FileNamingDialog(
+        state: .constant(FileNamingDialogState(
+            isPresented: true,
+            mode: .create(type: .markdown),
+            filename: "MyDocument",
+            folderURL: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/my-project")
+        )),
+        onConfirm: { _ in },
+        onCancel: {}
+    )
 }
 
 #Preview("Rename Mode") {
-    ZStack {
-        Color.black.opacity(0.5)
-        FileNamingDialog(
-            state: .constant(FileNamingDialogState(
-                isPresented: true,
-                mode: .rename(documentId: UUID(), currentName: "notes.md"),
-                filename: "notes",
-                folderURL: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Containers")
-            )),
-            onConfirm: { _ in },
-            onCancel: {}
-        )
-    }
-    .frame(width: 500, height: 450)
+    FileNamingDialog(
+        state: .constant(FileNamingDialogState(
+            isPresented: true,
+            mode: .rename(documentId: UUID(), currentName: "notes.md"),
+            filename: "notes",
+            folderURL: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Containers")
+        )),
+        onConfirm: { _ in },
+        onCancel: {}
+    )
 }
