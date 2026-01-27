@@ -7,7 +7,7 @@ Collected from user feedback (Mark, Jan 2026)
 ## Next Up
 
 ## High Value
-
+/Users/gijspro/devprojects/markjason-landing/README.md
 ### Copy as Image (Export to WhatsApp)
 **Problem:** Non-technical colleagues can't read markdown. Need elegant way to share in WhatsApp threads.
 
