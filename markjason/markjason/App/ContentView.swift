@@ -118,6 +118,15 @@ struct ContentView: View {
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             handleDrop(providers: providers)
         }
+        .onChange(of: documentManager.selectedDocumentId) { _, newId in
+            // CRITICAL: Transfer focus to the newly selected tab's editor
+            // This prevents keyboard shortcuts from going to the wrong document
+            if let newId = newId {
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: .focusEditor, object: newId)
+                }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
             if let url = notification.object as? URL {
                 documentManager.openDocument(at: url)

@@ -65,8 +65,8 @@ final class ResourcePool {
     // MARK: - Colors (warm, low contrast, easy on eyes)
 
     enum Colors {
-        // Soft warm gray text - easy on the eyes, not harsh
-        static let text = NSColor(red: 0.78, green: 0.76, blue: 0.74, alpha: 1)
+        // Soft warm gray text - easy on the eyes, slightly muted for calm reading
+        static let text = NSColor(red: 0.72, green: 0.70, blue: 0.68, alpha: 1)
 
         // Headings - blue gradient matching Raw mode for consistency
         // Makes scanning documents much easier
@@ -129,8 +129,8 @@ final class ResourcePool {
             6: NSFont(name: "iAWriterQuattroS-Bold", size: 16) ?? NSFont.boldSystemFont(ofSize: 16)
         ]
 
-        // Paragraph styles - generous line height and spacing
-        func makeStyle(lineHeightMultiple: CGFloat = 1.6, paragraphSpacing: CGFloat = 0, spacingBefore: CGFloat = 0, headIndent: CGFloat = 0, tailIndent: CGFloat = 0) -> NSParagraphStyle {
+        // Paragraph styles - generous line height and spacing for calm reading
+        func makeStyle(lineHeightMultiple: CGFloat = 1.75, paragraphSpacing: CGFloat = 0, spacingBefore: CGFloat = 0, headIndent: CGFloat = 0, tailIndent: CGFloat = 0) -> NSParagraphStyle {
             let style = NSMutableParagraphStyle()
             style.lineHeightMultiple = lineHeightMultiple
             style.paragraphSpacing = paragraphSpacing
@@ -141,22 +141,22 @@ final class ResourcePool {
             return style.copy() as! NSParagraphStyle
         }
 
-        baseParagraphStyle = makeStyle(paragraphSpacing: 16)
-        codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.5, paragraphSpacing: 12, spacingBefore: 8, headIndent: 20, tailIndent: -20)
-        blockquoteParagraphStyle = makeStyle(paragraphSpacing: 8, headIndent: 24)
-        listItemParagraphStyle = makeStyle(paragraphSpacing: 6)
-        thematicBreakParagraphStyle = makeStyle(paragraphSpacing: 24, spacingBefore: 24)
-        tableParagraphStyle = makeStyle(lineHeightMultiple: 1.4)
+        baseParagraphStyle = makeStyle(paragraphSpacing: 20)
+        codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.55, paragraphSpacing: 18, spacingBefore: 14, headIndent: 24, tailIndent: -24)
+        blockquoteParagraphStyle = makeStyle(lineHeightMultiple: 1.7, paragraphSpacing: 14, spacingBefore: 8, headIndent: 28)
+        listItemParagraphStyle = makeStyle(lineHeightMultiple: 1.7, paragraphSpacing: 10)
+        thematicBreakParagraphStyle = makeStyle(paragraphSpacing: 32, spacingBefore: 32)
+        tableParagraphStyle = makeStyle(lineHeightMultiple: 1.5)
 
-        // Heading styles - generous vertical rhythm
-        let headingSpacings: [(CGFloat, CGFloat)] = [(32, 16), (28, 14), (24, 12), (20, 12), (16, 12), (14, 12)]
+        // Heading styles - generous vertical rhythm with clear separation
+        let headingSpacings: [(CGFloat, CGFloat)] = [(40, 18), (36, 16), (30, 14), (26, 14), (22, 12), (18, 12)]
         headingParagraphStyles = Dictionary(uniqueKeysWithValues: (1...6).map { level in
             let (before, after) = headingSpacings[level - 1]
-            return (level, makeStyle(lineHeightMultiple: 1.3, paragraphSpacing: after, spacingBefore: before))
+            return (level, makeStyle(lineHeightMultiple: 1.35, paragraphSpacing: after, spacingBefore: before))
         })
 
-        // Attribute dictionaries
-        baseAttributes = [.font: baseFont, .foregroundColor: Colors.text, .paragraphStyle: baseParagraphStyle]
+        // Attribute dictionaries - subtle letter-spacing for better readability
+        baseAttributes = [.font: baseFont, .foregroundColor: Colors.text, .paragraphStyle: baseParagraphStyle, .kern: 0.2]
 
         let localHeadingFonts = headingFonts
         let localHeadingParagraphStyles = headingParagraphStyles
@@ -171,9 +171,9 @@ final class ResourcePool {
         codeBlockAttributes = [.font: monoFont, .foregroundColor: Colors.code, .backgroundColor: Colors.codeBackground, .paragraphStyle: codeBlockParagraphStyle]
         inlineCodeAttributes = [.font: monoFont, .foregroundColor: Colors.inlineCode, .backgroundColor: Colors.inlineCodeBackground]
         linkAttributes = [.foregroundColor: Colors.link, .underlineStyle: NSUnderlineStyle.single.rawValue]
-        blockquoteAttributes = [.font: italicFont, .foregroundColor: Colors.blockquote, .paragraphStyle: blockquoteParagraphStyle]
+        blockquoteAttributes = [.font: italicFont, .foregroundColor: Colors.blockquote, .paragraphStyle: blockquoteParagraphStyle, .kern: 0.3]
         blockquoteIndicatorAttributes = [.font: baseFont, .foregroundColor: Colors.blockquoteBorder]
-        listBulletAttributes = [.font: baseFont, .foregroundColor: Colors.listBullet]
+        listBulletAttributes = [.font: baseFont, .foregroundColor: Colors.listBullet, .kern: 0.2]
         thematicBreakAttributes = [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: Colors.divider, .paragraphStyle: thematicBreakParagraphStyle]
         tableBorderAttributes = [.font: monoFont, .foregroundColor: Colors.tableBorder, .paragraphStyle: tableParagraphStyle]
         tableCellAttributes = [.font: monoFont, .foregroundColor: Colors.text, .paragraphStyle: tableParagraphStyle]

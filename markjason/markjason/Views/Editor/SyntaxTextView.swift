@@ -373,6 +373,13 @@ class SyntaxHighlightingTextView: NSTextView {
         guard language == "markdown" else {
             return super.performKeyEquivalent(with: event)
         }
+        
+        // CRITICAL: Only handle shortcuts if this view is the actual first responder
+        // This prevents hidden/inactive editors from receiving keyboard events
+        // when multiple document views are kept alive in a ZStack
+        guard self.window?.firstResponder == self else {
+            return super.performKeyEquivalent(with: event)
+        }
 
         // Only check the modifiers we care about (ignore capsLock, numericPad, function, etc.)
         // This is critical - without this filter, shortcuts break when capsLock is on.
