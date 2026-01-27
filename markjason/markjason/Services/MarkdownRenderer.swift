@@ -170,10 +170,15 @@ private struct MarkdownWalker: MarkupWalker {
         var attrs = pool.baseAttributes
         attrs[.sourceLineNumber] = sourceLine
 
-        for child in item.children {
+        let children = Array(item.children)
+        for (index, child) in children.enumerated() {
             if let paragraph = child as? Paragraph {
                 for inlineChild in paragraph.children {
                     builder.append(renderInlineContent(inlineChild, baseAttributes: attrs))
+                }
+                // Add newline after paragraph if there are more children (e.g., nested list)
+                if index < children.count - 1 {
+                    builder.appendNewline()
                 }
             } else {
                 visit(child)
