@@ -1,27 +1,24 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct FileBrowserView: View {
     @Bindable var controller: FileTreeController
-    @Binding var selectedFileURL: URL?
-    var onCloseSidebar: (() -> Void)? = nil
+    @Bindable private var store = SidebarStore.shared
+
+    private var isHome: Bool {
+        controller.currentFolderURL == nil
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             headerView
+            Divider().overlay(Theme.dividerColor)
 
-            if controller.isLoading {
-                loadingView
-            } else if controller.rootNode != nil {
-                OutlineViewWrapper(
-                    controller: controller,
-                    selectedFileURL: $selectedFileURL
-                )
+            if isHome {
+                homeView
             } else {
-                emptyStateView
+                folderView
             }
 
-            // Brand footer
             sidebarFooter
         }
         .background(Theme.sidebarBackgroundColor)
@@ -41,84 +38,40 @@ struct FileBrowserView: View {
     }
 
     private var headerView: some View {
-        HStack {
-            // Close sidebar button
-            if let closeSidebar = onCloseSidebar {
-                Button {
-                    closeSidebar()
-                } label: {
-                    Image(systemName: "sidebar.left")
-                        .foregroundColor(Theme.tertiaryTextColor)
-                        .font(.system(size: 12))
-                }
-                .buttonStyle(.plain)
-                .help("Hide sidebar (⌘0)")
-            }
-
-            if let rootNode = controller.rootNode {
-                // Go up a level button
-                if controller.canGoUp {
-                    Button {
-                        controller.goUpOneLevel()
-                    } label: {
-                        Image(systemName: "chevron.up")
-                            .foregroundColor(Theme.tertiaryTextColor)
-                            .font(.system(size: 10, weight: .medium))
-                    }
-                    .buttonStyle(.plain)
-                    .help("Go up one level")
-                }
-
-                Text(rootNode.name)
+        HStack(spacing: Theme.smallPadding) {
+            if isHome {
+                Text("My Stuff")
                     .font(Theme.sidebarFont)
                     .foregroundColor(Theme.secondaryTextColor)
-                    .lineLimit(1)
-
-                Spacer()
-
-                // New file menu
-                Menu {
-                    Button {
-                        if let folder = controller.targetFolderForNewFile {
-                            DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
-                        }
-                    } label: {
-                        Label("New File", systemImage: "doc.badge.plus")
-                    }
-
-                    Button {
-                        if let folder = controller.targetFolderForNewFile {
-                            controller.createFolder(inFolder: folder)
-                        }
-                    } label: {
-                        Label("New Folder", systemImage: "folder.badge.plus")
-                    }
-                } label: {
-                    Image(systemName: "plus")
-                        .foregroundColor(Theme.tertiaryTextColor)
-                        .font(.system(size: 11))
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("New file or folder")
-
+            } else if let url = controller.currentFolderURL {
                 Button {
                     controller.closeFolder()
                 } label: {
-                    Image(systemName: "xmark")
-                        .foregroundColor(Theme.tertiaryTextColor)
-                        .font(.system(size: 10))
+                    Image(systemName: "chevron.left")
+                        .foregroundColor(Theme.secondaryTextColor)
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(width: 24, height: 24)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(Theme.secondaryBackgroundColor.opacity(0.8))
+                        )
                 }
                 .buttonStyle(.plain)
-                .help("Close folder")
-            } else {
-                Text("Files")
-                    .font(Theme.sidebarFont)
-                    .foregroundColor(Theme.secondaryTextColor)
+                .help("Back to Home")
 
-                Spacer()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(url.lastPathComponent)
+                        .font(Theme.sidebarFont)
+                        .foregroundColor(Theme.secondaryTextColor)
+                        .lineLimit(1)
+                    Text(url.path)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(Theme.tertiaryTextColor)
+                        .lineLimit(1)
+                }
             }
+
+            Spacer()
 
             Button {
                 controller.openFolderPicker()
@@ -129,44 +82,245 @@ struct FileBrowserView: View {
             }
             .buttonStyle(.plain)
             .help("Open folder")
+
+            Menu {
+                Button {
+                    if let folder = controller.targetFolderForNewFile {
+                        DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
+                    }
+                } label: {
+                    Label("New File", systemImage: "doc.badge.plus")
+                }
+
+                Button {
+                    if let folder = controller.targetFolderForNewFile {
+                        controller.createFolder(inFolder: folder)
+                    }
+                } label: {
+                    Label("New Folder", systemImage: "folder.badge.plus")
+                }
+            } label: {
+                Image(systemName: "plus")
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .font(.system(size: 11))
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("New file or folder")
+            .disabled(controller.targetFolderForNewFile == nil)
         }
         .padding(.horizontal, Theme.mediumPadding)
         .padding(.vertical, Theme.mediumPadding)
+        .background(
+            LinearGradient(
+                colors: [
+                    Theme.sidebarBackgroundColor,
+                    Theme.sidebarBackgroundColor.opacity(0.92)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+    }
+
+    private var homeView: some View {
+        ScrollView {
+            LazyVStack(spacing: Theme.smallPadding) {
+                if !store.recents.isEmpty {
+                    sectionHeader("Recents")
+                    ForEach(store.recents) { entry in
+                        sidebarRowForEntry(entry)
+                    }
+                }
+
+                if !store.pins.isEmpty {
+                    sectionHeader("Pinned")
+                    ForEach(store.pins) { entry in
+                        sidebarRowForEntry(entry)
+                    }
+                }
+
+                if store.recents.isEmpty && store.pins.isEmpty {
+                    emptyHomeView
+                }
+            }
+            .padding(.horizontal, Theme.mediumPadding)
+            .padding(.vertical, Theme.mediumPadding)
+        }
+    }
+
+    private var folderView: some View {
+        ScrollView {
+            LazyVStack(spacing: Theme.smallPadding) {
+                if controller.isLoading {
+                    loadingView
+                } else {
+                    ForEach(controller.rootNode?.children ?? [], id: \.persistentID) { node in
+                        sidebarRowForURL(
+                            title: node.name,
+                            isDirectory: node.isDirectory,
+                            url: node.url
+                        )
+                    }
+                }
+            }
+            .padding(.horizontal, Theme.mediumPadding)
+            .padding(.vertical, Theme.mediumPadding)
+        }
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        HStack {
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(Theme.tertiaryTextColor)
+                .tracking(1.2)
+            Spacer()
+        }
+        .padding(.top, Theme.smallPadding)
+        .padding(.bottom, 2)
+    }
+
+    private func sidebarRowForEntry(_ entry: SidebarEntry) -> some View {
+        let url = entry.url
+        return Button {
+            openSidebarEntry(entry)
+        } label: {
+            rowLabel(title: url.lastPathComponent, isDirectory: entry.isDirectory, url: url)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(store.isPinned(url: url) ? "Unpin" : "Pin") {
+                store.togglePin(url: url, isDirectory: entry.isDirectory)
+            }
+        }
+    }
+
+    private func sidebarRowForURL(title: String, isDirectory: Bool, url: URL) -> some View {
+        Button {
+            if isDirectory {
+                store.addRecent(url: url, isDirectory: true)
+                controller.openFolder(url)
+            } else {
+                store.addRecent(url: url, isDirectory: false)
+                DocumentManager.shared.openDocument(at: url)
+            }
+        } label: {
+            rowLabel(title: title, isDirectory: isDirectory, url: url)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(store.isPinned(url: url) ? "Unpin" : "Pin") {
+                store.togglePin(url: url, isDirectory: isDirectory)
+            }
+        }
+    }
+
+    private func rowLabel(title: String, isDirectory: Bool, url: URL) -> some View {
+        HStack(spacing: Theme.smallPadding) {
+            Image(systemName: iconName(isDirectory: isDirectory, url: url))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(iconColor(isDirectory: isDirectory, url: url))
+                .frame(width: 16)
+
+            Text(title)
+                .font(Theme.sidebarFont)
+                .foregroundColor(Theme.secondaryTextColor)
+                .lineLimit(1)
+
+            Spacer()
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, Theme.smallPadding)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .fill(Theme.sidebarBackgroundColor.opacity(0.001))
+        )
+    }
+
+    private func openSidebarEntry(_ entry: SidebarEntry) {
+        if let resolved = store.resolveURL(for: entry) {
+            if resolved.isStale {
+                store.refreshEntry(for: resolved.url, isDirectory: entry.isDirectory, originalPath: entry.path)
+            }
+
+            if entry.isDirectory {
+                store.addRecent(url: resolved.url, isDirectory: true)
+                controller.openFolder(resolved.url)
+            } else {
+                store.addRecent(url: resolved.url, isDirectory: false)
+                DocumentManager.shared.openDocument(at: resolved.url)
+            }
+            return
+        }
+
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = entry.isDirectory
+        panel.canChooseFiles = !entry.isDirectory
+        panel.message = entry.isDirectory ? "Re-authorize folder access" : "Re-authorize file access"
+        panel.prompt = "Open"
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            store.refreshEntry(for: url, isDirectory: entry.isDirectory, originalPath: entry.path)
+            if entry.isDirectory {
+                controller.openFolder(url)
+            } else {
+                DocumentManager.shared.openDocument(at: url)
+            }
+        }
+    }
+
+    private func iconName(isDirectory: Bool, url: URL) -> String {
+        if isDirectory { return "folder" }
+        let ext = url.pathExtension.lowercased()
+        let filename = url.lastPathComponent.lowercased()
+        if ext == "md" || ext == "markdown" { return "doc.text" }
+        if ext == "json" { return "curlybraces" }
+        if ext == "env" || filename.hasPrefix(".env") { return "key.fill" }
+        return "doc"
+    }
+
+    private func iconColor(isDirectory: Bool, url: URL) -> Color {
+        if isDirectory { return Theme.tertiaryTextColor }
+        let ext = url.pathExtension.lowercased()
+        let filename = url.lastPathComponent.lowercased()
+        if ext == "md" || ext == "markdown" { return Theme.markdownColor.opacity(0.7) }
+        if ext == "json" { return Theme.jsonColor.opacity(0.7) }
+        if ext == "env" || filename.hasPrefix(".env") { return Theme.envColor.opacity(0.7) }
+        return Theme.tertiaryTextColor
     }
 
     private var loadingView: some View {
-        VStack {
-            Spacer()
+        HStack(spacing: Theme.smallPadding) {
             ProgressView()
                 .progressViewStyle(.circular)
-                .scaleEffect(0.8)
-            Text("Loading...")
+                .scaleEffect(0.7)
+            Text("Loading…")
                 .font(Theme.sidebarFont)
                 .foregroundColor(Theme.tertiaryTextColor)
-                .padding(.top, Theme.smallPadding)
             Spacer()
         }
+        .padding(.vertical, Theme.smallPadding)
     }
 
-    private var emptyStateView: some View {
+    private var emptyHomeView: some View {
         VStack(spacing: Theme.mediumPadding) {
-            Spacer()
-
-            Image(systemName: "folder")
-                .font(.system(size: 32, weight: .ultraLight))
+            Spacer(minLength: 16)
+            Image(systemName: "tray")
+                .font(.system(size: 24, weight: .ultraLight))
                 .foregroundColor(Theme.tertiaryTextColor)
-
-            Text("No folder open")
+            Text("Open a folder or pin a file")
                 .font(Theme.sidebarFont)
                 .foregroundColor(Theme.tertiaryTextColor)
-
-            Spacer()
+            Spacer(minLength: 16)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var sidebarFooter: some View {
         HStack(spacing: 4) {
-            // Logo glyph (smaller version)
             HStack(spacing: 0) {
                 Text("#")
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
@@ -187,9 +341,6 @@ struct FileBrowserView: View {
 }
 
 #Preview {
-    FileBrowserView(
-        controller: FileTreeController(),
-        selectedFileURL: .constant(nil)
-    )
-    .frame(width: 250, height: 400)
+    FileBrowserView(controller: FileTreeController())
+        .frame(width: 260, height: 500)
 }

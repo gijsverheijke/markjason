@@ -21,6 +21,7 @@
 		7B2B9E0A2F24D91000A36D4C /* iAWriterQuattroS-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7B2B9DFA2F24D91000A36D4C /* iAWriterQuattroS-Bold.ttf */; };
 		7B2B9E0E2F284CED00A36D4C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 7B2B9E0D2F284CED00A36D4C /* Sparkle */; };
 		7B2B9E102F284D6D00A36D4C /* UpdaterController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2B9E0F2F284D6D00A36D4C /* UpdaterController.swift */; };
+		7B2B9E142F28FF0C00A36D4C /* SidebarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2B9E132F28FF0C00A36D4C /* SidebarStore.swift */; };
 		AAA00001001 /* MarkjasonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002001 /* MarkjasonApp.swift */; };
 		AAA00001002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002002 /* AppDelegate.swift */; };
 		AAA00001003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002003 /* ContentView.swift */; };
@@ -28,9 +29,7 @@
 		AAA00001005 /* DocumentType.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002005 /* DocumentType.swift */; };
 		AAA00001006 /* FileItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002006 /* FileItem.swift */; };
 		AAA00001007 /* FolderBookmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002007 /* FolderBookmark.swift */; };
-		AAA00001008 /* FileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002008 /* FileWatcher.swift */; };
 		AAA00001009 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002009 /* AppSettings.swift */; };
-		AAA00001011 /* FileBrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002011 /* FileBrowserViewModel.swift */; };
 		AAA00001013 /* JSONValidationViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002013 /* JSONValidationViewModel.swift */; };
 		AAA00001016 /* FileBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002016 /* FileBrowserView.swift */; };
 		AAA00001020 /* MarkdownEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002020 /* MarkdownEditorView.swift */; };
@@ -66,23 +65,19 @@
 		AAA193B0A18104 /* FindBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62103 /* FindBarView.swift */; };
 		AAA193B0A18105 /* EditorFindOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62104 /* EditorFindOverlay.swift */; };
 		AAAB404327A101 /* JSONModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAF23CEB51100 /* JSONModeToggle.swift */; };
+		AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAACURSOR002 /* ArrowCursorWrapper.swift */; };
 		AAAENV001 /* EnvReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENV002 /* EnvReadView.swift */; };
 		AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVSUG002 /* EnvSuggestionBanner.swift */; };
 		AAAENVTOG001 /* EnvModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVTOG002 /* EnvModeToggle.swift */; };
-		AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAACURSOR002 /* ArrowCursorWrapper.swift */; };
 		AAALOGO001 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAALOGO002 /* LogoView.swift */; };
 		BBB00001001 /* AutoSaveServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002001 /* AutoSaveServiceTests.swift */; };
 		BBB00001002 /* FileItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002002 /* FileItemTests.swift */; };
 		BBB00001003 /* JSONValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002003 /* JSONValidatorTests.swift */; };
 		BBB00001004 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002004 /* SnapshotTests.swift */; };
+		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
+		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
 		CCC00001001 /* MarkjasonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002001 /* MarkjasonUITests.swift */; };
 		CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002002 /* MarkjasonUITestsLaunchTests.swift */; };
-		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
-		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
-		BFNSFBFDS002 /* FileOutlineDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFDS002 /* FileOutlineDataSource.swift */; };
-		BFNSFBFDL003 /* FileOutlineDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFDL003 /* FileOutlineDelegate.swift */; };
-		BFNSFBFRW004 /* FileRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFRW004 /* FileRowView.swift */; };
-		BFNSFBOVW005 /* OutlineViewWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBOVW005 /* OutlineViewWrapper.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -116,6 +111,7 @@
 		7B2B9DFC2F24D91000A36D4C /* iAWriterQuattroS-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "iAWriterQuattroS-Italic.ttf"; sourceTree = "<group>"; };
 		7B2B9DFD2F24D91000A36D4C /* iAWriterQuattroS-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "iAWriterQuattroS-Regular.ttf"; sourceTree = "<group>"; };
 		7B2B9E0F2F284D6D00A36D4C /* UpdaterController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdaterController.swift; sourceTree = "<group>"; };
+		7B2B9E132F28FF0C00A36D4C /* SidebarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarStore.swift; sourceTree = "<group>"; };
 		AAA00002001 /* MarkjasonApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonApp.swift; sourceTree = "<group>"; };
 		AAA00002002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		AAA00002003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -123,9 +119,7 @@
 		AAA00002005 /* DocumentType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentType.swift; sourceTree = "<group>"; };
 		AAA00002006 /* FileItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileItem.swift; sourceTree = "<group>"; };
 		AAA00002007 /* FolderBookmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderBookmark.swift; sourceTree = "<group>"; };
-		AAA00002008 /* FileWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcher.swift; sourceTree = "<group>"; };
 		AAA00002009 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
-		AAA00002011 /* FileBrowserViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserViewModel.swift; sourceTree = "<group>"; };
 		AAA00002013 /* JSONValidationViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidationViewModel.swift; sourceTree = "<group>"; };
 		AAA00002016 /* FileBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBrowserView.swift; sourceTree = "<group>"; };
 		AAA00002020 /* MarkdownEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownEditorView.swift; sourceTree = "<group>"; };
@@ -162,10 +156,10 @@
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62103 /* FindBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBarView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62104 /* EditorFindOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFindOverlay.swift; sourceTree = "<group>"; };
+		AAACURSOR002 /* ArrowCursorWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrowCursorWrapper.swift; sourceTree = "<group>"; };
 		AAAENV002 /* EnvReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvReadView.swift; sourceTree = "<group>"; };
 		AAAENVSUG002 /* EnvSuggestionBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvSuggestionBanner.swift; sourceTree = "<group>"; };
 		AAAENVTOG002 /* EnvModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvModeToggle.swift; sourceTree = "<group>"; };
-		AAACURSOR002 /* ArrowCursorWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrowCursorWrapper.swift; sourceTree = "<group>"; };
 		AAAF23CEB51100 /* JSONModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONModeToggle.swift; sourceTree = "<group>"; };
 		AAALOGO002 /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		BBB00002001 /* AutoSaveServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveServiceTests.swift; sourceTree = "<group>"; };
@@ -176,12 +170,8 @@
 		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
 		CCC00002002 /* MarkjasonUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		CCC00002039 /* markjasonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
 		NSFBFTC001 /* FileTreeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeController.swift; sourceTree = "<group>"; };
-		NSFBFDS002 /* FileOutlineDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileOutlineDataSource.swift; sourceTree = "<group>"; };
-		NSFBFDL003 /* FileOutlineDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileOutlineDelegate.swift; sourceTree = "<group>"; };
-		NSFBFRW004 /* FileRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileRowView.swift; sourceTree = "<group>"; };
-		NSFBOVW005 /* OutlineViewWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlineViewWrapper.swift; sourceTree = "<group>"; };
+		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -300,7 +290,7 @@
 			isa = PBXGroup;
 			children = (
 				NSFBFTC001 /* FileTreeController.swift */,
-				AAA00002011 /* FileBrowserViewModel.swift */,
+				7B2B9E132F28FF0C00A36D4C /* SidebarStore.swift */,
 				AAA00002013 /* JSONValidationViewModel.swift */,
 				AAA00002040 /* DocumentManager.swift */,
 			);
@@ -371,7 +361,6 @@
 				NSFBFTN000 /* FileTreeNode.swift */,
 				AAA00002006 /* FileItem.swift */,
 				AAA00002007 /* FolderBookmark.swift */,
-				AAA00002008 /* FileWatcher.swift */,
 			);
 			path = FileSystem;
 			sourceTree = "<group>";
@@ -394,10 +383,6 @@
 		AAA00005015 /* Sidebar */ = {
 			isa = PBXGroup;
 			children = (
-				NSFBFDS002 /* FileOutlineDataSource.swift */,
-				NSFBFDL003 /* FileOutlineDelegate.swift */,
-				NSFBFRW004 /* FileRowView.swift */,
-				NSFBOVW005 /* OutlineViewWrapper.swift */,
 				AAA00002016 /* FileBrowserView.swift */,
 			);
 			path = Sidebar;
@@ -631,10 +616,6 @@
 			files = (
 				BFNSFBFTN000 /* FileTreeNode.swift in Sources */,
 				BFNSFBFTC001 /* FileTreeController.swift in Sources */,
-				BFNSFBFDS002 /* FileOutlineDataSource.swift in Sources */,
-				BFNSFBFDL003 /* FileOutlineDelegate.swift in Sources */,
-				BFNSFBFRW004 /* FileRowView.swift in Sources */,
-				BFNSFBOVW005 /* OutlineViewWrapper.swift in Sources */,
 				AAA00001001 /* MarkjasonApp.swift in Sources */,
 				AAA00001002 /* AppDelegate.swift in Sources */,
 				AAA00001003 /* ContentView.swift in Sources */,
@@ -642,9 +623,7 @@
 				AAA00001005 /* DocumentType.swift in Sources */,
 				AAA00001006 /* FileItem.swift in Sources */,
 				AAA00001007 /* FolderBookmark.swift in Sources */,
-				AAA00001008 /* FileWatcher.swift in Sources */,
 				AAA00001009 /* AppSettings.swift in Sources */,
-				AAA00001011 /* FileBrowserViewModel.swift in Sources */,
 				AAA00001013 /* JSONValidationViewModel.swift in Sources */,
 				AAA00001016 /* FileBrowserView.swift in Sources */,
 				AAA00001020 /* MarkdownEditorView.swift in Sources */,
@@ -657,6 +636,7 @@
 				AAAENVTOG001 /* EnvModeToggle.swift in Sources */,
 				AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */,
 				AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */,
+				7B2B9E142F28FF0C00A36D4C /* SidebarStore.swift in Sources */,
 				AAA193B0A18103 /* JSONReadView.swift in Sources */,
 				AAAENV001 /* EnvReadView.swift in Sources */,
 				AAA193B0A18104 /* FindBarView.swift in Sources */,

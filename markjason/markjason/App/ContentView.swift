@@ -3,7 +3,6 @@ import SwiftUI
 struct ContentView: View {
     @State private var documentManager = DocumentManager.shared
     @State private var fileTreeController = FileTreeController()
-    @State private var selectedFileURL: URL?
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
@@ -20,35 +19,18 @@ struct ContentView: View {
                 // Main content with sidebar
                 NavigationSplitView(columnVisibility: $columnVisibility) {
                     FileBrowserView(
-                        controller: fileTreeController,
-                        selectedFileURL: $selectedFileURL,
-                        onCloseSidebar: {
-                            withAnimation(Theme.defaultAnimation) {
-                                columnVisibility = .detailOnly
-                            }
-                        }
+                        controller: fileTreeController
                     )
                     .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                 } detail: {
-                    // Cache all open document views - just toggle visibility for instant switching
-                    ZStack {
-                        // Keep ALL document views alive in the stack
-                        ForEach(documentManager.openDocuments) { document in
-                            DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
-                                .equatable()
-                                .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                .allowsHitTesting(document.id == documentManager.selectedDocumentId)
-                        }
-                        
-                        // Welcome view when no documents
-                        if documentManager.openDocuments.isEmpty {
-                            WelcomeView(onOpenFolder: {
-                                fileTreeController.openFolderPicker()
-                            }, onNewDocument: {
-                                documentManager.newDocument()
-                            })
-                        }
+                    if let document = documentManager.selectedDocument ?? documentManager.openDocuments.first {
+                        DocumentEditorView(document: document, isSelected: true)
+                    } else {
+                        WelcomeView(onOpenFolder: {
+                            fileTreeController.openFolderPicker()
+                        }, onNewDocument: {
+                            documentManager.newDocument()
+                        })
                     }
                 }
             }
@@ -100,12 +82,6 @@ struct ContentView: View {
                 }
             )
         }
-        .onChange(of: selectedFileURL) { _, newURL in
-            if let url = newURL {
-                documentManager.openDocument(at: url)
-                fileTreeController.selectedURL = url
-            }
-        }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             handleDrop(providers: providers)
         }
@@ -121,8 +97,6 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
             if let url = notification.object as? URL {
                 documentManager.openDocument(at: url)
-                fileTreeController.revealFile(at: url)
-                selectedFileURL = url
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleMarkdownGuide)) { _ in
@@ -157,7 +131,6 @@ struct ContentView: View {
                 if ext == "md" || ext == "markdown" || ext == "json" || ext == "env" || filename.hasPrefix(".env") {
                     DispatchQueue.main.async {
                         documentManager.openDocument(at: url)
-                        fileTreeController.revealFile(at: url)
                     }
                 }
             }
@@ -199,123 +172,129 @@ struct DocumentEditorView: View, Equatable {
     var body: some View {
         @Bindable var bindableAutoSave = autoSaveService
 
-        VStack(spacing: 0) {
-            // Fixed toolbar at top - non-overlapping to avoid cursor conflicts
-            HStack(spacing: Theme.mediumPadding) {
-                // Document name - clickable to rename
-                if let url = document.url {
-                    HStack(spacing: 6) {
-                        Text(url.lastPathComponent)
-                            .font(Theme.uiFont)
-                            .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
-                        
-                        // "Rename me" badge for scratchpad files - prominent in editor header
-                        if document.needsRenamePrompt {
-                            HStack(spacing: 3) {
-                                Image(systemName: "pencil")
-                                    .font(.system(size: 9, weight: .semibold))
-                                Text("Rename & Move")
-                                    .font(.system(size: 10, weight: .semibold))
+        ZStack {
+            VStack(spacing: 0) {
+                // Fixed toolbar at top - non-overlapping to avoid cursor conflicts
+                HStack(spacing: Theme.mediumPadding) {
+                    // Document name - clickable to rename
+                    if let url = document.url {
+                        HStack(spacing: 6) {
+                            Text(url.lastPathComponent)
+                                .font(Theme.uiFont)
+                                .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
+                            
+                            // "Rename me" badge for scratchpad files - prominent in editor header
+                            if document.needsRenamePrompt {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "pencil")
+                                        .font(.system(size: 9, weight: .semibold))
+                                    Text("Rename & Move")
+                                        .font(.system(size: 10, weight: .semibold))
+                                }
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(Theme.accentColor)
+                                )
                             }
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(Theme.accentColor)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(
+                            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            triggerRename()
+                        }
+                        .onHover { hovering in
+                            isFilenameHovered = hovering
+                        }
+                        .help(canRename ? "Click to rename or move file" : "")
+                    }
+
+                    Spacer()
+
+                    // Mode toggle for Markdown - ALWAYS visible
+                    if document.documentType == .markdown {
+                        ModeToggle(
+                            isRenderMode: Binding(
+                                get: { document.isRenderMode },
+                                set: { document.isRenderMode = $0 }
+                            ),
+                            documentId: document.id
+                        )
+                    }
+
+                    // JSON mode toggle and validity badge
+                    if document.documentType == .json {
+                        // Only show toggle if JSON is valid (can't render invalid JSON)
+                        if jsonValidationViewModel.isValid {
+                            JSONModeToggle(isReadMode: $isJSONReadMode)
+                        }
+                        JSONValidityBadge(result: jsonValidationViewModel.validationResult)
+                    }
+                    
+                    // Env mode toggle
+                    if document.documentType == .env {
+                        EnvModeToggle(isReadMode: $isEnvReadMode)
+                    }
+
+                    // Auto-save indicator (shows on hover)
+                    AutoSaveIndicator(state: autoSaveService.state, isEnabled: $bindableAutoSave.isEnabled)
+                        .opacity(isToolbarHovered ? 1 : 0.4)
+                }
+                .padding(.horizontal, Theme.largePadding)
+                .padding(.vertical, Theme.mediumPadding)
+                .background(Theme.editorBackgroundColor)
+                .overlay(
+                    // Subtle bottom highlight for depth (dark mode friendly)
+                    Rectangle()
+                        .fill(
+                            LinearGradient(
+                                colors: [.clear, .white.opacity(0.05)],
+                                startPoint: .top,
+                                endPoint: .bottom
                             )
+                        )
+                        .frame(height: 1),
+                    alignment: .bottom
+                )
+                .contentShape(Rectangle())
+                .onHover { hovering in
+                    isToolbarHovered = hovering
+                }
+                
+                // Editor content takes remaining space
+                ZStack {
+                    editorContent
+                    
+                    // ENV suggestion banner at bottom - overlay within editor area
+                    VStack {
+                        Spacer()
+                        
+                        if document.suggestEnvExtension {
+                            EnvSuggestionBanner(
+                                onAccept: {
+                                    acceptEnvSuggestion()
+                                },
+                                onDismiss: {
+                                    withAnimation(Theme.quickAnimation) {
+                                        document.suggestEnvExtension = false
+                                    }
+                                }
+                            )
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.smallRadius)
-                            .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
-                    )
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        triggerRename()
-                    }
-                    .onHover { hovering in
-                        isFilenameHovered = hovering
-                    }
-                    .help(canRename ? "Click to rename or move file" : "")
                 }
-
-                Spacer()
-
-                // Mode toggle for Markdown - ALWAYS visible
-                if document.documentType == .markdown {
-                    ModeToggle(
-                        isRenderMode: Binding(
-                            get: { document.isRenderMode },
-                            set: { document.isRenderMode = $0 }
-                        ),
-                        documentId: document.id
-                    )
-                }
-
-                // JSON mode toggle and validity badge
-                if document.documentType == .json {
-                    // Only show toggle if JSON is valid (can't render invalid JSON)
-                    if jsonValidationViewModel.isValid {
-                        JSONModeToggle(isReadMode: $isJSONReadMode)
-                    }
-                    JSONValidityBadge(result: jsonValidationViewModel.validationResult)
-                }
-                
-                // Env mode toggle
-                if document.documentType == .env {
-                    EnvModeToggle(isReadMode: $isEnvReadMode)
-                }
-
-                // Auto-save indicator (shows on hover)
-                AutoSaveIndicator(state: autoSaveService.state, isEnabled: $bindableAutoSave.isEnabled)
-                    .opacity(isToolbarHovered ? 1 : 0.4)
             }
-            .padding(.horizontal, Theme.largePadding)
-            .padding(.vertical, Theme.mediumPadding)
-            .background(Theme.editorBackgroundColor)
-            .overlay(
-                // Subtle bottom highlight for depth (dark mode friendly)
-                Rectangle()
-                    .fill(
-                        LinearGradient(
-                            colors: [.clear, .white.opacity(0.05)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(height: 1),
-                alignment: .bottom
-            )
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                isToolbarHovered = hovering
-            }
-            
-            // Editor content takes remaining space
-            ZStack {
-                editorContent
-                
-                // ENV suggestion banner at bottom - overlay within editor area
-                VStack {
-                    Spacer()
-                    
-                    if document.suggestEnvExtension {
-                        EnvSuggestionBanner(
-                            onAccept: {
-                                acceptEnvSuggestion()
-                            },
-                            onDismiss: {
-                                withAnimation(Theme.quickAnimation) {
-                                    document.suggestEnvExtension = false
-                                }
-                            }
-                        )
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                }
+
+            if document.isLoading {
+                loadingOverlay
             }
         }
         .animation(Theme.quickAnimation, value: document.suggestEnvExtension)
@@ -434,6 +413,28 @@ struct DocumentEditorView: View, Equatable {
                 syntaxEditor(language: "bash")
                     .id("env-editor") // View identity to prevent SwiftUI view reuse issues
             }
+        }
+    }
+
+    private var loadingOverlay: some View {
+        ZStack {
+            Theme.editorBackgroundColor.opacity(0.85)
+                .ignoresSafeArea()
+
+            VStack(spacing: Theme.smallPadding) {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .scaleEffect(0.9)
+                Text("Loading…")
+                    .font(Theme.uiFont)
+                    .foregroundColor(Theme.tertiaryTextColor)
+            }
+            .padding(.horizontal, Theme.largePadding)
+            .padding(.vertical, Theme.mediumPadding)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.mediumRadius)
+                    .fill(Theme.secondaryBackgroundColor)
+            )
         }
     }
     

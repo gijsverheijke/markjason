@@ -26,22 +26,49 @@ class DocumentManager {
             return
         }
 
-        // Try to read the file
-        guard let data = try? Data(contentsOf: url),
-              let text = String(data: data, encoding: .utf8) else {
-            print("Failed to read file: \(url)")
-            return
-        }
+        SidebarStore.shared.addRecent(url: url, isDirectory: false)
+        let didStartAccessing = url.startAccessingSecurityScopedResource()
 
+        // Create placeholder document immediately for responsive UI
         let documentType = DocumentType.from(url: url)
         let document = OpenDocument(
             url: url,
-            text: text,
+            text: "",
             documentType: documentType
         )
+        document.isLoading = true
+        document.loadToken = UUID()
+        let loadToken = document.loadToken
 
         openDocuments.append(document)
         selectedDocumentId = document.id
+
+        // Read file content on background queue
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let data = try? Data(contentsOf: url),
+                  let text = String(data: data, encoding: .utf8) else {
+                DispatchQueue.main.async {
+                    print("Failed to read file: \(url)")
+                    document.isLoading = false
+                    if didStartAccessing {
+                        url.stopAccessingSecurityScopedResource()
+                    }
+                }
+                return
+            }
+
+            DispatchQueue.main.async {
+                guard document.loadToken == loadToken else { return }
+                if document.isLoading && !document.hasUnsavedChanges {
+                    document.text = text
+                    document.originalText = text
+                }
+                document.isLoading = false
+                if didStartAccessing {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+        }
     }
 
     /// Show dialog to create a new document
@@ -361,6 +388,7 @@ class DocumentManager {
         }
     }
 
+
     /// Close all open documents
     func closeAllDocuments() {
         openDocuments.removeAll()
@@ -471,6 +499,8 @@ class OpenDocument: Identifiable, ObservableObject {
     var documentType: DocumentType
     var hasUnsavedChanges: Bool = false
     var originalText: String
+    var isLoading: Bool = false
+    var loadToken: UUID = UUID()
     var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
     var scrollSourceLine: Int = 0
     var needsRenamePrompt: Bool = false
@@ -493,6 +523,9 @@ class OpenDocument: Identifiable, ObservableObject {
     }
 
     func updateText(_ newText: String) {
+        if isLoading {
+            isLoading = false
+        }
         text = newText
         hasUnsavedChanges = text != originalText
     }

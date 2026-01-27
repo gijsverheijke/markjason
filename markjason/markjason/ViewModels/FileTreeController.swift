@@ -1,49 +1,36 @@
 import SwiftUI
 import AppKit
 
-/// Manages file tree state and operations for the NSOutlineView-based file browser
+/// Manages file tree state and operations for the sidebar browser
 @Observable
 class FileTreeController {
-    /// Weak reference to the active controller for DocumentManager to access
-    static weak var shared: FileTreeController?
+    /// Reference to the active controller for DocumentManager to access
+    static var shared: FileTreeController?
 
     // MARK: - Tree State
     var rootNode: FileTreeNode?
     private(set) var currentFolderURL: URL?
 
-    // MARK: - Selection (bound to SwiftUI via OutlineViewWrapper)
-    var selectedURL: URL?
-
-    /// Currently selected/last-clicked folder for new file creation
-    var selectedFolderURL: URL?
-
-    /// Get the target folder for new file creation (selected folder or root)
+    /// Get the target folder for new file creation (current folder)
     var targetFolderForNewFile: URL? {
-        selectedFolderURL ?? currentFolderURL
+        currentFolderURL
     }
 
     // MARK: - Loading State
     var isLoading: Bool = false
-    var errorMessage: String?
-
-    /// Counter that increments when the tree needs to be reloaded (used by OutlineViewWrapper)
-    var refreshCounter: Int = 0
 
     // MARK: - Delete Confirmation
     var showDeleteConfirmation: Bool = false
     var nodeToDelete: FileTreeNode?
 
     // MARK: - Private State
-    private var fileWatcher: FileWatcher?
     private var securityScopedAccess: Bool = false
+    private var securityScopedURL: URL?
     private var refreshObserver: NSObjectProtocol?
-
-    // MARK: - Weak reference to outline view for operations
-    weak var outlineView: NSOutlineView?
+    private var folderLoadToken: UUID = UUID()
 
     init() {
         FileTreeController.shared = self
-        loadInitialFolder()
         setupRefreshObserver()
     }
 
@@ -83,175 +70,39 @@ class FileTreeController {
     }
 
     func openFolder(_ url: URL) {
-        stopAccessingSecurityScopedResource()
-
-        // Start security-scoped access
-        securityScopedAccess = url.startAccessingSecurityScopedResource()
+        if let scopedURL = securityScopedURL, url.path.hasPrefix(scopedURL.path) {
+            // Keep existing security scope for subfolders
+        } else {
+            stopAccessingSecurityScopedResource()
+            securityScopedAccess = url.startAccessingSecurityScopedResource()
+            securityScopedURL = securityScopedAccess ? url : nil
+        }
 
         currentFolderURL = url
-        saveLastOpenedFolder(url)
+        folderLoadToken = UUID()
+
+        SidebarStore.shared.addRecent(url: url, isDirectory: true)
 
         // Save bookmark for future access
         try? FolderBookmarkStore.shared.addBookmark(for: url)
 
         loadFolder(url)
-        startWatching(url)
 
         // Notify that a folder was opened (so sidebar auto-opens)
         NotificationCenter.default.post(name: .folderOpened, object: url)
+
     }
 
     func closeFolder() {
         stopAccessingSecurityScopedResource()
         rootNode = nil
         currentFolderURL = nil
-        fileWatcher = nil
-        selectedFolderURL = nil
-        clearLastOpenedFolder()
-    }
-
-    /// Whether we can navigate up one level from the current folder
-    var canGoUp: Bool {
-        guard let url = currentFolderURL else { return false }
-        let parent = url.deletingLastPathComponent()
-        return parent.path != url.path && FileManager.default.fileExists(atPath: parent.path)
-    }
-
-    /// Navigate up one level in the folder tree
-    func goUpOneLevel() {
-        guard let url = currentFolderURL else { return }
-        let parentURL = url.deletingLastPathComponent()
-        guard parentURL.path != url.path else { return }
-
-        // Check if we can access the parent directory
-        let fileManager = FileManager.default
-        var isDirectory: ObjCBool = false
-        guard fileManager.fileExists(atPath: parentURL.path, isDirectory: &isDirectory),
-              isDirectory.boolValue else {
-            return
-        }
-
-        // Try to read the parent directory to verify access
-        if (try? fileManager.contentsOfDirectory(at: parentURL, includingPropertiesForKeys: nil)) == nil {
-            // Can't read parent directory - need to request access via file picker
-            errorMessage = "Cannot access parent folder. Please select it manually."
-
-            let panel = NSOpenPanel()
-            panel.canChooseFiles = false
-            panel.canChooseDirectories = true
-            panel.allowsMultipleSelection = false
-            panel.message = "Select the parent folder to navigate"
-            panel.prompt = "Open"
-            panel.directoryURL = parentURL
-
-            panel.begin { [weak self] response in
-                if response == .OK, let selectedURL = panel.url {
-                    self?.openFolder(selectedURL)
-                }
-            }
-            return
-        }
-
-        openFolder(parentURL)
     }
 
     /// Called when a file is opened externally - navigates to show that file
-    func revealFile(at fileURL: URL) {
-        let parentURL = fileURL.deletingLastPathComponent()
-
-        // If we already have this folder open, just expand to show the file
-        if let currentFolder = currentFolderURL {
-            if parentURL.path.hasPrefix(currentFolder.path) || currentFolder.path.hasPrefix(parentURL.path) {
-                expandPathToFile(fileURL)
-                return
-            }
-        }
-
-        // Otherwise, open the parent folder
-        openFolder(parentURL)
-    }
-
-    private func expandPathToFile(_ fileURL: URL) {
-        guard let rootNode = rootNode, let currentFolder = currentFolderURL, let outlineView = outlineView else { return }
-
-        // Build path components from root to file
-        var pathComponents: [String] = []
-        var url = fileURL.deletingLastPathComponent()
-
-        while url.path != currentFolder.path && url.path.count > currentFolder.path.count {
-            pathComponents.insert(url.lastPathComponent, at: 0)
-            url = url.deletingLastPathComponent()
-        }
-
-        // Expand each folder in the path
-        var currentNode = rootNode
-        currentNode.loadChildrenIfNeeded()
-
-        for component in pathComponents {
-            if let children = currentNode.children,
-               let nextNode = children.first(where: { $0.name == component && $0.isDirectory }) {
-                outlineView.expandItem(nextNode)
-                currentNode = nextNode
-            } else {
-                break
-            }
-        }
-    }
-
     func refresh() {
-        guard currentFolderURL != nil else { return }
-
-        // Store expansion state before reload
-        let expandedPaths = captureExpansionState()
-
-        // Reload tree
-        rootNode?.reloadChildren()
-
-        // Increment counter to trigger OutlineViewWrapper update
-        refreshCounter += 1
-
-        // Restore expansion state
-        DispatchQueue.main.async { [weak self] in
-            self?.restoreExpansionState(expandedPaths)
-        }
-    }
-
-    private func captureExpansionState() -> Set<String> {
-        guard let outlineView = outlineView, let rootNode = rootNode else { return [] }
-
-        var expandedPaths = Set<String>()
-
-        func captureExpanded(_ node: FileTreeNode) {
-            if outlineView.isItemExpanded(node) {
-                expandedPaths.insert(node.persistentID)
-                for child in node.children ?? [] where child.isDirectory {
-                    captureExpanded(child)
-                }
-            }
-        }
-
-        for child in rootNode.children ?? [] {
-            captureExpanded(child)
-        }
-
-        return expandedPaths
-    }
-
-    private func restoreExpansionState(_ expandedPaths: Set<String>) {
-        guard let outlineView = outlineView, let rootNode = rootNode else { return }
-
-        func restoreExpanded(_ node: FileTreeNode) {
-            if expandedPaths.contains(node.persistentID) {
-                outlineView.expandItem(node)
-                for child in node.children ?? [] where child.isDirectory {
-                    restoreExpanded(child)
-                }
-            }
-        }
-
-        for child in rootNode.children ?? [] {
-            restoreExpanded(child)
-        }
+        guard let url = currentFolderURL else { return }
+        loadFolder(url)
     }
 
     // MARK: - File Operations
@@ -292,7 +143,7 @@ class FileTreeController {
                 DocumentManager.shared.startRename(document: doc)
             }
         } catch {
-            errorMessage = "Failed to create file: \(error.localizedDescription)"
+            return
         }
     }
 
@@ -313,7 +164,7 @@ class FileTreeController {
             try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: false)
             refresh()
         } catch {
-            errorMessage = "Failed to create folder: \(error.localizedDescription)"
+            return
         }
     }
 
@@ -339,7 +190,7 @@ class FileTreeController {
             try FileManager.default.trashItem(at: node.url, resultingItemURL: nil)
             refresh()
         } catch {
-            errorMessage = "Failed to delete: \(error.localizedDescription)"
+            return
         }
 
         nodeToDelete = nil
@@ -364,7 +215,6 @@ class FileTreeController {
 
         // Check if destination already exists
         if FileManager.default.fileExists(atPath: destinationURL.path) {
-            errorMessage = "A file with this name already exists in the destination"
             return
         }
 
@@ -378,67 +228,34 @@ class FileTreeController {
 
             refresh()
         } catch {
-            errorMessage = "Failed to move: \(error.localizedDescription)"
+            return
         }
     }
 
     // MARK: - Private Methods
 
-    private func loadInitialFolder() {
-        // First, try to restore from security-scoped bookmarks
-        let savedPath = UserDefaults.standard.string(forKey: "lastOpenedFolderPath")
-
-        for bookmark in FolderBookmarkStore.shared.bookmarks {
-            if let url = bookmark.resolveURL() {
-                if savedPath == nil || url.path == savedPath {
-                    openFolder(url)
-                    return
-                }
-            }
-        }
-
-        // If saved path didn't match any bookmark, try any available bookmark
-        for bookmark in FolderBookmarkStore.shared.bookmarks {
-            if let url = bookmark.resolveURL() {
-                openFolder(url)
-                return
-            }
-        }
-
-        // Default: Open home directory
-        let homeURL = FileManager.default.homeDirectoryForCurrentUser
-        openFolder(homeURL)
-    }
-
-    private func saveLastOpenedFolder(_ url: URL) {
-        UserDefaults.standard.set(url.path, forKey: "lastOpenedFolderPath")
-    }
-
-    private func clearLastOpenedFolder() {
-        UserDefaults.standard.removeObject(forKey: "lastOpenedFolderPath")
-    }
-
     private func loadFolder(_ url: URL) {
         isLoading = true
-        errorMessage = nil
+        let token = folderLoadToken
 
-        let node = FileTreeNode(url: url)
-        node.loadChildrenIfNeeded()
+        // Load tree on background queue
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let node = FileTreeNode(url: url)
+            node.loadChildrenIfNeeded()
 
-        rootNode = node
-        isLoading = false
-    }
-
-    private func startWatching(_ url: URL) {
-        fileWatcher = FileWatcher(url: url) { [weak self] in
-            self?.refresh()
+            DispatchQueue.main.async {
+                guard let self = self, self.folderLoadToken == token else { return }
+                self.rootNode = node
+                self.isLoading = false
+            }
         }
     }
 
     private func stopAccessingSecurityScopedResource() {
-        if securityScopedAccess, let url = currentFolderURL {
+        if securityScopedAccess, let url = securityScopedURL {
             url.stopAccessingSecurityScopedResource()
             securityScopedAccess = false
         }
+        securityScopedURL = nil
     }
 }
