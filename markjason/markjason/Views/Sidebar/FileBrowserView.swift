@@ -76,15 +76,15 @@ struct FileBrowserView: View {
                 // New file menu
                 Menu {
                     Button {
-                        if let folder = viewModel.currentFolderURL {
+                        if let folder = viewModel.targetFolderForNewFile {
                             DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
                         }
                     } label: {
                         Label("New File", systemImage: "doc.badge.plus")
                     }
-                    
+
                     Button {
-                        if let folder = viewModel.currentFolderURL {
+                        if let folder = viewModel.targetFolderForNewFile {
                             viewModel.createFolder(inFolder: folder)
                         }
                     } label: {
@@ -278,10 +278,12 @@ struct FileTreeRow: View {
             .contentShape(Rectangle())
             .onTapGesture {
                 if item.isDirectory {
+                    viewModel.selectedFolderURL = item.url
                     withAnimation(Theme.quickAnimation) {
                         viewModel.toggleExpanded(item)
                     }
                 } else {
+                    viewModel.selectedFolderURL = item.url.deletingLastPathComponent()
                     selectedFileURL = item.url
                 }
             }

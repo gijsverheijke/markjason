@@ -9,7 +9,18 @@ class FileBrowserViewModel {
     var rootItem: FileItem?
     var isLoading: Bool = false
     var errorMessage: String?
-    
+
+    /// Tracks which folders are expanded by their URL (persists across reloads)
+    var expandedFolderURLs: Set<URL> = []
+
+    /// Currently selected/last-clicked folder for new file creation
+    var selectedFolderURL: URL?
+
+    /// Get the target folder for new file creation (selected folder or root)
+    var targetFolderForNewFile: URL? {
+        selectedFolderURL ?? currentFolderURL
+    }
+
     // Delete confirmation state
     var showDeleteConfirmation: Bool = false
     var itemToDelete: FileItem?
@@ -95,15 +106,34 @@ class FileBrowserViewModel {
     }
 
     func toggleExpanded(_ item: FileItem) {
-        item.isExpanded.toggle()
         if item.isExpanded {
+            expandedFolderURLs.remove(item.url)
+            item.isExpanded = false
+        } else {
+            expandedFolderURLs.insert(item.url)
+            item.isExpanded = true
             item.loadChildren()
+        }
+    }
+
+    /// Restores expansion state for an item and its children after a reload
+    func restoreExpansionState(for item: FileItem) {
+        guard item.isDirectory else { return }
+        if expandedFolderURLs.contains(item.url) {
+            item.isExpanded = true
+            item.loadChildren()
+            for child in (item.children ?? []) where child.isDirectory {
+                restoreExpansionState(for: child)
+            }
         }
     }
 
     func refresh() {
         guard currentFolderURL != nil else { return }
         rootItem?.reloadChildren()
+        if let root = rootItem {
+            restoreExpansionState(for: root)
+        }
     }
 
     func closeFolder() {
@@ -111,6 +141,8 @@ class FileBrowserViewModel {
         rootItem = nil
         currentFolderURL = nil
         fileWatcher = nil
+        expandedFolderURLs.removeAll()
+        selectedFolderURL = nil
         clearLastOpenedFolder()
     }
 

@@ -548,7 +548,7 @@ struct WelcomeView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accentColor.opacity(0.8))
-                .accessibilityIdentifier("newDocumentButton")
+                .accessibilityIdentifier("New Document")
 
                 Button {
                     onOpenFolder()
@@ -558,7 +558,7 @@ struct WelcomeView: View {
                         .frame(width: 140)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityIdentifier("openFolderButton")
+                .accessibilityIdentifier("Open Folder")
             }
             .padding(.top, 8)
 
