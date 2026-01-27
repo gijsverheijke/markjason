@@ -51,7 +51,7 @@ class DocumentManager {
 
     /// Start file creation flow - shows the naming dialog
     func startFileCreation(type: DocumentType, folderURL: URL? = nil) {
-        let folder = folderURL ?? FileBrowserViewModel.shared?.targetFolderForNewFile ?? defaultDocumentsURL()
+        let folder = folderURL ?? FileTreeController.shared?.targetFolderForNewFile ?? defaultDocumentsURL()
         fileNamingState.mode = .create(type: type)
         fileNamingState.filename = "Untitled"
         fileNamingState.folderURL = folder
