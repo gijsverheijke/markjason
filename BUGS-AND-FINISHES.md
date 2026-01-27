@@ -1,9 +1,5 @@
 # BUGS and finishing touches
 
-## Critical (fixed 2026-01-27)
-- ~~Document content mismatch on tab switch~~ → Fixed with `.id(document.id)`
-- ~~Silent save failures~~ → Fixed with proper error handling
-
 ## Markdown read mode
 - The Read view looks better but still a bit cluttered. It needs more space between lines. Make it nice!
 
@@ -16,9 +12,10 @@
 	- Make a good plan for this, this has to have attention to detail and be well integrated with the design. Delightful
 
 ## Sidebar (new recents-based model)
+>See @filebrowserperformance.md for more detail
 - UI is a little cramped when inside a folder view
-- Need search / CMD+K for quick file finding in recents
-- Consider: persist opened tabs across app sessions (may eliminate need for recent files)
+- Need search / CMD+K for quick file finding in recents -- will it find files one layer deeper?
+- Consider: persist opened tabs across app sessions (may eliminate need for recent files -- show folders only)
 - Consider: "Show in Finder" for currently open file
 
 ## File creation

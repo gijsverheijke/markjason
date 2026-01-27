@@ -20,8 +20,6 @@ There is an element of redundancy in having recent files in the filebrowser and 
 What if we only showed folders? 
 
 ## TODOs 
-
-- the UI in the sidebar when opening a folder is a little cramped
 - There is absolutely no handling of the 'New folder' option. When I use it, I cannot name the folder, and I don't even know where that folder is created
 - Pinning an item doesn't work. It doesn't change anything in the UI
 - It is currently not possible to open a file from within markjason. 
