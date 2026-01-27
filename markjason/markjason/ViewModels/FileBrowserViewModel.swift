@@ -289,7 +289,7 @@ class FileBrowserViewModel {
     private func startWatching(_ url: URL) {
         // Only watch the current folder, not recursively
         fileWatcher = FileWatcher(url: url) { [weak self] in
-            self?.rootItem?.reloadChildren()
+            self?.refresh()
         }
     }
 
