@@ -85,7 +85,7 @@ final class ResourcePool {
         static let link = NSColor(red: 0.55, green: 0.70, blue: 0.82, alpha: 1)  // Soft blue
         static let blockquote = NSColor(red: 0.72, green: 0.70, blue: 0.76, alpha: 1)  // Soft lavender
         static let blockquoteBorder = NSColor(red: 0.40, green: 0.38, blue: 0.44, alpha: 1)  // Matching border
-        static let listBullet = NSColor(red: 0.65, green: 0.50, blue: 0.45, alpha: 1)  // Warm rust
+        static let listBullet = NSColor(red: 0.55, green: 0.50, blue: 0.48, alpha: 1)  // Muted warm gray
         static let divider = NSColor(red: 0.30, green: 0.28, blue: 0.26, alpha: 1)
         static let tableBorder = NSColor(red: 0.30, green: 0.28, blue: 0.26, alpha: 1)
         static let tableHeaderBackground = NSColor(red: 0.12, green: 0.11, blue: 0.10, alpha: 1)
@@ -164,8 +164,10 @@ final class ResourcePool {
             1: Colors.h1, 2: Colors.h2, 3: Colors.h3,
             4: Colors.h4, 5: Colors.h5, 6: Colors.h6
         ]
+        // Heading letter-spacing: tighter for large headers, looser for small
+        let headingKerns: [Int: CGFloat] = [1: -0.3, 2: -0.2, 3: 0.0, 4: 0.1, 5: 0.2, 6: 0.3]
         headingAttributes = Dictionary(uniqueKeysWithValues: (1...6).map { level in
-            (level, [.font: localHeadingFonts[level]!, .foregroundColor: headingColors[level]!, .paragraphStyle: localHeadingParagraphStyles[level]!] as [NSAttributedString.Key: Any])
+            (level, [.font: localHeadingFonts[level]!, .foregroundColor: headingColors[level]!, .paragraphStyle: localHeadingParagraphStyles[level]!, .kern: headingKerns[level]!] as [NSAttributedString.Key: Any])
         })
 
         codeBlockAttributes = [.font: monoFont, .foregroundColor: Colors.code, .backgroundColor: Colors.codeBackground, .paragraphStyle: codeBlockParagraphStyle]

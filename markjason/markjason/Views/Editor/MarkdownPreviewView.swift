@@ -183,7 +183,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         textView.backgroundColor = Theme.editorBackgroundColor.nsColor
         
         // Generous padding - will be dynamically updated
-        textView.textContainerInset = NSSize(width: 80, height: 60 + additionalTopInset)
+        textView.textContainerInset = NSSize(width: 80, height: 72 + additionalTopInset)
         textView.onDoubleClick = onDoubleClick
 
         // Disable native find bar (custom SwiftUI find bar is used instead)
@@ -278,8 +278,8 @@ struct MarkdownRenderedText: NSViewRepresentable {
             
             // Calculate margins: ensure max content width of 700 for readability
             let targetContentWidth = min(Theme.maxContentWidth, width * 0.7)
-            let horizontalMargin = max(60, (width - targetContentWidth) / 2)
-            let verticalMargin: CGFloat = 60 + additionalTopInset
+            let horizontalMargin = max(72, (width - targetContentWidth) / 2)
+            let verticalMargin: CGFloat = 72 + additionalTopInset
             
             let newInset = NSSize(width: horizontalMargin, height: verticalMargin)
             if textView.textContainerInset != newInset {
