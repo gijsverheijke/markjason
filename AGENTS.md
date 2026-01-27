@@ -1,86 +1,130 @@
-# AGENTS.md - Markjason Codebase Guidelines for AI Assistants
+# AGENTS.md - Markjason Codebase Guide
 
-## ⚠️ CRITICAL: Keyboard Shortcuts Architecture
+## What is Markjason?
 
-This codebase has a carefully designed keyboard shortcuts system for markdown editing that has been **broken multiple times** by AI coding agents who "simplified" or refactored the code without understanding its purpose.
+A **lightning-fast, native Mac app** for reading and editing markdown and JSON files — the two formats that define working with AI.
 
-**DO NOT MODIFY, REFACTOR, OR "SIMPLIFY" THE FOLLOWING CODE WITHOUT EXPLICIT USER PERMISSION:**
-
-### Protected Files & Code
-
-#### 1. `SyntaxTextView.swift` - `performKeyEquivalent` method
-
-Location: `markjason/Views/Editor/SyntaxTextView.swift`
-
-The `performKeyEquivalent(with:)` override in `SyntaxHighlightingTextView` handles:
-- **Cmd+B** → Bold (`**text**`)
-- **Cmd+I** → Italic (`*text*`)
-- **Cmd+K** → Link (`[text](url)`)
-- **Cmd+Shift+K** → Inline code (`` `code` ``)
-- **Cmd+Shift+C** → Code block (` ```...``` `)
-
-**Why this exists:**
-- SwiftUI `.keyboardShortcut()` modifiers **do not work** when an `NSTextView` has focus
-- These shortcuts must be handled at the `NSTextView` level via `performKeyEquivalent`
-- The modifier flag filtering (`intersection([.command, .shift, .option, .control])`) is **critical** - without it, shortcuts break when Caps Lock is enabled
-
-#### 2. `MarkjasonApp.swift` - Format Menu Suppression
-
-Location: `markjason/App/MarkjasonApp.swift`
-
-```swift
-CommandGroup(replacing: .textFormatting) { }
-```
-
-**Why this exists:**
-- macOS has a default Format menu that intercepts Cmd+B (bold) and Cmd+I (italic) for rich text formatting
-- Without this line, macOS captures these key combinations **before** they reach our `performKeyEquivalent` method
-- This MUST remain as an empty replacement - do not add menu items here
-
-### Historical Context
-
-This architecture was debugged and fixed across multiple commits:
-- `1f88d63` - Added Format menu suppression to prevent macOS interception
-- `0944b77` - Fixed modifier flag handling for Caps Lock compatibility  
-- `2629526` - Related keyboard shortcut fixes
-
-### Why AI Agents Keep Breaking This
-
-1. **The code looks "unnecessary"** - An empty `CommandGroup(replacing:)` seems pointless without context
-2. **The modifier filtering looks redundant** - `intersection()` seems like over-engineering
-3. **SwiftUI shortcuts seem "better"** - Agents try to "modernize" by moving to `.keyboardShortcut()`
-4. **The comments get ignored** - Inline comments explaining the necessity are often deleted during "cleanup"
-
-### Testing After Any Changes
-
-If you make ANY changes to editor-related code, verify:
-
-1. Open a markdown file
-2. Select some text
-3. Press **Cmd+B** - should wrap in `**`
-4. Press **Cmd+I** - should wrap in `*`
-5. Press **Cmd+K** - should create `[]()`
-6. Enable **Caps Lock** and repeat tests - all shortcuts must still work
-
-### Safe Refactoring
-
-You MAY safely modify:
-- Syntax highlighting logic
-- UI styling and theming
-- File handling and document management
-- Preview rendering
-
-You MUST NOT modify without explicit permission:
-- `performKeyEquivalent` method signature or core logic
-- The `CommandGroup(replacing: .textFormatting)` line
-- Modifier flag intersection filtering
-- The keyboard shortcut key bindings themselves
+**Target users:** AI power users, developers, technical writers who work with LLMs daily and accumulate markdown/JSON files.
 
 ---
 
-## General Guidelines
+## Core Principles
 
-- **Ask before "simplifying"** - Code that looks unnecessary often exists for a reason
-- **Read existing comments** - They contain hard-won debugging knowledge
-- **Test keyboard shortcuts** - Always verify Cmd+B/I/K work after changes
-- **Preserve git history** - Reference commits above for context on why things work this way
+### 1. Dark Mode Only
+There is **no light mode**. Don't add light mode checks or conditionals.
+
+**Dark mode design rules** (see `designguide/darkmodetips.md`):
+- Avoid pure black (#000000) and pure white (#FFFFFF) — use grays
+- Avoid shadows — use highlights, gradients, or subtle glows instead
+- Be careful with color saturation — no neon colors
+- Leverage negative space, embrace minimalism
+
+### 2. Performance is Everything
+Speed is a core feature. The app must feel instant.
+
+**Performance patterns in use:**
+- View caching with ZStack + opacity toggle (not destroying/recreating views)
+- Async parsing and validation (JSON, markdown)
+- Lazy loading (LazyVStack for large documents)
+- Deferred syntax highlighting
+
+**Never introduce:**
+- Blocking main thread operations
+- Unnecessary view rebuilds
+- Heavy computations in body properties
+
+### 3. Typography & Spacing
+Text is the star. Pay extreme attention to:
+- Line spacing and padding
+- Font choices (we use iA Writer fonts)
+- Consistent use of Theme.swift values
+
+### 4. Keyboard-First
+This is a shortcut-focused app. Mouse users should learn shortcuts naturally.
+
+---
+
+## Key Documentation
+
+| File | Purpose |
+|------|---------|
+| `designguide/design.md` | Design philosophy & references |
+| `designguide/darkmodetips.md` | Dark mode design rules |
+| `BRAND.md` | Positioning, tone, target users |
+| `BUGS-AND-FINISHES.md` | Current bugs and polish items |
+| `FILE_BROWSER_ANALYSIS.md` | File browser bug analysis |
+| `SHORTCUT_DISCOVERABILITY_PLAN.md` | Plan for teaching shortcuts |
+
+---
+
+## Project Structure
+
+```
+markjason/markjason/
+├── App/                 # App entry, ContentView, main UI
+├── Views/
+│   ├── Components/      # Reusable UI components
+│   ├── Editor/          # Text editors (SyntaxTextView, JSON, Env)
+│   ├── Sidebar/         # File browser
+│   └── Onboarding/      # Welcome/onboarding views
+├── Models/
+│   ├── Document/        # OpenDocument, DocumentType
+│   ├── FileSystem/      # FileItem, file operations
+│   └── Settings/        # AppSettings, user preferences
+├── Services/            # AutoSave, validation services
+├── ViewModels/          # Observable view models
+├── Utilities/           # Helpers, extensions
+└── Resources/
+    ├── Fonts/           # iA Writer fonts
+    └── Themes/          # CSS themes for preview
+```
+
+---
+
+## ⚠️ Protected Code: Keyboard Shortcuts
+
+The keyboard shortcuts system has been **broken multiple times** by agents who "simplified" it.
+
+### Do Not Modify Without Permission:
+
+1. **`SyntaxTextView.swift`** — `performKeyEquivalent` method
+   - Handles Cmd+B (bold), Cmd+I (italic), Cmd+K (link), etc.
+   - Must be at NSTextView level — SwiftUI `.keyboardShortcut()` doesn't work when NSTextView has focus
+   - The modifier flag filtering (`intersection([.command, .shift, .option, .control])`) is critical for Caps Lock compatibility
+
+2. **`MarkjasonApp.swift`** — Format menu suppression
+   ```swift
+   CommandGroup(replacing: .textFormatting) { }
+   ```
+   - Prevents macOS from intercepting Cmd+B/I before they reach our handler
+   - Must stay as empty replacement
+
+### After Any Editor Changes, Test:
+1. Select text in a markdown file
+2. Cmd+B → should wrap in `**`
+3. Cmd+I → should wrap in `*`
+4. Enable Caps Lock and repeat — must still work
+
+---
+
+## Safe to Modify
+
+- UI styling and theming (respect dark mode rules)
+- File handling and document management
+- Preview rendering
+- New features that don't touch editor shortcuts
+
+## Needs Care
+
+- Anything in `Views/Editor/` — test shortcuts after changes
+- Performance-sensitive paths — profile before/after
+- Theme.swift values — affects entire app consistency
+
+---
+
+## Quick Reference
+
+- **Build:** Open `markjason/markjason.xcodeproj` in Xcode
+- **Theme colors:** `Models/Settings/Theme.swift`
+- **App settings:** `Models/Settings/AppSettings.swift`
+- **Main view:** `App/ContentView.swift`
