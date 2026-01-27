@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var documentManager = DocumentManager.shared
-    @State private var fileBrowserViewModel = FileBrowserViewModel()
+    @State private var fileTreeController = FileTreeController()
     @State private var selectedFileURL: URL?
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showMarkdownGuide = false
@@ -20,7 +20,7 @@ struct ContentView: View {
                 // Main content with sidebar
                 NavigationSplitView(columnVisibility: $columnVisibility) {
                     FileBrowserView(
-                        viewModel: fileBrowserViewModel,
+                        controller: fileTreeController,
                         selectedFileURL: $selectedFileURL,
                         onCloseSidebar: {
                             withAnimation(Theme.defaultAnimation) {
@@ -44,7 +44,7 @@ struct ContentView: View {
                         // Welcome view when no documents
                         if documentManager.openDocuments.isEmpty {
                             WelcomeView(onOpenFolder: {
-                                fileBrowserViewModel.openFolderPicker()
+                                fileTreeController.openFolderPicker()
                             }, onNewDocument: {
                                 documentManager.newDocument()
                             })
@@ -103,6 +103,7 @@ struct ContentView: View {
         .onChange(of: selectedFileURL) { _, newURL in
             if let url = newURL {
                 documentManager.openDocument(at: url)
+                fileTreeController.selectedURL = url
             }
         }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
@@ -120,7 +121,7 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
             if let url = notification.object as? URL {
                 documentManager.openDocument(at: url)
-                fileBrowserViewModel.revealFile(at: url)
+                fileTreeController.revealFile(at: url)
                 selectedFileURL = url
             }
         }
@@ -156,7 +157,7 @@ struct ContentView: View {
                 if ext == "md" || ext == "markdown" || ext == "json" || ext == "env" || filename.hasPrefix(".env") {
                     DispatchQueue.main.async {
                         documentManager.openDocument(at: url)
-                        fileBrowserViewModel.revealFile(at: url)
+                        fileTreeController.revealFile(at: url)
                     }
                 }
             }
