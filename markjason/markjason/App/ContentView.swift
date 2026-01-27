@@ -11,18 +11,17 @@ struct ContentView: View {
         @Bindable var bindableManager = documentManager
 
         ZStack {
-            // Main content
-            VStack(spacing: 0) {
-                // Tab bar - always visible
-                DocumentTabBar(documentManager: documentManager)
-
-                // Main content with sidebar
-                NavigationSplitView(columnVisibility: $columnVisibility) {
-                    FileBrowserView(
-                        controller: fileTreeController
-                    )
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
-                } detail: {
+            // Main content - NavigationSplitView as root for proper resize behavior
+            NavigationSplitView(columnVisibility: $columnVisibility) {
+                FileBrowserView(
+                    controller: fileTreeController
+                )
+                .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
+            } detail: {
+                VStack(spacing: 0) {
+                    // Tab bar inside detail view
+                    DocumentTabBar(documentManager: documentManager)
+                    
                     if let document = documentManager.selectedDocument ?? documentManager.openDocuments.first {
                         DocumentEditorView(document: document, isSelected: true)
                             .id(document.id)  // Force view recreation on tab switch to prevent stale state
@@ -34,7 +33,6 @@ struct ContentView: View {
                         })
                     }
                 }
-                .toolbar(.hidden, for: .windowToolbar)  // Required for sidebar resize to work
             }
 
             // Markdown syntax guide overlay
