@@ -7,18 +7,23 @@ Native macOS app for reading and editing Markdown and JSON files.
 ## Current State (Jan 2026)
 
 **Shipped:**
-- ✅ Core app with markdown + JSON support
+- ✅ Core app with markdown + JSON + .env support
 - ✅ Syntax highlighting (Highlightr)
-- ✅ Raw/Read mode toggle for markdown
+- ✅ Raw/Read mode toggle for markdown, JSON, env
 - ✅ JSON validation with error location + click-to-jump
 - ✅ JSON Read mode (collapsible tree view)
-- ✅ File browser sidebar
-- ✅ Auto-save with indicator
-- ✅ Tab management
+- ✅ Sidebar with recents model (folders + files, no tree)
+- ✅ Auto-save with indicator + error handling
+- ✅ Tab management with proper state isolation
 - ✅ Scratchpad feature (Cmd+Shift+N paste from clipboard)
 - ✅ Performance optimizations (async parsing, view caching)
 
-**Active backlog:** See `FEATURE_IDEAS.md`
+**Recent changes (Jan 27):**
+- Pivoted sidebar from NSOutlineView tree to recents-based model
+- Fixed critical tab-switch document mismatch bug
+- Fixed silent save failures
+
+**Active backlog:** See `FEATURE_IDEAS.md` and `BUGS-AND-FINISHES.md`
 
 ---
 
@@ -31,32 +36,32 @@ markjason/
 │   ├── App/
 │   │   ├── MarkjasonApp.swift              # Main entry point
 │   │   ├── AppDelegate.swift               # AppKit integration
-│   │   └── ContentView.swift               # Main window layout
+│   │   └── ContentView.swift               # Main window layout + DocumentEditorView
 │   │
 │   ├── Models/
 │   │   ├── Document/
-│   │   │   ├── MarkjasonDocument.swift     # FileDocument conformance
+│   │   │   ├── OpenDocument.swift          # Document state model
 │   │   │   └── DocumentType.swift          # .md/.json/.env enum
 │   │   ├── FileSystem/
 │   │   │   ├── FileItem.swift              # File browser item
-│   │   │   ├── FolderBookmark.swift        # Security-scoped bookmarks
-│   │   │   └── FileWatcher.swift           # FSEvents monitoring
+│   │   │   ├── FileTreeNode.swift          # Tree node for folder contents
+│   │   │   └── FolderBookmark.swift        # Security-scoped bookmarks
 │   │   └── Settings/
 │   │       └── AppSettings.swift           # UserDefaults wrapper
 │   │
 │   ├── ViewModels/
-│   │   ├── DocumentViewModel.swift
-│   │   ├── FileBrowserViewModel.swift
-│   │   └── EditorViewModel.swift
+│   │   ├── DocumentManager.swift           # Tab/document state management
+│   │   ├── SidebarStore.swift              # Recents + pins persistence
+│   │   └── FileTreeController.swift        # Single folder loading
 │   │
 │   ├── Views/
-│   │   ├── MainWindow/
 │   │   ├── Sidebar/
+│   │   │   └── FileBrowserView.swift       # Recents home + folder drill-down
 │   │   ├── Editor/
-│   │   │   ├── MarkdownEditorView.swift
 │   │   │   ├── MarkdownPreviewView.swift
 │   │   │   ├── JSONEditorView.swift
 │   │   │   ├── JSONReadView.swift
+│   │   │   ├── EnvReadView.swift
 │   │   │   └── SyntaxTextView.swift
 │   │   └── Components/
 │   │
@@ -73,6 +78,8 @@ markjason/
 ├── markjasonTests/
 └── markjasonUITests/
 ```
+
+**Note:** FileWatcher.swift, FileBrowserViewModel.swift, and NSOutlineView files were removed in Jan 2026 sidebar pivot. See `filebrowserperformance.md` for rationale.
 
 ---
 

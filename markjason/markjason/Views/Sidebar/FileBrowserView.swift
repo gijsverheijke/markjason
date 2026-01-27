@@ -108,7 +108,6 @@ struct FileBrowserView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("New file or folder")
-            .disabled(controller.targetFolderForNewFile == nil)
         }
         .padding(.horizontal, Theme.mediumPadding)
         .padding(.vertical, Theme.mediumPadding)

@@ -52,7 +52,7 @@ This is a shortcut-focused app. Mouse users should learn shortcuts naturally.
 | `designguide/darkmodetips.md` | Dark mode design rules |
 | `BRAND.md` | Positioning, tone, target users |
 | `BUGS-AND-FINISHES.md` | Current bugs and polish items |
-| `FILE_BROWSER_ANALYSIS.md` | File browser bug analysis |
+| `filebrowserperformance.md` | Sidebar pivot rationale (recents model) |
 | `SHORTCUT_DISCOVERABILITY_PLAN.md` | Plan for teaching shortcuts |
 
 ---
@@ -65,19 +65,27 @@ markjason/markjason/
 ├── Views/
 │   ├── Components/      # Reusable UI components
 │   ├── Editor/          # Text editors (SyntaxTextView, JSON, Env)
-│   ├── Sidebar/         # File browser
+│   ├── Sidebar/         # Sidebar (FileBrowserView only - recents model)
 │   └── Onboarding/      # Welcome/onboarding views
 ├── Models/
 │   ├── Document/        # OpenDocument, DocumentType
-│   ├── FileSystem/      # FileItem, file operations
+│   ├── FileSystem/      # FileItem, FileTreeNode
 │   └── Settings/        # AppSettings, user preferences
 ├── Services/            # AutoSave, validation services
-├── ViewModels/          # Observable view models
+├── ViewModels/          # SidebarStore, FileTreeController, DocumentManager
 ├── Utilities/           # Helpers, extensions
 └── Resources/
     ├── Fonts/           # iA Writer fonts
     └── Themes/          # CSS themes for preview
 ```
+
+### Sidebar Architecture (Jan 2026)
+The sidebar uses a **recents-based model**, not a full file tree:
+- `SidebarStore.swift` — Persists recent folders/files + pins (UserDefaults)
+- `FileBrowserView.swift` — Home view (recents) or folder contents (flat, one level)
+- `FileTreeController.swift` — Loads single folder contents on demand
+- **No file watcher** — Refresh on click only
+- **No recursive tree** — Only shows contents of currently selected folder
 
 ---
 

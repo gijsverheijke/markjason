@@ -25,6 +25,7 @@ struct ContentView: View {
                 } detail: {
                     if let document = documentManager.selectedDocument ?? documentManager.openDocuments.first {
                         DocumentEditorView(document: document, isSelected: true)
+                            .id(document.id)  // Force view recreation on tab switch to prevent stale state
                     } else {
                         WelcomeView(onOpenFolder: {
                             fileTreeController.openFolderPicker()
@@ -33,6 +34,7 @@ struct ContentView: View {
                         })
                     }
                 }
+                .toolbar(.hidden, for: .windowToolbar)  // Required for sidebar resize to work
             }
 
             // Markdown syntax guide overlay
@@ -466,10 +468,27 @@ struct DocumentEditorView: View, Equatable {
 
     private func handleTextChange(_ newText: String) {
         if let url = document.url {
+            // Capture document ID to verify we're saving to the right document
+            let documentId = document.id
+            
             autoSaveService.documentDidChange {
-                try? newText.write(to: url, atomically: true, encoding: .utf8)
-                document.hasUnsavedChanges = false
-                document.originalText = newText
+                do {
+                    try newText.write(to: url, atomically: true, encoding: .utf8)
+                    
+                    // Only mark as saved if this is still the same document
+                    DispatchQueue.main.async {
+                        guard let doc = DocumentManager.shared.openDocuments.first(where: { $0.id == documentId }),
+                              doc.url == url else {
+                            return  // Document was closed or URL changed
+                        }
+                        doc.hasUnsavedChanges = false
+                        doc.originalText = newText
+                    }
+                } catch {
+                    // Save failed - keep hasUnsavedChanges = true and log the error
+                    print("❌ Auto-save failed for \(url.lastPathComponent): \(error.localizedDescription)")
+                    // TODO: Show user-visible error notification
+                }
             }
         }
 
