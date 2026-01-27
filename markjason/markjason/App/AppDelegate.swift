@@ -33,8 +33,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Transparent title bar with standard controls
         window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
+        window.titleVisibility = .visible  // Keep visible for double-click to zoom
         window.styleMask.insert(.fullSizeContentView)
+        window.isMovableByWindowBackground = true  // Easier window dragging
 
         // Maximize to fill screen
         if let screen = window.screen ?? NSScreen.main {
