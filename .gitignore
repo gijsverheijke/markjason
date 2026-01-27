@@ -35,3 +35,6 @@ Package.resolved
 
 # Test files (optional - remove if you want to track them)
 large_test.md
+
+# Sparkle signing tools (download separately)
+tools/sparkle/

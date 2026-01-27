@@ -1,9 +1,13 @@
 import SwiftUI
+import Sparkle
 
 @main
 struct MarkjasonApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var documentManager = DocumentManager.shared
+    
+    // Sparkle updater for auto-updates
+    private let updaterController = UpdaterController()
 
     var body: some Scene {
         WindowGroup {
@@ -144,22 +148,54 @@ struct MarkjasonApp: App {
                 }
                 .keyboardShortcut("/", modifiers: .command)
             }
+            
+            // Check for Updates menu item (appears in app menu)
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesView(updater: updaterController.updater)
+            }
         }
 
         Settings {
-            SettingsView()
+            SettingsView(updater: updaterController.updater)
         }
     }
 }
 
 struct SettingsView: View {
     @AppStorage("autoSaveEnabled") private var autoSaveEnabled = true
+    
+    private let updater: SPUUpdater
+    @State private var automaticallyChecksForUpdates: Bool
+    @State private var automaticallyDownloadsUpdates: Bool
+    
+    init(updater: SPUUpdater) {
+        self.updater = updater
+        // Initialize state from updater's current values
+        self._automaticallyChecksForUpdates = State(initialValue: updater.automaticallyChecksForUpdates)
+        self._automaticallyDownloadsUpdates = State(initialValue: updater.automaticallyDownloadsUpdates)
+    }
 
     var body: some View {
         Form {
-            Toggle("Auto-save documents", isOn: $autoSaveEnabled)
+            Section("General") {
+                Toggle("Auto-save documents", isOn: $autoSaveEnabled)
+            }
+            
+            Section("Updates") {
+                Toggle("Automatically check for updates", isOn: $automaticallyChecksForUpdates)
+                    .onChange(of: automaticallyChecksForUpdates) { _, newValue in
+                        updater.automaticallyChecksForUpdates = newValue
+                    }
+                
+                Toggle("Automatically download updates", isOn: $automaticallyDownloadsUpdates)
+                    .disabled(!automaticallyChecksForUpdates)
+                    .onChange(of: automaticallyDownloadsUpdates) { _, newValue in
+                        updater.automaticallyDownloadsUpdates = newValue
+                    }
+            }
         }
+        .formStyle(.grouped)
         .padding()
-        .frame(width: 350)
+        .frame(width: 400, height: 220)
     }
 }
