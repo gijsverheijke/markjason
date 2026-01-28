@@ -5,6 +5,11 @@ struct ModeToggle: View {
     var documentId: UUID?
     var showShortcutHint: Bool = true
 
+    private var document: OpenDocument? {
+        guard let docId = documentId else { return nil }
+        return DocumentManager.shared.openDocuments.first(where: { $0.id == docId })
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             // Pill toggle
@@ -14,15 +19,15 @@ struct ModeToggle: View {
                     isSelected: !isRenderMode,
                     accessibilityId: "rawModeButton"
                 ) {
-                    captureScrollAndSwitchMode(toRenderMode: false)
+                    toggleMode(toRenderMode: false)
                 }
-                
+
                 togglePill(
                     title: "Read",
                     isSelected: isRenderMode,
                     accessibilityId: "readModeButton"
                 ) {
-                    captureScrollAndSwitchMode(toRenderMode: true)
+                    toggleMode(toRenderMode: true)
                 }
             }
             .background(
@@ -50,29 +55,11 @@ struct ModeToggle: View {
         .accessibilityIdentifier("modeToggle")
     }
 
-    private func captureScrollAndSwitchMode(toRenderMode: Bool) {
+    private func toggleMode(toRenderMode: Bool) {
         guard isRenderMode != toRenderMode else { return }
 
-        if let docId = documentId {
-            NotificationCenter.default.post(name: .captureScrollPosition, object: docId)
-        }
-
         withAnimation(Theme.quickAnimation) {
-            isRenderMode = toRenderMode
-            AppSettings.shared.markdownPreviewMode = toRenderMode
-        }
-
-        if !toRenderMode, let docId = documentId {
-            let sourceLine = DocumentManager.shared.openDocuments
-                .first(where: { $0.id == docId })?.scrollSourceLine ?? 0
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                NotificationCenter.default.post(
-                    name: .focusEditor,
-                    object: docId,
-                    userInfo: ["sourceLine": sourceLine]
-                )
-            }
+            document?.toggleRenderMode()
         }
     }
 

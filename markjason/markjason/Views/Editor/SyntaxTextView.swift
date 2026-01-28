@@ -4,13 +4,15 @@ import AppKit
 struct SyntaxTextView: NSViewRepresentable {
     @Binding var text: String
     let language: String
+    let reloadToken: UUID
     let isEditable: Bool
     var documentId: UUID?
     var additionalTopInset: CGFloat = 0
 
-    init(text: Binding<String>, language: String, isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0) {
+    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0) {
         self._text = text
         self.language = language
+        self.reloadToken = reloadToken
         self.isEditable = isEditable
         self.documentId = documentId
         self.additionalTopInset = additionalTopInset
@@ -71,6 +73,9 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.isAutomaticTextCompletionEnabled = false
         textView.isAutomaticLinkDetectionEnabled = false
         
+        // UI tests rely on a stable identifier for the editor text view.
+        textView.setAccessibilityIdentifier("editorTextView")
+
         // Disable native find bar (custom SwiftUI find bar is used instead)
         textView.usesFindPanel = false
         textView.usesFindBar = false
@@ -105,6 +110,14 @@ struct SyntaxTextView: NSViewRepresentable {
             textView.applyHighlighting()
         }
 
+        // Force refresh after an external reload, even if the editor is "editing".
+        if context.coordinator.lastReloadToken != reloadToken {
+            context.coordinator.lastReloadToken = reloadToken
+            textView.setTextWithoutNotification(text)
+            textView.applyHighlighting()
+            textView.postAccessibilityValueChanged()
+        }
+
         // Only update text if it's different and not currently being edited (or force update is set)
         let textDiffers = textView.currentText != text
         let shouldUpdate = textDiffers && (!context.coordinator.isEditing || context.coordinator.forceNextUpdate)
@@ -130,6 +143,7 @@ struct SyntaxTextView: NSViewRepresentable {
         var isEditing = false
         /// Set to true when an external reload is happening - allows text update even if isEditing
         var forceNextUpdate = false
+        var lastReloadToken: UUID = UUID()
         private var focusObserver: NSObjectProtocol?
         private var scrollCaptureObserver: NSObjectProtocol?
         private var newMarkdownObserver: NSObjectProtocol?
@@ -166,6 +180,47 @@ struct SyntaxTextView: NSViewRepresentable {
             if let observer = reloadObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
+        }
+        
+        /// Scroll to a specific line with optional offset within the line
+        func scrollToLine(_ lineNumber: Int, offset: CGFloat = 0) {
+            guard let textView = textView,
+                  let scrollView = scrollView,
+                  let layoutManager = textView.layoutManager,
+                  let textContainer = textView.textContainer else { return }
+            
+            let text = textView.string
+            var currentLine = 1
+            var lineStartIndex = text.startIndex
+            
+            // Find the start of the target line
+            for (index, char) in text.enumerated() {
+                if currentLine == lineNumber {
+                    lineStartIndex = text.index(text.startIndex, offsetBy: index)
+                    break
+                }
+                if char == "\n" {
+                    currentLine += 1
+                }
+            }
+            
+            // If we didn't find the line, scroll to end
+            if currentLine < lineNumber {
+                lineStartIndex = text.endIndex
+            }
+            
+            let charIndex = text.distance(from: text.startIndex, to: lineStartIndex)
+            let glyphRange = layoutManager.glyphRange(forCharacterRange: NSRange(location: charIndex, length: 0), actualCharacterRange: nil)
+            let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+            
+            // Calculate scroll position with offset
+            let visibleHeight = scrollView.contentView.bounds.height
+            var scrollY = lineRect.origin.y - (visibleHeight * offset)
+            scrollY = max(0, scrollY)
+            
+            // Apply the scroll
+            scrollView.contentView.scroll(to: NSPoint(x: 0, y: scrollY))
+            scrollView.reflectScrolledClipView(scrollView.contentView)
         }
         
         func updateMarginsForWidth(_ width: CGFloat) {
@@ -405,6 +460,7 @@ struct SyntaxTextView: NSViewRepresentable {
                 if let textView = self.textView {
                     textView.setTextWithoutNotification(self.parent.text)
                     textView.applyHighlighting()
+                    textView.postAccessibilityValueChanged()
                     self.forceNextUpdate = false
                 }
             }
@@ -624,6 +680,10 @@ class SyntaxHighlightingTextView: NSTextView {
 
         let newLocation = min(selectedRange.location, newText.count)
         setSelectedRange(NSRange(location: newLocation, length: 0))
+    }
+
+    func postAccessibilityValueChanged() {
+        NSAccessibility.post(element: self, notification: .valueChanged)
     }
 
     func configureFindBar(container: NSScrollView) {

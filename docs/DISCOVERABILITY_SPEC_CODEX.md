@@ -118,9 +118,9 @@ When no document is open, users see unused space and no guidance about what the 
 
 ### Proposed solution
 Enhance the empty state with a lightweight, informative panel that includes:
-- A crisp value statement ("Your markdown and JSON files, finally readable.")
+- A crisp value statement (Get inspired from @markjason-landing in projects)
 - Primary actions: New Document, Open Folder, Open File
-- Short list of top shortcuts (3-5)
+- Short list of top shortcuts (3-5) Inc. CMD+SHFT+N
 - A hint to open the shortcut guide (Cmd+?)
 
 ### UI/UX considerations
@@ -134,7 +134,7 @@ Example copy:
 - Title: "markjason"
 - Subtitle: "Your markdown and JSON files, finally readable."
 - Actions: "New Document", "Open Folder", "Open File"
-- Shortcut hints: "Cmd+N New document", "Cmd+O Open file", "Cmd+E Toggle preview", "Cmd+/ Shortcuts"
+- Shortcut hints: "Cmd+SHFT+N New document from clipboard", "Cmd+SHFT+[] switch tabs, Open file", "Cmd+E Toggle preview", "Cmd+/ Shortcuts"
 
 ### Code architecture
 - Update Welcome/Empty state view to include an embedded Quick Start section.
@@ -159,8 +159,10 @@ On first launch only, show a simple overlay with 3-4 key shortcuts and a single 
 
 Key shortcuts to teach:
 - Cmd+E Toggle Raw/Read
+- CMD+SHIFT+N New doc from clipboard
 - Cmd+B Bold (Markdown)
 - Cmd+K Link (Markdown)
+> we need to change this shortcut to something else, why not CMD+L does it conflict?
 - Cmd+/ Shortcuts
 
 ### UI/UX considerations

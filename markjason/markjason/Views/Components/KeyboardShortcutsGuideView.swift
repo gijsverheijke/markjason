@@ -44,6 +44,7 @@ struct KeyboardShortcutsGuideView: View {
                             ShortcutItem(keys: "⌘S", description: "Save"),
                             ShortcutItem(keys: "⌘⇧S", description: "Save As..."),
                             ShortcutItem(keys: "⌘W", description: "Close tab"),
+                            ShortcutItem(keys: "⌘⌃C", description: "Copy filename"),
                         ]
                     )
                     

@@ -75,17 +75,21 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(documentManager.selectedDocument?.url == nil)
 
+                Button("Copy Filename") {
+                    if let doc = documentManager.selectedDocument {
+                        NotificationCenter.default.post(name: .copyFilename, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("c", modifiers: [.command, .control])
+                .disabled(documentManager.selectedDocument?.url == nil)
+
                 Divider()
 
                 Button("Toggle Read Mode") {
                     if let doc = documentManager.selectedDocument {
                         if doc.documentType == .markdown {
                             withAnimation(Theme.defaultAnimation) {
-                                doc.isRenderMode.toggle()
-                                AppSettings.shared.markdownPreviewMode = doc.isRenderMode
-                            }
-                            if !doc.isRenderMode {
-                                NotificationCenter.default.post(name: .focusEditor, object: doc.id)
+                                doc.toggleRenderMode()
                             }
                         } else if doc.documentType == .json {
                             NotificationCenter.default.post(name: .toggleJSONReadMode, object: doc.id)

@@ -102,19 +102,25 @@ final class AttributedStringBuilder {
         let leftPadding = "   "   // 3 spaces left padding
         let rightPadding = "   "  // 3 spaces right padding
         
-        // Top padding line with background
+        // Top padding line with background (uses code block start line)
         styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
 
         // Process line by line, preserving syntax highlighting
+        // Track current line number for accurate scroll sync
         let codeString = highlightedCode.string
         var lineStart = codeString.startIndex
+        var currentSourceLine = sourceLine + 1  // +1 for the ``` fence line
         
         while lineStart < codeString.endIndex {
             // Find the end of this line
             let lineEnd = codeString[lineStart...].firstIndex(of: "\n") ?? codeString.endIndex
             
+            // Update attributes with current line number
+            var lineAttrs = codeAttrs
+            lineAttrs[.sourceLineNumber] = currentSourceLine
+            
             // Add left padding
-            styledCode.append(NSAttributedString(string: leftPadding, attributes: codeAttrs))
+            styledCode.append(NSAttributedString(string: leftPadding, attributes: lineAttrs))
             
             // Get the NSRange for this line in the attributed string
             let nsLineStart = codeString.distance(from: codeString.startIndex, to: lineStart)
@@ -128,20 +134,21 @@ final class AttributedStringBuilder {
                 // Ensure background color and source line are applied to highlighted content
                 let fullRange = NSRange(location: 0, length: mutableLine.length)
                 mutableLine.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: fullRange)
-                mutableLine.addAttribute(.sourceLineNumber, value: sourceLine, range: fullRange)
+                mutableLine.addAttribute(.sourceLineNumber, value: currentSourceLine, range: fullRange)
                 
                 styledCode.append(mutableLine)
             }
             
             // Add right padding
-            styledCode.append(NSAttributedString(string: rightPadding, attributes: codeAttrs))
+            styledCode.append(NSAttributedString(string: rightPadding, attributes: lineAttrs))
             
             // Add newline
-            styledCode.append(NSAttributedString(string: "\n", attributes: codeAttrs))
+            styledCode.append(NSAttributedString(string: "\n", attributes: lineAttrs))
             
             // Move to next line (skip past the newline character if present)
             if lineEnd < codeString.endIndex {
                 lineStart = codeString.index(after: lineEnd)
+                currentSourceLine += 1
             } else {
                 break
             }

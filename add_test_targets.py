@@ -27,6 +27,7 @@ UNIT_TEST_FILES = [
     ("BBB00002002", "BBB00001002", "FileItemTests.swift"),
     ("BBB00002003", "BBB00001003", "JSONValidatorTests.swift"),
     ("BBB00002004", "BBB00001004", "SnapshotTests.swift"),
+    ("BBB00002005", "BBB00001005", "FileWatcherServiceTests.swift"),
 ]
 
 # UI Tests

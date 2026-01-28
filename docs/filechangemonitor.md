@@ -3,6 +3,8 @@
 ## Problem
 When a file is open in the editor and modified externally (e.g., by an AI agent), the changes are not reflected in markjason. The app currently loads files once and has no file watching mechanism.
 
+test
+
 ## Solution
 Minimal approach: **one watcher for the active tab only**, stat check on tab switch.
 
@@ -453,19 +455,22 @@ if selectedDocumentId == document.id {
 ## Verification
 
 1. (a) Open markdown file, edit externally, observe update within ~0.5s
-> @ Claude, put something here to test: ⚡ LIVE TEST - This should appear within ~1.3 seconds! ⚡
+> .id() fix test — Clawd 16:56 SGT 🦞
+> Read mode test — Clawd 16:57 SGT 📖 
+
 1. (b) Open markdown file, with markjason window visible but not selected, edit externally and observe update
-> 🚀 RAW MODE LIVE UPDATE! If you see this, it's working! 🚀
+> Window unfocused test — Clawd 16:58 SGT 🦞 
 
 2. Switch tabs, modify inactive file externally, switch back, verify reload
-> Verified with: ✅ Hello from Claude! This text was added externally at the command line. If you can see this, the file watcher is working! 🎉
+> Inactive tab modified — Clawd 16:59 SGT 🦞 
 3. Turn off auto-save, make local edit, modify externally, verify banner appears
-> ⚠️ EXTERNAL EDIT - You should see a banner asking to Reload or Keep Local!
+> Conflict test — should show banner! — Clawd 17:00 SGT 🦞 
 
 4. Test with VS Code (atomic saves) - verify watcher survives file replacement
-> HEY THIS SHOULD SAVE and how about this
+> An edit from VSCODE
+
 
 5. AI agent streams edits - verify debounced single reload 
 > Not sure how to test, seems ok
 
-Some text here
+testing

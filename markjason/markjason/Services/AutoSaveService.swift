@@ -79,6 +79,16 @@ class AutoSaveService {
         performSave()
     }
 
+    /// Cancel any pending save work item.
+    /// Use resetState when an external reload replaces the document contents.
+    func cancelPendingSave(resetState: Bool = false) {
+        saveWorkItem?.cancel()
+        saveWorkItem = nil
+        if resetState {
+            state = isEnabled ? .saved : .disabled
+        }
+    }
+
     private func performSave() {
         guard let saveAction = saveAction else { return }
 

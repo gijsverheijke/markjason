@@ -463,6 +463,8 @@ class DocumentManager {
 
         if let url = document.url {
             // Save to existing URL
+            // Mark as internal save to prevent file watcher from detecting this as external change
+            FileWatcherService.shared.beginInternalSave(documentId: id)
             do {
                 try document.text.write(to: url, atomically: true, encoding: .utf8)
                 document.hasUnsavedChanges = false
@@ -472,6 +474,7 @@ class DocumentManager {
             } catch {
                 showSaveError(error, for: url)
             }
+            FileWatcherService.shared.endInternalSave(documentId: id)
         } else {
             // Prompt for save location
             saveDocumentAs(id: id)
@@ -494,6 +497,8 @@ class DocumentManager {
 
         panel.begin { [weak self] response in
             if response == .OK, let url = panel.url {
+                // Mark as internal save to prevent file watcher from detecting this as external change
+                FileWatcherService.shared.beginInternalSave(documentId: id)
                 do {
                     try document.text.write(to: url, atomically: true, encoding: .utf8)
                     document.url = url
@@ -504,6 +509,7 @@ class DocumentManager {
                 } catch {
                     self?.showSaveError(error, for: url)
                 }
+                FileWatcherService.shared.endInternalSave(documentId: id)
             }
         }
     }
@@ -551,6 +557,8 @@ class DocumentManager {
 
         // Save scroll position if needed
         let savedScrollAnchor = preserveScroll ? document.scrollAnchor : nil
+        let requestToken = UUID()
+        document.reloadRequestToken = requestToken
 
         // Read file on background queue, update on main
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -558,12 +566,16 @@ class DocumentManager {
                   let text = String(data: data, encoding: .utf8) else { return }
 
             DispatchQueue.main.async {
+                guard document.reloadRequestToken == requestToken else { return }
+
                 // Mark as reloading to suppress auto-save
                 NotificationCenter.default.post(name: .documentWillReload, object: id)
 
                 document.text = text
                 document.originalText = text
                 document.hasUnsavedChanges = false
+                document.reloadToken = UUID()
+                document.objectWillChange.send()
 
                 // Update file tracking
                 if let (modDate, size) = self?.getFileAttributes(url: url) {
@@ -615,6 +627,10 @@ class OpenDocument: Identifiable, ObservableObject {
     var scrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat) = (1, 0)
     /// Fallback scroll percentage (0.0 = top, 1.0 = bottom) used when line-based capture fails
     var scrollPercentage: CGFloat = 0
+    /// Changes whenever the document is reloaded from disk to force editor refreshes.
+    var reloadToken: UUID = UUID()
+    /// Tracks the latest reload request to prevent stale reloads from overwriting newer content.
+    var reloadRequestToken: UUID = UUID()
     var needsRenamePrompt: Bool = false
     var suggestEnvExtension: Bool = false
     

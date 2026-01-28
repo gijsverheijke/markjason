@@ -10,6 +10,7 @@ struct ContentView: View {
     // External file change detection state
     @State private var showExternalChangeBanner = false
     @State private var conflictDocumentId: UUID?
+    @State private var pendingReloadWorkItem: DispatchWorkItem?
 
     var body: some View {
         @Bindable var bindableManager = documentManager
@@ -33,6 +34,8 @@ struct ContentView: View {
                         if showExternalChangeBanner, let conflictId = conflictDocumentId {
                             ExternalChangeBanner(
                                 onReload: {
+                                    pendingReloadWorkItem?.cancel()
+                                    pendingReloadWorkItem = nil
                                     documentManager.reloadDocumentFromDisk(id: conflictId)
                                     showExternalChangeBanner = false
                                     conflictDocumentId = nil
@@ -42,6 +45,8 @@ struct ContentView: View {
                                     if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
                                         documentManager.updateFileTracking(for: doc)
                                     }
+                                    pendingReloadWorkItem?.cancel()
+                                    pendingReloadWorkItem = nil
                                     showExternalChangeBanner = false
                                     conflictDocumentId = nil
                                 }
@@ -125,6 +130,11 @@ struct ContentView: View {
             handleDrop(providers: providers)
         }
         .onChange(of: documentManager.selectedDocumentId) { oldId, newId in
+            pendingReloadWorkItem?.cancel()
+            pendingReloadWorkItem = nil
+            showExternalChangeBanner = false
+            conflictDocumentId = nil
+
             // Stop watching old document
             FileWatcherService.shared.stopWatching()
 
@@ -177,6 +187,14 @@ struct ContentView: View {
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            // Extra safety: check for changes when the window becomes key
+            if let document = documentManager.selectedDocument {
+                if documentManager.checkFileChanged(document: document) {
+                    handleExternalChange(document: document)
+                }
+            }
+        }
         .onAppear {
             // Set up file watcher callback
             FileWatcherService.shared.onFileChanged = { [self] documentId in
@@ -193,17 +211,39 @@ struct ContentView: View {
 
     /// Handle external file changes based on auto-save state and local edits
     private func handleExternalChange(document: OpenDocument) {
-        // SEAMLESS RELOAD: No local edits, or auto-save is ON (local changes already saved)
-        // This is the common case - user sees nothing, content just updates
-        if !document.hasUnsavedChanges || AppSettings.shared.autoSaveEnabled {
+        // Avoid stacking prompts while a conflict banner is already visible
+        if showExternalChangeBanner {
+            return
+        }
+
+        // SEAMLESS RELOAD: No local edits
+        if !document.hasUnsavedChanges {
             documentManager.reloadDocumentFromDisk(id: document.id)
             return
         }
 
-        // CONFLICT: Auto-save OFF AND has unsaved local edits
-        // Only case where user sees the banner - they must choose
-        showExternalChangeBanner = true
-        conflictDocumentId = document.id
+        // DELAYED CONFLICT: If local edits are pending, wait for auto-save debounce.
+        // If the document becomes clean, reload automatically. Otherwise show banner.
+        scheduleReloadCheck(for: document)
+    }
+
+    private func scheduleReloadCheck(for document: OpenDocument) {
+        pendingReloadWorkItem?.cancel()
+
+        let workItem = DispatchWorkItem { [self] in
+            guard let doc = documentManager.openDocuments.first(where: { $0.id == document.id }) else { return }
+            if !doc.hasUnsavedChanges {
+                documentManager.reloadDocumentFromDisk(id: doc.id)
+            } else {
+                showExternalChangeBanner = true
+                conflictDocumentId = doc.id
+            }
+        }
+        pendingReloadWorkItem = workItem
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Constants.autoSaveDebounceInterval,
+            execute: workItem
+        )
     }
 
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
@@ -240,6 +280,8 @@ struct DocumentEditorView: View {
     @State private var saveErrorMessage = ""
     /// Flag to suppress auto-save during external file reload
     @State private var isReloading = false
+    /// Brief visual feedback when filename is copied
+    @State private var showCopiedFeedback = false
 
     // NOTE: Equatable conformance removed - it was breaking auto-save
     // The previous == implementation compared document.text, but since document
@@ -256,6 +298,23 @@ struct DocumentEditorView: View {
         DocumentManager.shared.startRename(document: document)
     }
 
+    private func copyFilename() {
+        guard let url = document.url else { return }
+        let filename = url.lastPathComponent
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(filename, forType: .string)
+
+        // Show brief visual feedback
+        withAnimation(Theme.quickAnimation) {
+            showCopiedFeedback = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            withAnimation(Theme.quickAnimation) {
+                showCopiedFeedback = false
+            }
+        }
+    }
+
     var body: some View {
         @Bindable var bindableAutoSave = autoSaveService
 
@@ -263,13 +322,28 @@ struct DocumentEditorView: View {
             VStack(spacing: 0) {
                 // Fixed toolbar at top - non-overlapping to avoid cursor conflicts
                 HStack(spacing: Theme.mediumPadding) {
-                    // Document name - clickable to rename
+                    // Document name - click to copy, double-click to rename
                     if let url = document.url {
                         HStack(spacing: 6) {
-                            Text(url.lastPathComponent)
-                                .font(Theme.uiFont)
-                                .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
-                            
+                            // Filename with copied feedback overlay
+                            ZStack {
+                                Text(url.lastPathComponent)
+                                    .font(Theme.uiFont)
+                                    .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
+                                    .opacity(showCopiedFeedback ? 0 : 1)
+
+                                // "Copied!" feedback
+                                if showCopiedFeedback {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 10, weight: .semibold))
+                                        Text("Copied!")
+                                            .font(Theme.uiFont)
+                                    }
+                                    .foregroundColor(Theme.accentColor)
+                                }
+                            }
+
                             // "Rename me" badge for scratchpad files - prominent in editor header
                             if document.needsRenamePrompt {
                                 HStack(spacing: 3) {
@@ -294,13 +368,16 @@ struct DocumentEditorView: View {
                                 .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
                         )
                         .contentShape(Rectangle())
-                        .onTapGesture {
+                        .onTapGesture(count: 2) {
                             triggerRename()
+                        }
+                        .onTapGesture(count: 1) {
+                            copyFilename()
                         }
                         .onHover { hovering in
                             isFilenameHovered = hovering
                         }
-                        .help(canRename ? "Click to rename or move file" : "")
+                        .help("Click to copy filename • Double-click to rename")
                     }
 
                     Spacer()
@@ -446,10 +523,18 @@ struct DocumentEditorView: View {
         .onReceive(NotificationCenter.default.publisher(for: .documentWillReload)) { notification in
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             isReloading = true
+            autoSaveService.cancelPendingSave(resetState: true)
         }
         .onReceive(NotificationCenter.default.publisher(for: .documentDidReload)) { notification in
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             isReloading = false
+            if document.documentType == .json {
+                jsonValidationViewModel.validateImmediately(document.text)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .copyFilename)) { notification in
+            guard let docId = notification.object as? UUID, docId == document.id else { return }
+            copyFilename()
         }
         .alert("Save Failed", isPresented: $showSaveError) {
             Button("OK", role: .cancel) { }
@@ -468,30 +553,12 @@ struct DocumentEditorView: View {
                     documentId: document.id,
                     initialSourceLine: document.scrollSourceLine,
                     isSelected: isSelected
-                ) { sourceLine in
-                    // Double-click to edit: capture scroll position then toggle
-                    // The toggleRenderMode() will capture the scroll position with proper mode scoping
-                    withAnimation(Theme.defaultAnimation) {
-                        document.toggleRenderMode()
-                    }
-                    // After mode switch, place cursor at the clicked position
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                        NotificationCenter.default.post(
-                            name: .focusEditor,
-                            object: document.id,
-                            userInfo: [
-                                "sourceLine": sourceLine,
-                                "placeCursorAtVisibleStart": true
-                            ]
-                        )
-                    }
-                }
+                )
                 .equatable()
             } else {
                 // ⚠️ IMPORTANT: Keyboard shortcuts (Cmd+B/I/K) are handled in SyntaxTextView's
                 // performKeyEquivalent method. Do NOT remove this or replace with a different editor.
                 syntaxEditor(language: "markdown")
-                    .id("markdown-editor") // View identity to prevent SwiftUI view reuse issues
             }
         case .json:
             if isJSONReadMode && jsonValidationViewModel.isValid {
@@ -511,7 +578,6 @@ struct DocumentEditorView: View {
                 EnvReadView(text: document.text, documentId: document.id)
             } else {
                 syntaxEditor(language: "bash")
-                    .id("env-editor") // View identity to prevent SwiftUI view reuse issues
             }
         }
     }
@@ -542,7 +608,7 @@ struct DocumentEditorView: View {
     // The 'language' parameter is passed to SyntaxTextView, which uses it to:
     // 1. Apply appropriate syntax highlighting
     // 2. Enable keyboard shortcuts (Cmd+B/I/K) for markdown files only
-    // Do NOT "simplify" this by removing the language parameter or the .id() modifiers above.
+    // The reloadToken parameter on SyntaxTextView handles external file reloads via updateNSView().
     private func syntaxEditor(language: String) -> some View {
         EditorFindOverlay(
             text: Binding(
@@ -557,6 +623,7 @@ struct DocumentEditorView: View {
                     set: { document.updateText($0) }
                 ),
                 language: language,
+                reloadToken: document.reloadToken,
                 documentId: document.id,
                 additionalTopInset: topInset
             )
@@ -712,6 +779,8 @@ extension Notification.Name {
     // External file change detection
     static let documentWillReload = Notification.Name("documentWillReload")
     static let documentDidReload = Notification.Name("documentDidReload")
+    // Copy filename
+    static let copyFilename = Notification.Name("copyFilename")
 }
 
 #Preview {

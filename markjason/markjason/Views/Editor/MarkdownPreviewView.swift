@@ -6,8 +6,6 @@ struct MarkdownPreviewView: View, Equatable {
     var documentId: UUID?
     var initialSourceLine: Int = 0
     var isSelected: Bool = true
-    /// Callback when double-clicking to edit. Passes source line number.
-    var onDoubleClick: ((Int) -> Void)? = nil
 
     @State private var renderedText: String = ""
     @State private var searchQuery: String = ""
@@ -34,7 +32,6 @@ struct MarkdownPreviewView: View, Equatable {
                     documentId: documentId,
                     initialSourceLine: initialSourceLine,
                     isSelected: isSelected,
-                    onDoubleClick: onDoubleClick,
                     renderedText: $renderedText,
                     additionalTopInset: topInset
                 )
@@ -148,7 +145,6 @@ struct MarkdownRenderedText: NSViewRepresentable {
     var documentId: UUID?
     var initialSourceLine: Int = 0
     var isSelected: Bool = true
-    var onDoubleClick: ((Int) -> Void)? = nil
     @Binding var renderedText: String
     var additionalTopInset: CGFloat = 0
 
@@ -188,7 +184,6 @@ struct MarkdownRenderedText: NSViewRepresentable {
         
         // Generous padding - will be dynamically updated
         textView.textContainerInset = NSSize(width: 80, height: 80 + additionalTopInset)
-        textView.onDoubleClick = onDoubleClick
 
         // Disable native find bar (custom SwiftUI find bar is used instead)
         textView.usesFindPanel = false
@@ -314,27 +309,65 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 guard let self = self,
                       let docId = notification.object as? UUID,
                       docId == self.documentId,
-                      let textView = self.textView,
+                      // Only capture if we're switching FROM read mode
+                      let captureMode = notification.userInfo?["captureMode"] as? String,
+                      captureMode == "read" else { return }
+                
+                // Get document for storing results
+                guard let document = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) else { return }
+                
+                // Try to capture with full precision, fall back to percentage
+                guard let textView = self.textView,
                       let scrollView = self.scrollView,
                       let layoutManager = textView.layoutManager,
                       let textContainer = textView.textContainer,
-                      let textStorage = textView.textStorage else { return }
+                      let textStorage = textView.textStorage else {
+                    // Fallback: store percentage from scrollView if available
+                    if let scrollView = self.scrollView {
+                        let contentHeight = scrollView.documentView?.bounds.height ?? 1
+                        let viewportHeight = scrollView.documentVisibleRect.height
+                        let maxScroll = max(1, contentHeight - viewportHeight)
+                        document.scrollPercentage = scrollView.documentVisibleRect.origin.y / maxScroll
+                    }
+                    return
+                }
 
                 let visibleRect = scrollView.documentVisibleRect
-                let topPoint = NSPoint(x: textView.textContainerInset.width, y: visibleRect.origin.y + textView.textContainerInset.height)
+                let inset = textView.textContainerInset
+                
+                // Store percentage as fallback
+                let contentHeight = textView.bounds.height
+                let viewportHeight = visibleRect.height
+                let maxScroll = max(1, contentHeight - viewportHeight)
+                document.scrollPercentage = visibleRect.origin.y / maxScroll
+                
+                // Convert scroll position to text container coords (subtract inset)
+                let topY = max(0, visibleRect.origin.y - inset.height)
+                let topPoint = NSPoint(x: 0, y: topY)
+
                 let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
                 let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
 
                 var sourceLine = 1
+                var offsetWithinLine: CGFloat = 0
+
                 if charIndex < textStorage.length {
-                    if let lineNum = textStorage.attribute(.sourceLineNumber, at: charIndex, effectiveRange: nil) as? Int {
+                    var effectiveRange = NSRange()
+                    if let lineNum = textStorage.attribute(.sourceLineNumber, at: charIndex, effectiveRange: &effectiveRange) as? Int {
                         sourceLine = lineNum
+
+                        // Calculate sub-line offset using the effective range
+                        let glyphRange = layoutManager.glyphRange(forCharacterRange: effectiveRange, actualCharacterRange: nil)
+                        let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+
+                        if lineRect.height > 0 {
+                            offsetWithinLine = min(1, max(0, (topY - lineRect.origin.y) / lineRect.height))
+                        }
                     }
                 }
 
-                if let document = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) {
-                    document.scrollSourceLine = sourceLine
-                }
+                document.scrollSourceLine = sourceLine
+                document.scrollAnchor = (sourceLine: sourceLine, offsetWithinLine: offsetWithinLine)
             }
 
             // Observer for selecting custom find matches
@@ -408,17 +441,17 @@ struct MarkdownRenderedText: NSViewRepresentable {
             }
 
             if restoreScroll {
-                let targetLine: Int
+                let anchor: (sourceLine: Int, offsetWithinLine: CGFloat)
                 if let docId = documentId,
                    let document = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) {
-                    targetLine = document.scrollSourceLine
+                    anchor = document.scrollAnchor
                 } else {
-                    targetLine = initialSourceLine
+                    anchor = (sourceLine: initialSourceLine, offsetWithinLine: 0)
                 }
 
-                if targetLine > 1 {
+                if anchor.sourceLine > 1 {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-                        self?.scrollToSourceLine(targetLine)
+                        self?.scrollToAnchor(anchor)
                         self?.fadeInIfNeeded()
                     }
                 } else {
@@ -442,59 +475,64 @@ struct MarkdownRenderedText: NSViewRepresentable {
         }
 
         @MainActor
-        private func scrollToSourceLine(_ targetLine: Int) {
+        private func scrollToAnchor(_ anchor: (sourceLine: Int, offsetWithinLine: CGFloat)) {
             guard let textView = textView,
+                  let scrollView = scrollView,
                   let textStorage = textView.textStorage,
                   let layoutManager = textView.layoutManager,
                   let textContainer = textView.textContainer else { return }
 
-            var foundCharIndex: Int? = nil
-            textStorage.enumerateAttribute(.sourceLineNumber, in: NSRange(location: 0, length: textStorage.length), options: []) { value, range, stop in
-                if let lineNum = value as? Int, lineNum >= targetLine {
-                    foundCharIndex = range.location
-                    stop.pointee = true
-                }
+            // Edge case 1: Document shorter than viewport - skip restore, stay at top
+            let contentHeight = textView.bounds.height
+            let viewportHeight = scrollView.documentVisibleRect.height
+            if contentHeight <= viewportHeight {
+                return
             }
 
-            if let charIndex = foundCharIndex {
-                let glyphRange = layoutManager.glyphRange(forCharacterRange: NSRange(location: charIndex, length: 1), actualCharacterRange: nil)
-                let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
-                let scrollPoint = NSPoint(x: 0, y: lineRect.origin.y)
-                textView.scroll(scrollPoint)
-            }
-        }
-    }
-}
-
-/// Custom NSTextView that detects double-clicks to switch to edit mode
-class DoubleClickTextView: NSTextView {
-    var onDoubleClick: ((Int) -> Void)?
-    private let textFinder = NSTextFinder()
-
-    override func mouseDown(with event: NSEvent) {
-        if event.clickCount == 2 {
-            var sourceLine = 1
-            if let scrollView = enclosingScrollView,
-               let layoutManager = self.layoutManager,
-               let textContainer = self.textContainer,
-               let textStorage = self.textStorage {
-                let visibleRect = scrollView.documentVisibleRect
-                let topPoint = NSPoint(x: textContainerInset.width, y: visibleRect.origin.y + textContainerInset.height)
-                let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
-                let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
-
-                if charIndex < textStorage.length {
-                    if let lineNum = textStorage.attribute(.sourceLineNumber, at: charIndex, effectiveRange: nil) as? Int {
-                        sourceLine = lineNum
+            // Find element for source line - early exit on first match
+            var targetRange: NSRange?
+            var maxLineNum: Int = 0
+            let fullRange = NSRange(location: 0, length: textStorage.length)
+            textStorage.enumerateAttribute(.sourceLineNumber, in: fullRange, options: []) { value, range, stop in
+                if let lineNum = value as? Int {
+                    maxLineNum = max(maxLineNum, lineNum)
+                    if lineNum >= anchor.sourceLine {
+                        targetRange = range
+                        stop.pointee = true  // EARLY EXIT - O(1) to O(n) depending on position
                     }
                 }
             }
 
-            onDoubleClick?(sourceLine)
-        } else {
-            super.mouseDown(with: event)
+            // Edge case 2: Source line not found - fall back to percentage-based scroll
+            guard let range = targetRange else {
+                if maxLineNum > 0 {
+                    // Fallback: estimate position based on percentage
+                    let percentage = CGFloat(anchor.sourceLine) / CGFloat(maxLineNum)
+                    let maxScrollY = contentHeight - viewportHeight
+                    let targetY = maxScrollY * min(1, percentage)
+                    textView.scroll(NSPoint(x: 0, y: targetY))
+                }
+                return
+            }
+
+            // Ensure layout only for the target range, not entire document
+            let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            layoutManager.ensureLayout(forGlyphRange: glyphRange)
+
+            let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+
+            // Apply sub-line offset for pixel-accurate positioning
+            // Convert from text container coords back to scroll coords (add inset)
+            let inset = textView.textContainerInset
+            let targetY = lineRect.origin.y + (lineRect.height * anchor.offsetWithinLine) + inset.height
+            textView.scroll(NSPoint(x: 0, y: targetY))
         }
     }
+}
+
+/// Custom NSTextView subclass for find bar support
+class DoubleClickTextView: NSTextView {
+    private let textFinder = NSTextFinder()
 
     func configureFindBar(container: NSScrollView) {
         textFinder.client = self

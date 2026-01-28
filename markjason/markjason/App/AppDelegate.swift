@@ -3,17 +3,27 @@ import SwiftUI
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let arguments = ProcessInfo.processInfo.arguments
+        let isUITest = arguments.contains("--ui-test")
+
         // Configure main window appearance and size
         DispatchQueue.main.async {
             self.configureMainWindow()
         }
 
         // Check if this is first launch
-        if !UserDefaults.standard.bool(forKey: "hasLaunchedBefore") {
+        if !isUITest && !UserDefaults.standard.bool(forKey: "hasLaunchedBefore") {
             UserDefaults.standard.set(true, forKey: "hasLaunchedBefore")
             // Show default app prompt after a short delay
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 self.showDefaultAppPrompt()
+            }
+        }
+
+        // UI-test hook: open a file on launch
+        if let openURL = launchOpenURL(from: arguments) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                NotificationCenter.default.post(name: .openDocument, object: openURL)
             }
         }
     }
@@ -90,5 +100,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 DefaultAppService.shared.setAsDefaultApp()
             }
         }
+    }
+
+    private func launchOpenURL(from arguments: [String]) -> URL? {
+        guard let openIndex = arguments.firstIndex(of: "--open-file"),
+              openIndex + 1 < arguments.count else {
+            return nil
+        }
+        let path = arguments[openIndex + 1]
+        let url = URL(fileURLWithPath: path)
+        let ext = url.pathExtension.lowercased()
+        guard ext == "md" || ext == "markdown" || ext == "json" || ext == "env" else {
+            return nil
+        }
+        return url
     }
 }

@@ -89,6 +89,26 @@ The sidebar uses a **recents-based model**, not a full file tree:
 
 ---
 
+## ⚠️ Protected Code: External File Change Detection
+
+The file watcher system (`FileWatcherService.swift`) detects external edits and reloads documents.
+
+**Critical rule:** Never use `document.reloadToken` in a SwiftUI `.id()` modifier.
+
+```swift
+// ❌ WRONG — destroys view, resets scroll to top
+.id("editor-\(document.reloadToken)")
+
+// ✅ RIGHT — stable identity, view updates in place  
+.id("editor-\(document.id)")
+```
+
+The `reloadToken` is for internal use in `SyntaxTextView.updateNSView()` to force text refresh. Using it in `.id()` causes SwiftUI to destroy and recreate the entire NSTextView, losing scroll position and cursor.
+
+**This bug took 6 hours to diagnose.** Don't reintroduce it.
+
+---
+
 ## ⚠️ Protected Code: Keyboard Shortcuts
 
 The keyboard shortcuts system has been **broken multiple times** by agents who "simplified" it.
