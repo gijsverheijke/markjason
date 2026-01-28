@@ -34,6 +34,13 @@ struct MarkjasonApp: App {
                     documentManager.newDocumentFromClipboard()
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+
+                Divider()
+
+                Button("New Folder") {
+                    NotificationCenter.default.post(name: .beginFolderCreation, object: nil)
+                }
+                .keyboardShortcut("n", modifiers: [.command, .option])
             }
 
             CommandGroup(replacing: .saveItem) {
@@ -83,6 +90,14 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("c", modifiers: [.command, .control])
                 .disabled(documentManager.selectedDocument?.url == nil)
 
+                Button("Toggle Pin") {
+                    if let doc = documentManager.selectedDocument, let url = doc.url {
+                        SidebarStore.shared.togglePin(url: url, isDirectory: false)
+                    }
+                }
+                .keyboardShortcut("d", modifiers: .command)
+                .disabled(documentManager.selectedDocument?.url == nil)
+
                 Divider()
 
                 Button("Toggle Read Mode") {
@@ -117,6 +132,11 @@ struct MarkjasonApp: App {
                 }
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(documentManager.selectedDocument == nil)
+
+                Button("Quick Open...") {
+                    NotificationCenter.default.post(name: .toggleSearchOverlay, object: nil)
+                }
+                .keyboardShortcut("k", modifiers: .command)
 
                 Divider()
 

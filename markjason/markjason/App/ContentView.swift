@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
+    @State private var searchOverlayViewModel = SearchOverlayViewModel()
 
     // External file change detection state
     @State private var showExternalChangeBanner = false
@@ -109,9 +110,16 @@ struct ContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
+            // CMD+K Search overlay
+            if searchOverlayViewModel.isVisible {
+                SearchOverlayView(viewModel: searchOverlayViewModel)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
+
         }
         .animation(Theme.quickAnimation, value: showMarkdownGuide)
         .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
+        .animation(Theme.quickAnimation, value: searchOverlayViewModel.isVisible)
         .background(Theme.backgroundColor)
         .sheet(isPresented: $bindableManager.fileNamingState.isPresented) {
             FileNamingDialog(
@@ -190,6 +198,13 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleKeyboardShortcutsGuide)) { _ in
             showKeyboardShortcutsGuide.toggle()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleSearchOverlay)) { _ in
+            if searchOverlayViewModel.isVisible {
+                searchOverlayViewModel.hide()
+            } else {
+                searchOverlayViewModel.show()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleSidebar)) { _ in
             withAnimation(Theme.defaultAnimation) {
@@ -810,6 +825,10 @@ extension Notification.Name {
     static let documentDidReload = Notification.Name("documentDidReload")
     // Copy filename
     static let copyFilename = Notification.Name("copyFilename")
+    // Sidebar folder creation
+    static let beginFolderCreation = Notification.Name("beginFolderCreation")
+    // CMD+K search overlay
+    static let toggleSearchOverlay = Notification.Name("toggleSearchOverlay")
 }
 
 #Preview {

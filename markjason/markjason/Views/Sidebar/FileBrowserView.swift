@@ -35,6 +35,12 @@ struct FileBrowserView: View {
                 Text("Are you sure you want to move \"\(node.name)\" to the Trash?")
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .beginFolderCreation)) { _ in
+            // Only begin folder creation if we're in a folder view (not home)
+            if controller.currentFolderURL != nil {
+                controller.beginFolderCreation()
+            }
+        }
     }
 
     private var headerView: some View {
@@ -123,24 +129,26 @@ struct FileBrowserView: View {
         )
     }
 
+    /// Recents filtered to exclude pinned items (no duplication)
+    private var filteredRecents: [SidebarEntry] {
+        let pinnedPaths = Set(store.pins.map { $0.path })
+        return store.recents.filter { !pinnedPaths.contains($0.path) }
+    }
+
     private var homeView: some View {
         ScrollView {
             LazyVStack(spacing: Theme.smallPadding) {
-                if !store.recents.isEmpty {
-                    sectionHeader("Recents")
-                    ForEach(store.recents) { entry in
-                        sidebarRowForEntry(entry)
-                    }
-                }
-
+                // Pinned section (above recents)
                 if !store.pins.isEmpty {
-                    sectionHeader("Pinned")
-                    ForEach(store.pins) { entry in
-                        sidebarRowForEntry(entry)
-                    }
+                    pinnedSection
                 }
 
-                if store.recents.isEmpty && store.pins.isEmpty {
+                // Recents section (excluding pinned items)
+                if !filteredRecents.isEmpty {
+                    recentsSection
+                }
+
+                if store.pins.isEmpty && filteredRecents.isEmpty {
                     emptyHomeView
                 }
             }
@@ -149,9 +157,50 @@ struct FileBrowserView: View {
         }
     }
 
+    private var pinnedSection: some View {
+        Group {
+            sectionHeader("Pinned")
+            ForEach(store.pins) { entry in
+                PinnedItemRow(
+                    entry: entry,
+                    onTap: { openSidebarEntry(entry) },
+                    onUnpin: { store.togglePin(url: entry.url, isDirectory: entry.isDirectory) },
+                    onShowInFinder: { showInFinder(entry.url) }
+                )
+            }
+        }
+    }
+
+    private var recentsSection: some View {
+        Group {
+            sectionHeader("Recents")
+            ForEach(filteredRecents) { entry in
+                sidebarRowForEntry(entry)
+            }
+        }
+    }
+
+    private func showInFinder(_ url: URL) {
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
     private var folderView: some View {
         ScrollView {
             LazyVStack(spacing: Theme.smallPadding) {
+                // Inline folder creation row (when active)
+                if controller.isCreatingFolder {
+                    FolderCreationRowView(
+                        folderName: $controller.pendingFolderName,
+                        errorMessage: controller.folderCreationError,
+                        onConfirm: {
+                            controller.confirmFolderCreation()
+                        },
+                        onCancel: {
+                            controller.cancelFolderCreation()
+                        }
+                    )
+                }
+
                 if controller.isLoading {
                     loadingView
                 } else {

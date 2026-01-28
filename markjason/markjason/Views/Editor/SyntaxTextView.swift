@@ -559,8 +559,8 @@ class SyntaxHighlightingTextView: NSTextView {
             return true
         }
 
-        // Cmd+K → Link ([text](url))
-        if flags == .command && key == "k" {
+        // Cmd+L → Link ([text](url))
+        if flags == .command && key == "l" {
             insertLinkSyntax()
             return true
         }

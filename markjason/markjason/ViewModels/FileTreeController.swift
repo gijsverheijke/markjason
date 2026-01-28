@@ -23,6 +23,11 @@ class FileTreeController {
     var showDeleteConfirmation: Bool = false
     var nodeToDelete: FileTreeNode?
 
+    // MARK: - Folder Creation State
+    var isCreatingFolder: Bool = false
+    var pendingFolderName: String = ""
+    var folderCreationError: String?
+
     // MARK: - Private State
     private var securityScopedAccess: Bool = false
     private var securityScopedURL: URL?
@@ -201,6 +206,74 @@ class FileTreeController {
     func cancelDelete() {
         nodeToDelete = nil
         showDeleteConfirmation = false
+    }
+
+    // MARK: - Inline Folder Creation
+
+    /// Begin inline folder creation in the current folder
+    func beginFolderCreation() {
+        guard currentFolderURL != nil else { return }
+        pendingFolderName = "New Folder"
+        folderCreationError = nil
+        isCreatingFolder = true
+    }
+
+    /// Validate the pending folder name
+    /// Returns an error message if invalid, nil if valid
+    private func validateFolderName(_ name: String) -> String? {
+        // Check for empty name
+        let trimmedName = name.trimmingCharacters(in: .whitespaces)
+        if trimmedName.isEmpty {
+            return "Folder name cannot be empty"
+        }
+
+        // Check for invalid characters
+        if trimmedName.contains("/") || trimmedName.contains(":") {
+            return "Name contains invalid characters"
+        }
+
+        // Check for name collision
+        guard let parentURL = currentFolderURL else { return nil }
+        let folderURL = parentURL.appendingPathComponent(trimmedName)
+        if FileManager.default.fileExists(atPath: folderURL.path) {
+            return "A folder with this name already exists"
+        }
+
+        return nil
+    }
+
+    /// Confirm folder creation with the current pending name
+    func confirmFolderCreation() {
+        let trimmedName = pendingFolderName.trimmingCharacters(in: .whitespaces)
+
+        // Validate
+        if let error = validateFolderName(trimmedName) {
+            folderCreationError = error
+            return
+        }
+
+        guard let parentURL = currentFolderURL else {
+            cancelFolderCreation()
+            return
+        }
+
+        let folderURL = parentURL.appendingPathComponent(trimmedName)
+
+        do {
+            try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: false)
+            SidebarStore.shared.addRecent(url: folderURL, isDirectory: true)
+            cancelFolderCreation()
+            refresh()
+        } catch {
+            folderCreationError = "Failed to create folder"
+        }
+    }
+
+    /// Cancel folder creation
+    func cancelFolderCreation() {
+        isCreatingFolder = false
+        pendingFolderName = ""
+        folderCreationError = nil
     }
 
     /// Move a file or folder to a new location
