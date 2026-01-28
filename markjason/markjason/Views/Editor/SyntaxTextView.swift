@@ -699,7 +699,10 @@ class SyntaxHighlightingTextView: NSTextView {
     func selectAndScroll(to range: NSRange) {
         guard range.location != NSNotFound,
               range.location + range.length <= (textStorage?.length ?? 0) else { return }
-        setSelectedRange(range)
+        // Don't use setSelectedRange - the system selection background overrides our
+        // yellow find highlight. Instead, just scroll to show the match and place
+        // the cursor at the start (no selection, so no grey overlay).
+        setSelectedRange(NSRange(location: range.location, length: 0))
         scrollRangeToVisible(range)
     }
 

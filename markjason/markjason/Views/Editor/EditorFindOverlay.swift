@@ -54,6 +54,24 @@ struct EditorFindOverlay<Content: View>: View {
             isFindVisible = true
             isSearchFocused = true
         }
+        .onChange(of: isFindVisible) { _, visible in
+            if !visible {
+                // Clear highlights when find bar is dismissed
+                clearHighlights()
+            }
+        }
+    }
+
+    private func clearHighlights() {
+        guard let documentId else { return }
+        NotificationCenter.default.post(
+            name: .updateFindHighlights,
+            object: documentId,
+            userInfo: [
+                "ranges": [NSValue](),
+                "currentIndex": 0
+            ]
+        )
     }
 
     private func updateMatches() {
