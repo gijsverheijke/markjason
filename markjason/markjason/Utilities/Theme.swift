@@ -30,6 +30,11 @@ enum Theme {
     static let lineNumberColor = Color(hex: "3d3a36")
     static let cursorColor = primaryTextColor                  // Warm off-white
     static let selectionColor = Color(hex: "3a3530")           // Warm selection
+    
+    // MARK: - Find Highlight Colors (saturated yellow for visibility)
+    static let findHighlightColor = Color(hex: "E6C740")       // Saturated yellow for find matches
+    static let findHighlightAlpha: CGFloat = 0.35              // Alpha for non-current matches
+    static let findCurrentHighlightAlpha: CGFloat = 0.55       // Alpha for current match (brighter)
 
     // MARK: - Sidebar Colors (reuse base colors)
     static let sidebarBackgroundColor = backgroundColor        // Match primary

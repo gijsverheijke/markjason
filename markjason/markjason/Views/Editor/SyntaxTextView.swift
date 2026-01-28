@@ -712,8 +712,10 @@ class SyntaxHighlightingTextView: NSTextView {
 
         guard !ranges.isEmpty else { return }
 
-        let baseColor = Theme.warningColor.nsColor.withAlphaComponent(0.22)
-        let currentColor = Theme.warningColor.nsColor.withAlphaComponent(0.38)
+        // Saturated yellow for find highlights - visible against dark background
+        let highlightYellow = Theme.findHighlightColor.nsColor
+        let baseColor = highlightYellow.withAlphaComponent(Theme.findHighlightAlpha)
+        let currentColor = highlightYellow.withAlphaComponent(Theme.findCurrentHighlightAlpha)
 
         for (index, range) in ranges.enumerated() {
             guard range.location != NSNotFound,

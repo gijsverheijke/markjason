@@ -9,30 +9,55 @@ struct ExternalChangeBanner: View {
     var body: some View {
         HStack(spacing: Theme.mediumPadding) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 16))
-                .foregroundColor(.orange)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(Theme.warningColor)
 
-            Text("File changed externally")
+            Text("File externally edited")
                 .font(Theme.uiFont)
                 .foregroundColor(Theme.primaryTextColor)
 
             Spacer()
 
-            Button("Reload") {
-                onReload()
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            HStack(spacing: Theme.smallPadding) {
+                Button(action: onReload) {
+                    Text("Reload")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Theme.primaryTextColor)
+                        .padding(.horizontal, Theme.smallPadding + 2)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+                .background(Theme.tertiaryBackgroundColor)
+                .cornerRadius(Theme.smallRadius)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                        .stroke(Theme.borderColor, lineWidth: 1)
+                )
 
-            Button("Keep Local") {
-                onKeepLocal()
+                Button(action: onKeepLocal) {
+                    Text("Keep Local")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Theme.secondaryTextColor)
+                        .padding(.horizontal, Theme.smallPadding + 2)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+                .background(Theme.tertiaryBackgroundColor)
+                .cornerRadius(Theme.smallRadius)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                        .stroke(Theme.borderColor, lineWidth: 1)
+                )
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
         }
-        .padding(.horizontal, Theme.largePadding)
-        .padding(.vertical, Theme.smallPadding + 2)
-        .background(Color.orange.opacity(0.15))
+        .padding(.horizontal, Theme.mediumPadding)
+        .padding(.vertical, Theme.smallPadding)
+        .background(Theme.secondaryBackgroundColor.opacity(0.97))
+        .cornerRadius(Theme.mediumRadius)
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.mediumRadius)
+                .stroke(Theme.warningColor.opacity(0.3), lineWidth: 1)
+        )
     }
 }
 
@@ -42,6 +67,8 @@ struct ExternalChangeBanner: View {
             onReload: { print("Reload") },
             onKeepLocal: { print("Keep Local") }
         )
+        .padding(.top, Theme.mediumPadding)
+        .padding(.horizontal, 60)
         Spacer()
     }
     .frame(width: 600, height: 200)

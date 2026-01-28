@@ -29,53 +29,59 @@ struct ContentView: View {
                     .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                 } detail: {
                     // Cache all open document views - just toggle visibility for instant switching
-                    VStack(spacing: 0) {
-                        // External change banner - shown when auto-save OFF + unsaved local edits + external change
-                        if showExternalChangeBanner, let conflictId = conflictDocumentId {
-                            ExternalChangeBanner(
-                                onReload: {
-                                    pendingReloadWorkItem?.cancel()
-                                    pendingReloadWorkItem = nil
-                                    documentManager.reloadDocumentFromDisk(id: conflictId)
-                                    showExternalChangeBanner = false
-                                    conflictDocumentId = nil
-                                },
-                                onKeepLocal: {
-                                    // Keep local changes, update file tracking to avoid re-prompting
-                                    if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
-                                        documentManager.updateFileTracking(for: doc)
+                    GeometryReader { detailGeometry in
+                        let horizontalMargin = max(60, (detailGeometry.size.width - Theme.maxContentWidth) / 2)
+                        
+                        VStack(spacing: 0) {
+                            // External change banner - shown when auto-save OFF + unsaved local edits + external change
+                            if showExternalChangeBanner, let conflictId = conflictDocumentId {
+                                ExternalChangeBanner(
+                                    onReload: {
+                                        pendingReloadWorkItem?.cancel()
+                                        pendingReloadWorkItem = nil
+                                        documentManager.reloadDocumentFromDisk(id: conflictId)
+                                        showExternalChangeBanner = false
+                                        conflictDocumentId = nil
+                                    },
+                                    onKeepLocal: {
+                                        // Keep local changes, update file tracking to avoid re-prompting
+                                        if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
+                                            documentManager.updateFileTracking(for: doc)
+                                        }
+                                        pendingReloadWorkItem?.cancel()
+                                        pendingReloadWorkItem = nil
+                                        showExternalChangeBanner = false
+                                        conflictDocumentId = nil
                                     }
-                                    pendingReloadWorkItem?.cancel()
-                                    pendingReloadWorkItem = nil
-                                    showExternalChangeBanner = false
-                                    conflictDocumentId = nil
+                                )
+                                .padding(.top, Theme.mediumPadding)
+                                .padding(.horizontal, horizontalMargin)
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                            }
+
+                            ZStack {
+                                // Keep ALL document views alive in the stack
+                                ForEach(documentManager.openDocuments) { document in
+                                    DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
+                                        // NOTE: .equatable() removed - it breaks onChange(of: document.text)
+                                        // because Equatable compares reference type properties that are always equal
+                                        .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                        .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                        .allowsHitTesting(document.id == documentManager.selectedDocumentId)
                                 }
-                            )
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                        }
 
-                        ZStack {
-                            // Keep ALL document views alive in the stack
-                            ForEach(documentManager.openDocuments) { document in
-                                DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
-                                    // NOTE: .equatable() removed - it breaks onChange(of: document.text)
-                                    // because Equatable compares reference type properties that are always equal
-                                    .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                    .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                    .allowsHitTesting(document.id == documentManager.selectedDocumentId)
-                            }
-
-                            // Welcome view when no documents
-                            if documentManager.openDocuments.isEmpty {
-                                WelcomeView(onOpenFolder: {
-                                    fileTreeController.openFolderPicker()
-                                }, onNewDocument: {
-                                    documentManager.newDocument()
-                                })
+                                // Welcome view when no documents
+                                if documentManager.openDocuments.isEmpty {
+                                    WelcomeView(onOpenFolder: {
+                                        fileTreeController.openFolderPicker()
+                                    }, onNewDocument: {
+                                        documentManager.newDocument()
+                                    })
+                                }
                             }
                         }
-                    }
-                    .animation(Theme.quickAnimation, value: showExternalChangeBanner)
+                        .animation(Theme.quickAnimation, value: showExternalChangeBanner)
+                    } // GeometryReader
                 }
             }
 
@@ -332,15 +338,21 @@ struct DocumentEditorView: View {
                                     .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
                                     .opacity(showCopiedFeedback ? 0 : 1)
 
-                                // "Copied!" feedback
+                                // "Copied!" feedback - subtle dark styling
                                 if showCopiedFeedback {
                                     HStack(spacing: 4) {
                                         Image(systemName: "checkmark")
-                                            .font(.system(size: 10, weight: .semibold))
+                                            .font(.system(size: 10, weight: .medium))
                                         Text("Copied!")
                                             .font(Theme.uiFont)
                                     }
-                                    .foregroundColor(Theme.accentColor)
+                                    .foregroundColor(Theme.secondaryTextColor)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                            .fill(Theme.tertiaryBackgroundColor)
+                                    )
                                 }
                             }
 
