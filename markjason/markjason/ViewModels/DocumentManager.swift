@@ -10,6 +10,7 @@ class DocumentManager {
     var openDocuments: [OpenDocument] = []
     var selectedDocumentId: UUID?
     var fileNamingState = FileNamingDialogState()
+    var unsavedChangesState = UnsavedChangesDialogState()
 
     var selectedDocument: OpenDocument? {
         guard let id = selectedDocumentId else { return nil }
@@ -379,16 +380,31 @@ class DocumentManager {
         alert.runModal()
     }
 
-    /// Close a document
+    /// Close a document - checks for unsaved changes if auto-save is disabled
     func closeDocument(id: UUID) {
         guard let index = openDocuments.firstIndex(where: { $0.id == id }) else { return }
 
-        // Check if document has unsaved changes
         let document = openDocuments[index]
-        if document.hasUnsavedChanges {
-            // For now, just close - could prompt to save
+        
+        // Check if we need to warn about unsaved changes
+        // Only warn if: auto-save is OFF AND document has unsaved changes
+        if !AppSettings.shared.autoSaveEnabled && document.hasUnsavedChanges {
+            // Show the unsaved changes dialog
+            unsavedChangesState.documentId = id
+            unsavedChangesState.documentName = document.displayName
+            unsavedChangesState.isPresented = true
+            return
         }
 
+        // Safe to close - either auto-save is on, or no unsaved changes
+        forceCloseDocument(id: id)
+    }
+    
+    /// Force close a document without checking for unsaved changes
+    /// Used after user confirms in the unsaved changes dialog
+    func forceCloseDocument(id: UUID) {
+        guard let index = openDocuments.firstIndex(where: { $0.id == id }) else { return }
+        
         openDocuments.remove(at: index)
 
         // Select another document if we closed the selected one
@@ -401,6 +417,36 @@ class DocumentManager {
                 selectedDocumentId = nil
             }
         }
+    }
+    
+    /// Handle "Save" action from unsaved changes dialog
+    func handleUnsavedChangesSave() {
+        guard let docId = unsavedChangesState.documentId else { return }
+        
+        // Save the document
+        saveDocument(id: docId)
+        
+        // Close it after saving
+        forceCloseDocument(id: docId)
+        
+        // Reset dialog state
+        unsavedChangesState.reset()
+    }
+    
+    /// Handle "Don't Save" action from unsaved changes dialog
+    func handleUnsavedChangesDontSave() {
+        guard let docId = unsavedChangesState.documentId else { return }
+        
+        // Close without saving
+        forceCloseDocument(id: docId)
+        
+        // Reset dialog state
+        unsavedChangesState.reset()
+    }
+    
+    /// Handle "Cancel" action from unsaved changes dialog
+    func handleUnsavedChangesCancel() {
+        unsavedChangesState.reset()
     }
 
 

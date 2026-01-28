@@ -59,6 +59,7 @@
 		AAA00001064 /* LRUCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002064 /* LRUCache.swift */; };
 		AAA00001070 /* FileNamingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002070 /* FileNamingState.swift */; };
 		AAA00001071 /* FileNamingDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002071 /* FileNamingDialog.swift */; };
+		AAA00001100 /* UnsavedChangesDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002100 /* UnsavedChangesDialog.swift */; };
 		AAA00001072 /* MarkdownSyntaxGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002072 /* MarkdownSyntaxGuideView.swift */; };
 		AAA00001073 /* KeyboardShortcutsGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002073 /* KeyboardShortcutsGuideView.swift */; };
 		AAA193B0A18103 /* JSONReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62102 /* JSONReadView.swift */; };
@@ -160,6 +161,7 @@
 		AAA00002064 /* LRUCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LRUCache.swift; sourceTree = "<group>"; };
 		AAA00002070 /* FileNamingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNamingState.swift; sourceTree = "<group>"; };
 		AAA00002071 /* FileNamingDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNamingDialog.swift; sourceTree = "<group>"; };
+		AAA00002100 /* UnsavedChangesDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsavedChangesDialog.swift; sourceTree = "<group>"; };
 		AAA00002072 /* MarkdownSyntaxGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownSyntaxGuideView.swift; sourceTree = "<group>"; };
 		AAA00002073 /* KeyboardShortcutsGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcutsGuideView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
@@ -483,6 +485,7 @@
 				AAALOGO002 /* LogoView.swift */,
 				AAA00002041 /* DocumentTabBar.swift */,
 				AAA00002071 /* FileNamingDialog.swift */,
+				AAA00002100 /* UnsavedChangesDialog.swift */,
 				AAA00002072 /* MarkdownSyntaxGuideView.swift */,
 				AAA00002073 /* KeyboardShortcutsGuideView.swift */,
 			);
@@ -794,6 +797,7 @@
 				AAA00001064 /* LRUCache.swift in Sources */,
 				AAA00001070 /* FileNamingState.swift in Sources */,
 				AAA00001071 /* FileNamingDialog.swift in Sources */,
+				AAA00001100 /* UnsavedChangesDialog.swift in Sources */,
 				AAA00001072 /* MarkdownSyntaxGuideView.swift in Sources */,
 				AAA00001073 /* KeyboardShortcutsGuideView.swift in Sources */,
 				AAAEXTCHG001 /* ExternalChangeBanner.swift in Sources */,

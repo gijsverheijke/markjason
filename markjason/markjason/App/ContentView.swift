@@ -132,6 +132,23 @@ struct ContentView: View {
                 }
             )
         }
+        .sheet(isPresented: $bindableManager.unsavedChangesState.isPresented) {
+            UnsavedChangesDialog(
+                state: Binding(
+                    get: { documentManager.unsavedChangesState },
+                    set: { documentManager.unsavedChangesState = $0 }
+                ),
+                onSave: {
+                    documentManager.handleUnsavedChangesSave()
+                },
+                onDontSave: {
+                    documentManager.handleUnsavedChangesDontSave()
+                },
+                onCancel: {
+                    documentManager.handleUnsavedChangesCancel()
+                }
+            )
+        }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             handleDrop(providers: providers)
         }
