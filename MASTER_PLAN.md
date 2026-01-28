@@ -18,10 +18,15 @@ Native macOS app for reading and editing Markdown and JSON files.
 - ✅ Scratchpad feature (Cmd+Shift+N paste from clipboard)
 - ✅ Performance optimizations (async parsing, view caching)
 
-**Recent changes (Jan 27):**
+**Recent changes (Jan 28):**
 - Pivoted sidebar from NSOutlineView tree to recents-based model
 - Fixed critical tab-switch document mismatch bug
 - Fixed silent save failures
+- Added filechange monitoring to update content if it is externally changed
+- Added one-click copy + keyboard shortcut for filename
+> TODO: The UI needs work of the 'copied' it does not match the rest of the app. Should be dark and more subtle
+
+
 
 **Active backlog:** See `FEATURE_IDEAS.md` and `BUGS-AND-FINISHES.md`
 
@@ -117,28 +122,6 @@ markjason/
 ```
 
 ---
-
-## Key Files Reference
-
-### Document Model
-- `MarkjasonDocument.swift` — FileDocument conformance, read/write
-- `DocumentType.swift` — Enum for .md/.json/.env with content detection
-
-### Editor
-- `SyntaxTextView.swift` — NSViewRepresentable wrapping NSTextView + Highlightr
-- `JSONReadView.swift` — Collapsible tree view for JSON
-
-### Info.plist
-- UTIs: `net.daringfireball.markdown`, `public.json`
-- LSHandlerRank: Alternate
-
-### Entitlements
-- `com.apple.security.app-sandbox: true`
-- `com.apple.security.files.user-selected.read-write: true`
-- `com.apple.security.files.bookmarks.app-scope: true`
-
----
-
 ## Distribution
 
 ```bash
