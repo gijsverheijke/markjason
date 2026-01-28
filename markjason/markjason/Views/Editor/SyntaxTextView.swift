@@ -105,10 +105,13 @@ struct SyntaxTextView: NSViewRepresentable {
             textView.applyHighlighting()
         }
 
-        // Only update text if it's different and not currently being edited
-        if textView.currentText != text && !context.coordinator.isEditing {
+        // Only update text if it's different and not currently being edited (or force update is set)
+        let textDiffers = textView.currentText != text
+        let shouldUpdate = textDiffers && (!context.coordinator.isEditing || context.coordinator.forceNextUpdate)
+        if shouldUpdate {
             textView.setTextWithoutNotification(text)
             textView.applyHighlighting()
+            context.coordinator.forceNextUpdate = false
         }
         
         // Update margins based on current width for centered feel
@@ -125,12 +128,15 @@ struct SyntaxTextView: NSViewRepresentable {
         weak var textView: SyntaxHighlightingTextView?
         weak var scrollView: NSScrollView?
         var isEditing = false
+        /// Set to true when an external reload is happening - allows text update even if isEditing
+        var forceNextUpdate = false
         private var focusObserver: NSObjectProtocol?
         private var scrollCaptureObserver: NSObjectProtocol?
         private var newMarkdownObserver: NSObjectProtocol?
         private var frameObserver: NSObjectProtocol?
         private var findSelectionObserver: NSObjectProtocol?
         private var findHighlightObserver: NSObjectProtocol?
+        private var reloadObserver: NSObjectProtocol?
 
         init(_ parent: SyntaxTextView) {
             self.parent = parent
@@ -155,6 +161,9 @@ struct SyntaxTextView: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(observer)
             }
             if let observer = findHighlightObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = reloadObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -195,13 +204,20 @@ struct SyntaxTextView: NSViewRepresentable {
                 guard let self = self,
                       let documentId = notification.object as? UUID,
                       documentId == self.parent.documentId,
+                      // Only capture if we're switching FROM raw mode
+                      let captureMode = notification.userInfo?["captureMode"] as? String,
+                      captureMode == "raw",
                       let textView = self.textView,
                       let scrollView = textView.enclosingScrollView,
                       let layoutManager = textView.layoutManager,
                       let textContainer = textView.textContainer else { return }
 
                 let visibleRect = scrollView.documentVisibleRect
-                let topPoint = NSPoint(x: textView.textContainerInset.width, y: visibleRect.origin.y + textView.textContainerInset.height)
+                let inset = textView.textContainerInset
+                // Convert scroll position to text container coords (subtract inset)
+                let topY = max(0, visibleRect.origin.y - inset.height)
+                let topPoint = NSPoint(x: 0, y: topY)
+
                 let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
                 let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
 
@@ -209,8 +225,37 @@ struct SyntaxTextView: NSViewRepresentable {
                 let prefix = text.prefix(min(charIndex, text.count))
                 let sourceLine = prefix.filter { $0 == "\n" }.count + 1
 
+                // Calculate sub-line offset: find the line boundaries and compute offset
+                var lineStart = charIndex
+                while lineStart > 0 && (text as NSString).character(at: lineStart - 1) != UInt16(UnicodeScalar("\n").value) {
+                    lineStart -= 1
+                }
+                var lineEnd = charIndex
+                while lineEnd < text.count && (text as NSString).character(at: lineEnd) != UInt16(UnicodeScalar("\n").value) {
+                    lineEnd += 1
+                }
+
+                let lineRange = NSRange(location: lineStart, length: lineEnd - lineStart)
+                let glyphRange = layoutManager.glyphRange(forCharacterRange: lineRange, actualCharacterRange: nil)
+                let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+
+                // Calculate offset within line (0.0 = top, 1.0 = bottom)
+                let offsetWithinLine: CGFloat
+                if lineRect.height > 0 {
+                    offsetWithinLine = min(1, max(0, (topY - lineRect.origin.y) / lineRect.height))
+                } else {
+                    offsetWithinLine = 0
+                }
+
                 if let document = DocumentManager.shared.openDocuments.first(where: { $0.id == documentId }) {
+                    // Store percentage as fallback
+                    let contentHeight = textView.bounds.height
+                    let viewportHeight = visibleRect.height
+                    let maxScroll = max(1, contentHeight - viewportHeight)
+                    document.scrollPercentage = visibleRect.origin.y / maxScroll
+                    
                     document.scrollSourceLine = sourceLine
+                    document.scrollAnchor = (sourceLine: sourceLine, offsetWithinLine: offsetWithinLine)
                 }
             }
 
@@ -223,30 +268,68 @@ struct SyntaxTextView: NSViewRepresentable {
                 guard let self = self,
                       let documentId = notification.object as? UUID,
                       documentId == self.parent.documentId,
-                      let textView = self.textView else { return }
+                      let textView = self.textView,
+                      let scrollView = textView.enclosingScrollView else { return }
 
                 let sourceLine = notification.userInfo?["sourceLine"] as? Int
+                let offsetWithinLine = notification.userInfo?["offsetWithinLine"] as? CGFloat ?? 0
+                let scrollPercentage = notification.userInfo?["scrollPercentage"] as? CGFloat ?? 0
                 let placeCursorAtVisibleStart = notification.userInfo?["placeCursorAtVisibleStart"] as? Bool ?? false
 
                 DispatchQueue.main.async {
                     textView.window?.makeFirstResponder(textView)
 
+                    // Edge case 1: Document shorter than viewport - skip scroll restore
+                    let contentHeight = textView.bounds.height
+                    let viewportHeight = scrollView.documentVisibleRect.height
+                    if contentHeight <= viewportHeight {
+                        return
+                    }
+                    
+                    let maxScrollY = contentHeight - viewportHeight
+
+                    // If source line capture failed (line 1 but we're not at top), use percentage fallback
+                    if let targetLine = sourceLine, targetLine == 1, scrollPercentage > 0.05 {
+                        let targetY = maxScrollY * min(1, scrollPercentage)
+                        textView.scroll(NSPoint(x: 0, y: targetY))
+                        return
+                    }
+
                     if let targetLine = sourceLine, targetLine > 0 {
                         let text = textView.string
                         let lines = text.components(separatedBy: "\n")
+
+                        // Edge case 2: Target line exceeds document lines - fall back to percentage
+                        if targetLine > lines.count {
+                            let percentage = CGFloat(targetLine) / CGFloat(max(1, lines.count))
+                            let targetY = maxScrollY * min(1, percentage)
+                            textView.scroll(NSPoint(x: 0, y: targetY))
+                            return
+                        }
 
                         var charPos = 0
                         for i in 0..<min(targetLine - 1, lines.count) {
                             charPos += lines[i].count + 1
                         }
 
+                        // Get the line end for full line range
+                        let lineEndPos = charPos + (targetLine <= lines.count ? lines[targetLine - 1].count : 0)
+
                         if let layoutManager = textView.layoutManager,
                            let textContainer = textView.textContainer {
-                            let glyphRange = layoutManager.glyphRange(forCharacterRange: NSRange(location: charPos, length: 1), actualCharacterRange: nil)
+                            let lineRange = NSRange(location: charPos, length: max(1, lineEndPos - charPos))
+                            let glyphRange = layoutManager.glyphRange(forCharacterRange: lineRange, actualCharacterRange: nil)
+
+                            // Ensure layout for just this range (performance optimization)
+                            layoutManager.ensureLayout(forGlyphRange: glyphRange)
+
                             let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
 
-                            let scrollPoint = NSPoint(x: 0, y: lineRect.origin.y)
-                            textView.scroll(scrollPoint)
+                            // Apply sub-line offset for pixel-accurate positioning
+                            // Convert from text container coords back to scroll coords (add inset)
+                            let inset = textView.textContainerInset
+                            let targetY = lineRect.origin.y + (lineRect.height * offsetWithinLine) + inset.height
+                            textView.scroll(NSPoint(x: 0, y: targetY))
 
                             if placeCursorAtVisibleStart {
                                 textView.setSelectedRange(NSRange(location: charPos, length: 0))
@@ -304,6 +387,26 @@ struct SyntaxTextView: NSViewRepresentable {
                 let ranges = rangeValues.map { $0.rangeValue }
                 let currentIndex = notification.userInfo?["currentIndex"] as? Int ?? 0
                 textView.applyFindHighlights(ranges: ranges, currentIndex: currentIndex)
+            }
+
+            // Observer for external file reload - force text update even if editing
+            reloadObserver = NotificationCenter.default.addObserver(
+                forName: .documentDidReload,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let documentId = notification.object as? UUID,
+                      documentId == self.parent.documentId else { return }
+
+                self.forceNextUpdate = true
+
+                // Trigger a view update
+                if let textView = self.textView {
+                    textView.setTextWithoutNotification(self.parent.text)
+                    textView.applyHighlighting()
+                    self.forceNextUpdate = false
+                }
             }
         }
 

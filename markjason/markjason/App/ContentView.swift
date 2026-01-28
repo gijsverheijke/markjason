@@ -7,6 +7,10 @@ struct ContentView: View {
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
 
+    // External file change detection state
+    @State private var showExternalChangeBanner = false
+    @State private var conflictDocumentId: UUID?
+
     var body: some View {
         @Bindable var bindableManager = documentManager
 
@@ -24,26 +28,49 @@ struct ContentView: View {
                     .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                 } detail: {
                     // Cache all open document views - just toggle visibility for instant switching
-                    ZStack {
-                        // Keep ALL document views alive in the stack
-                        ForEach(documentManager.openDocuments) { document in
-                            DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
-                                // NOTE: .equatable() removed - it breaks onChange(of: document.text) 
-                                // because Equatable compares reference type properties that are always equal
-                                .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                .allowsHitTesting(document.id == documentManager.selectedDocumentId)
+                    VStack(spacing: 0) {
+                        // External change banner - shown when auto-save OFF + unsaved local edits + external change
+                        if showExternalChangeBanner, let conflictId = conflictDocumentId {
+                            ExternalChangeBanner(
+                                onReload: {
+                                    documentManager.reloadDocumentFromDisk(id: conflictId)
+                                    showExternalChangeBanner = false
+                                    conflictDocumentId = nil
+                                },
+                                onKeepLocal: {
+                                    // Keep local changes, update file tracking to avoid re-prompting
+                                    if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
+                                        documentManager.updateFileTracking(for: doc)
+                                    }
+                                    showExternalChangeBanner = false
+                                    conflictDocumentId = nil
+                                }
+                            )
+                            .transition(.move(edge: .top).combined(with: .opacity))
                         }
-                        
-                        // Welcome view when no documents
-                        if documentManager.openDocuments.isEmpty {
-                            WelcomeView(onOpenFolder: {
-                                fileTreeController.openFolderPicker()
-                            }, onNewDocument: {
-                                documentManager.newDocument()
-                            })
+
+                        ZStack {
+                            // Keep ALL document views alive in the stack
+                            ForEach(documentManager.openDocuments) { document in
+                                DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
+                                    // NOTE: .equatable() removed - it breaks onChange(of: document.text)
+                                    // because Equatable compares reference type properties that are always equal
+                                    .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                    .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                    .allowsHitTesting(document.id == documentManager.selectedDocumentId)
+                            }
+
+                            // Welcome view when no documents
+                            if documentManager.openDocuments.isEmpty {
+                                WelcomeView(onOpenFolder: {
+                                    fileTreeController.openFolderPicker()
+                                }, onNewDocument: {
+                                    documentManager.newDocument()
+                                })
+                            }
                         }
                     }
+                    .animation(Theme.quickAnimation, value: showExternalChangeBanner)
                 }
             }
 
@@ -97,7 +124,21 @@ struct ContentView: View {
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             handleDrop(providers: providers)
         }
-        .onChange(of: documentManager.selectedDocumentId) { _, newId in
+        .onChange(of: documentManager.selectedDocumentId) { oldId, newId in
+            // Stop watching old document
+            FileWatcherService.shared.stopWatching()
+
+            if let newId = newId,
+               let document = documentManager.selectedDocument {
+                // Check if file changed while inactive (when switching tabs)
+                if documentManager.checkFileChanged(document: document) {
+                    handleExternalChange(document: document)
+                }
+
+                // Start watching new document
+                FileWatcherService.shared.startWatching(document: document)
+            }
+
             // CRITICAL: Transfer focus to the newly selected tab's editor
             // This prevents keyboard shortcuts from going to the wrong document
             if let newId = newId {
@@ -128,6 +169,41 @@ struct ContentView: View {
                 columnVisibility = .all
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // Check for file changes when app becomes active (user switched back from another app)
+            if let document = documentManager.selectedDocument {
+                if documentManager.checkFileChanged(document: document) {
+                    handleExternalChange(document: document)
+                }
+            }
+        }
+        .onAppear {
+            // Set up file watcher callback
+            FileWatcherService.shared.onFileChanged = { [self] documentId in
+                guard let document = documentManager.openDocuments.first(where: { $0.id == documentId }) else { return }
+                handleExternalChange(document: document)
+            }
+
+            // Start watching the initially selected document if any
+            if let document = documentManager.selectedDocument {
+                FileWatcherService.shared.startWatching(document: document)
+            }
+        }
+    }
+
+    /// Handle external file changes based on auto-save state and local edits
+    private func handleExternalChange(document: OpenDocument) {
+        // SEAMLESS RELOAD: No local edits, or auto-save is ON (local changes already saved)
+        // This is the common case - user sees nothing, content just updates
+        if !document.hasUnsavedChanges || AppSettings.shared.autoSaveEnabled {
+            documentManager.reloadDocumentFromDisk(id: document.id)
+            return
+        }
+
+        // CONFLICT: Auto-save OFF AND has unsaved local edits
+        // Only case where user sees the banner - they must choose
+        showExternalChangeBanner = true
+        conflictDocumentId = document.id
     }
 
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
@@ -162,6 +238,8 @@ struct DocumentEditorView: View {
     @State private var isFilenameHovered = false
     @State private var showSaveError = false
     @State private var saveErrorMessage = ""
+    /// Flag to suppress auto-save during external file reload
+    @State private var isReloading = false
 
     // NOTE: Equatable conformance removed - it was breaking auto-save
     // The previous == implementation compared document.text, but since document
@@ -365,6 +443,14 @@ struct DocumentEditorView: View {
                 AppSettings.shared.envReadMode = isEnvReadMode
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .documentWillReload)) { notification in
+            guard let docId = notification.object as? UUID, docId == document.id else { return }
+            isReloading = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .documentDidReload)) { notification in
+            guard let docId = notification.object as? UUID, docId == document.id else { return }
+            isReloading = false
+        }
         .alert("Save Failed", isPresented: $showSaveError) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -383,12 +469,12 @@ struct DocumentEditorView: View {
                     initialSourceLine: document.scrollSourceLine,
                     isSelected: isSelected
                 ) { sourceLine in
-                    document.scrollSourceLine = sourceLine
-
+                    // Double-click to edit: capture scroll position then toggle
+                    // The toggleRenderMode() will capture the scroll position with proper mode scoping
                     withAnimation(Theme.defaultAnimation) {
-                        document.isRenderMode = false
-                        AppSettings.shared.markdownPreviewMode = false
+                        document.toggleRenderMode()
                     }
+                    // After mode switch, place cursor at the clicked position
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                         NotificationCenter.default.post(
                             name: .focusEditor,
@@ -479,12 +565,17 @@ struct DocumentEditorView: View {
     }
 
     private func handleTextChange(_ newText: String) {
+        // Suppress auto-save during external file reload
+        guard !isReloading else { return }
+
         if let url = document.url {
             autoSaveService.documentDidChange { [self] in
                 do {
                     try newText.write(to: url, atomically: true, encoding: .utf8)
                     document.hasUnsavedChanges = false
                     document.originalText = newText
+                    // Update file tracking after save to prevent false external change detection
+                    DocumentManager.shared.updateFileTracking(for: document)
                 } catch {
                     // Show error to user - this is critical!
                     DispatchQueue.main.async {
@@ -618,6 +709,9 @@ extension Notification.Name {
     static let showFind = Notification.Name("showFind")
     static let selectFindMatch = Notification.Name("selectFindMatch")
     static let updateFindHighlights = Notification.Name("updateFindHighlights")
+    // External file change detection
+    static let documentWillReload = Notification.Name("documentWillReload")
+    static let documentDidReload = Notification.Name("documentDidReload")
 }
 
 #Preview {

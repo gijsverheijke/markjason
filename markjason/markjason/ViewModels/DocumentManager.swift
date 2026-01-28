@@ -64,13 +64,22 @@ class DocumentManager {
                 return
             }
 
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 guard document.loadToken == loadToken else { return }
                 if document.isLoading && !document.hasUnsavedChanges {
                     document.text = text
                     document.originalText = text
                 }
                 document.isLoading = false
+
+                // Set initial file tracking values for external change detection
+                self?.updateFileTracking(for: document)
+
+                // Start file watcher if this is the selected document
+                if self?.selectedDocumentId == document.id {
+                    FileWatcherService.shared.startWatching(document: document)
+                }
+
                 // DON'T release security access here - we need it for saving!
                 // It will be released in OpenDocument.deinit when the tab is closed
             }
@@ -458,6 +467,8 @@ class DocumentManager {
                 try document.text.write(to: url, atomically: true, encoding: .utf8)
                 document.hasUnsavedChanges = false
                 document.originalText = document.text
+                // Update file tracking after save to prevent false external change detection
+                updateFileTracking(for: document)
             } catch {
                 showSaveError(error, for: url)
             }
@@ -488,11 +499,96 @@ class DocumentManager {
                     document.url = url
                     document.hasUnsavedChanges = false
                     document.originalText = document.text
+                    // Update file tracking after save
+                    self?.updateFileTracking(for: document)
                 } catch {
                     self?.showSaveError(error, for: url)
                 }
             }
         }
+    }
+
+    // MARK: - External File Change Detection
+
+    /// Get file attributes (modification date and size) for a URL
+    func getFileAttributes(url: URL) -> (Date?, Int?)? {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else {
+            return nil
+        }
+        let modDate = attrs[.modificationDate] as? Date
+        let size = attrs[.size] as? Int
+        return (modDate, size)
+    }
+
+    /// Check if a document's file has changed externally
+    func checkFileChanged(document: OpenDocument) -> Bool {
+        guard let url = document.url,
+              let (modDate, size) = getFileAttributes(url: url) else {
+            return false
+        }
+
+        if let lastMod = document.lastKnownModificationDate,
+           let currentMod = modDate,
+           currentMod > lastMod {
+            return true
+        }
+
+        if let lastSize = document.lastKnownFileSize,
+           let currentSize = size,
+           currentSize != lastSize {
+            return true
+        }
+
+        return false
+    }
+
+    /// Reload a document from disk, optionally preserving scroll position.
+    /// Returns true if reload was successful.
+    @discardableResult
+    func reloadDocumentFromDisk(id: UUID, preserveScroll: Bool = true) -> Bool {
+        guard let document = openDocuments.first(where: { $0.id == id }),
+              let url = document.url else { return false }
+
+        // Save scroll position if needed
+        let savedScrollAnchor = preserveScroll ? document.scrollAnchor : nil
+
+        // Read file on background queue, update on main
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let data = try? Data(contentsOf: url),
+                  let text = String(data: data, encoding: .utf8) else { return }
+
+            DispatchQueue.main.async {
+                // Mark as reloading to suppress auto-save
+                NotificationCenter.default.post(name: .documentWillReload, object: id)
+
+                document.text = text
+                document.originalText = text
+                document.hasUnsavedChanges = false
+
+                // Update file tracking
+                if let (modDate, size) = self?.getFileAttributes(url: url) {
+                    document.lastKnownModificationDate = modDate
+                    document.lastKnownFileSize = size
+                }
+
+                // Restore scroll if requested
+                if let anchor = savedScrollAnchor {
+                    document.scrollAnchor = anchor
+                }
+
+                NotificationCenter.default.post(name: .documentDidReload, object: id)
+            }
+        }
+
+        return true
+    }
+
+    /// Update file tracking attributes for a document (call after save or reload)
+    func updateFileTracking(for document: OpenDocument) {
+        guard let url = document.url,
+              let (modDate, size) = getFileAttributes(url: url) else { return }
+        document.lastKnownModificationDate = modDate
+        document.lastKnownFileSize = size
     }
 }
 
@@ -508,7 +604,17 @@ class OpenDocument: Identifiable, ObservableObject {
     var isLoading: Bool = false
     var loadToken: UUID = UUID()
     var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
+
+    /// Track file modification date for external change detection
+    var lastKnownModificationDate: Date?
+    /// Track file size for external change detection
+    var lastKnownFileSize: Int?
     var scrollSourceLine: Int = 0
+    /// Sub-line precision scroll anchor: (sourceLine, offsetWithinLine)
+    /// offsetWithinLine is 0.0 at top of line, 1.0 at bottom
+    var scrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat) = (1, 0)
+    /// Fallback scroll percentage (0.0 = top, 1.0 = bottom) used when line-based capture fails
+    var scrollPercentage: CGFloat = 0
     var needsRenamePrompt: Bool = false
     var suggestEnvExtension: Bool = false
     
@@ -535,6 +641,43 @@ class OpenDocument: Identifiable, ObservableObject {
         // Release security-scoped resource access when document is closed
         if let securityURL = securityScopedURL {
             securityURL.stopAccessingSecurityScopedResource()
+        }
+    }
+
+    /// Unified toggle for Read/Raw mode with proper scroll preservation
+    func toggleRenderMode() {
+        guard documentType == .markdown else { return }
+
+        // 1. Capture from current view (scoped by mode)
+        NotificationCenter.default.post(
+            name: .captureScrollPosition,
+            object: id,
+            userInfo: ["captureMode": isRenderMode ? "read" : "raw"]
+        )
+        
+        // Store anchor before toggle (capture is synchronous)
+        let capturedAnchor = scrollAnchor
+        let capturedPercentage = scrollPercentage
+
+        // 2. Toggle immediately (notifications are synchronous)
+        isRenderMode.toggle()
+        AppSettings.shared.markdownPreviewMode = isRenderMode
+
+        // 3. Focus editor if switching to Raw - pass scroll anchor for sub-line precision
+        // Delay to allow SyntaxTextView to mount and lay out content
+        if !isRenderMode {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                guard let self = self else { return }
+                NotificationCenter.default.post(
+                    name: .focusEditor,
+                    object: self.id,
+                    userInfo: [
+                        "sourceLine": capturedAnchor.sourceLine,
+                        "offsetWithinLine": capturedAnchor.offsetWithinLine,
+                        "scrollPercentage": capturedPercentage
+                    ]
+                )
+            }
         }
     }
 
