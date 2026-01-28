@@ -92,6 +92,10 @@ struct EditorFindOverlay<Content: View>: View {
             matchRanges = matches
             currentMatchIndex = 0
             postHighlights()
+            // Scroll to first match when results are found
+            if let firstMatch = matches.first {
+                postSelectMatch(firstMatch)
+            }
         }
         searchWorkItem = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
