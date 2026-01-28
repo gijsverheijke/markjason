@@ -55,7 +55,10 @@ struct EditorFindOverlay<Content: View>: View {
             isSearchFocused = true
         }
         .onChange(of: isFindVisible) { _, visible in
-            if !visible {
+            if visible {
+                // Re-run search when find bar reopens with existing query
+                updateMatches()
+            } else {
                 // Clear highlights when find bar is dismissed
                 clearHighlights()
             }
