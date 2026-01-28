@@ -10,6 +10,7 @@ final class ResourcePool {
 
     let baseFont: NSFont
     let monoFont: NSFont
+    let inlineCodeFont: NSFont  // Larger mono for inline code (matches body text better)
     let boldFont: NSFont
     let italicFont: NSFont
     let headingFonts: [Int: NSFont]
@@ -35,6 +36,7 @@ final class ResourcePool {
     let blockquoteAttributes: [NSAttributedString.Key: Any]
     let blockquoteIndicatorAttributes: [NSAttributedString.Key: Any]
     let listBulletAttributes: [NSAttributedString.Key: Any]
+    let listItemAttributes: [NSAttributedString.Key: Any]
     let thematicBreakAttributes: [NSAttributedString.Key: Any]
     let tableBorderAttributes: [NSAttributedString.Key: Any]
     let tableCellAttributes: [NSAttributedString.Key: Any]
@@ -104,17 +106,20 @@ final class ResourcePool {
 
     private init() {
         // Fonts - iA Writer Quattro for beautiful reading, with fallbacks
-        let quattroRegular = NSFont(name: "iAWriterQuattroS-Regular", size: 17) ?? NSFont.systemFont(ofSize: 17)
-        let quattroBold = NSFont(name: "iAWriterQuattroS-Bold", size: 17) ?? NSFont.boldSystemFont(ofSize: 17)
-        let quattroItalic = NSFont(name: "iAWriterQuattroS-Italic", size: 17) ?? {
+        // 18pt for reading (slightly larger than editing for sustained reading comfort)
+        let quattroRegular = NSFont(name: "iAWriterQuattroS-Regular", size: 18) ?? NSFont.systemFont(ofSize: 18)
+        let quattroBold = NSFont(name: "iAWriterQuattroS-Bold", size: 18) ?? NSFont.boldSystemFont(ofSize: 18)
+        let quattroItalic = NSFont(name: "iAWriterQuattroS-Italic", size: 18) ?? {
             let descriptor = quattroRegular.fontDescriptor.withSymbolicTraits(.italic)
-            return NSFont(descriptor: descriptor, size: 17) ?? quattroRegular
+            return NSFont(descriptor: descriptor, size: 18) ?? quattroRegular
         }()
         let monoRegular = NSFont(name: "iAWriterMonoS-Regular", size: 14) ?? NSFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+        let monoForInline = NSFont(name: "iAWriterMonoS-Regular", size: 16) ?? NSFont.monospacedSystemFont(ofSize: 16, weight: .regular)
         let monoBold = NSFont(name: "iAWriterMonoS-Bold", size: 14) ?? NSFont.monospacedSystemFont(ofSize: 14, weight: .bold)
-        
+
         baseFont = quattroRegular
         monoFont = monoRegular
+        inlineCodeFont = monoForInline
         boldFont = quattroBold
         italicFont = quattroItalic
         tableHeaderFont = monoBold
@@ -129,8 +134,9 @@ final class ResourcePool {
             6: NSFont(name: "iAWriterQuattroS-Bold", size: 16) ?? NSFont.boldSystemFont(ofSize: 16)
         ]
 
-        // Paragraph styles - generous line height and spacing for calm reading
-        func makeStyle(lineHeightMultiple: CGFloat = 1.75, paragraphSpacing: CGFloat = 0, spacingBefore: CGFloat = 0, headIndent: CGFloat = 0, tailIndent: CGFloat = 0) -> NSParagraphStyle {
+        // Paragraph styles - comfortable reading with consistent vertical rhythm
+        // Base unit: ~16px (half of line height with 18pt × 1.8)
+        func makeStyle(lineHeightMultiple: CGFloat = 1.8, paragraphSpacing: CGFloat = 0, spacingBefore: CGFloat = 0, headIndent: CGFloat = 0, tailIndent: CGFloat = 0) -> NSParagraphStyle {
             let style = NSMutableParagraphStyle()
             style.lineHeightMultiple = lineHeightMultiple
             style.paragraphSpacing = paragraphSpacing
@@ -141,22 +147,36 @@ final class ResourcePool {
             return style.copy() as! NSParagraphStyle
         }
 
-        baseParagraphStyle = makeStyle(paragraphSpacing: 20)
-        codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.55, paragraphSpacing: 18, spacingBefore: 14, headIndent: 24, tailIndent: -24)
-        blockquoteParagraphStyle = makeStyle(lineHeightMultiple: 1.7, paragraphSpacing: 14, spacingBefore: 8, headIndent: 28)
-        listItemParagraphStyle = makeStyle(lineHeightMultiple: 1.7, paragraphSpacing: 10)
+        // Paragraphs: ~0.5× line height spacing for clear but not excessive separation
+        baseParagraphStyle = makeStyle(paragraphSpacing: 18)
+        // Code blocks: symmetric spacing (padding handled via space chars in AttributedStringBuilder)
+        codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.5, paragraphSpacing: 16, spacingBefore: 16)
+        // Blockquotes: similar to paragraphs
+        blockquoteParagraphStyle = makeStyle(lineHeightMultiple: 1.75, paragraphSpacing: 14, spacingBefore: 14, headIndent: 32)
+        // Lists: tighter spacing to group items visually (~0.3× line height)
+        listItemParagraphStyle = makeStyle(lineHeightMultiple: 1.8, paragraphSpacing: 10)
+        // Thematic breaks: clear section divider
         thematicBreakParagraphStyle = makeStyle(paragraphSpacing: 32, spacingBefore: 32)
         tableParagraphStyle = makeStyle(lineHeightMultiple: 1.5)
 
-        // Heading styles - generous vertical rhythm with clear separation
-        let headingSpacings: [(CGFloat, CGFloat)] = [(40, 18), (36, 16), (30, 14), (26, 14), (22, 12), (18, 12)]
+        // Heading styles - more space before than after (heading belongs to what follows)
+        // Proportional to heading importance
+        let headingSpacings: [(CGFloat, CGFloat)] = [
+            (40, 16),  // H1: major section break
+            (32, 14),  // H2: clear subsection
+            (28, 12),  // H3: topic change
+            (22, 10),  // H4: subtle break
+            (18, 8),   // H5: minor heading
+            (16, 8)    // H6: inline-ish
+        ]
         headingParagraphStyles = Dictionary(uniqueKeysWithValues: (1...6).map { level in
             let (before, after) = headingSpacings[level - 1]
             return (level, makeStyle(lineHeightMultiple: 1.35, paragraphSpacing: after, spacingBefore: before))
         })
 
-        // Attribute dictionaries - subtle letter-spacing for better readability
-        baseAttributes = [.font: baseFont, .foregroundColor: Colors.text, .paragraphStyle: baseParagraphStyle, .kern: 0.2]
+        // Attribute dictionaries - slightly looser letter-spacing for screen readability
+        // iA Writer Quattro is designed for tight spacing in print; 0.3 is subtle but noticeable on screen
+        baseAttributes = [.font: baseFont, .foregroundColor: Colors.text, .paragraphStyle: baseParagraphStyle, .kern: 0.3]
 
         let localHeadingFonts = headingFonts
         let localHeadingParagraphStyles = headingParagraphStyles
@@ -171,11 +191,13 @@ final class ResourcePool {
         })
 
         codeBlockAttributes = [.font: monoFont, .foregroundColor: Colors.code, .backgroundColor: Colors.codeBackground, .paragraphStyle: codeBlockParagraphStyle]
-        inlineCodeAttributes = [.font: monoFont, .foregroundColor: Colors.inlineCode, .backgroundColor: Colors.inlineCodeBackground]
+        // No background - just mono font + color is enough distinction
+        inlineCodeAttributes = [.font: inlineCodeFont, .foregroundColor: Colors.inlineCode]
         linkAttributes = [.foregroundColor: Colors.link, .underlineStyle: NSUnderlineStyle.single.rawValue]
         blockquoteAttributes = [.font: italicFont, .foregroundColor: Colors.blockquote, .paragraphStyle: blockquoteParagraphStyle, .kern: 0.3]
         blockquoteIndicatorAttributes = [.font: baseFont, .foregroundColor: Colors.blockquoteBorder]
-        listBulletAttributes = [.font: baseFont, .foregroundColor: Colors.listBullet, .kern: 0.2]
+        listBulletAttributes = [.font: baseFont, .foregroundColor: Colors.listBullet, .paragraphStyle: listItemParagraphStyle, .kern: 0.3]
+        listItemAttributes = [.font: baseFont, .foregroundColor: Colors.text, .paragraphStyle: listItemParagraphStyle, .kern: 0.3]
         thematicBreakAttributes = [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: Colors.divider, .paragraphStyle: thematicBreakParagraphStyle]
         tableBorderAttributes = [.font: monoFont, .foregroundColor: Colors.tableBorder, .paragraphStyle: tableParagraphStyle]
         tableCellAttributes = [.font: monoFont, .foregroundColor: Colors.text, .paragraphStyle: tableParagraphStyle]

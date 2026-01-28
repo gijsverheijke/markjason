@@ -39,7 +39,7 @@ struct MarkdownPreviewView: View, Equatable {
                     additionalTopInset: topInset
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Theme.editorBackgroundColor)
+                .background(Theme.readModeBackgroundColor)
 
                 if isFindVisible {
                     FindBarView(
@@ -59,6 +59,10 @@ struct MarkdownPreviewView: View, Equatable {
                     }
                 }
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .stroke(Theme.readModeBorderColor, lineWidth: 1)
+            )
         }
         .onChange(of: renderedText) { _, _ in updateMatches() }
         .onChange(of: searchQuery) { _, _ in updateMatches() }
@@ -155,7 +159,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         scrollView.autohidesScrollers = true
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = true
-        scrollView.backgroundColor = Theme.editorBackgroundColor.nsColor
+        scrollView.backgroundColor = Theme.readModeBackgroundColor.nsColor
         scrollView.scrollerStyle = .overlay
 
         let contentSize = scrollView.contentSize
@@ -180,10 +184,10 @@ struct MarkdownRenderedText: NSViewRepresentable {
         textView.isEditable = false
         textView.isSelectable = true
         textView.drawsBackground = true
-        textView.backgroundColor = Theme.editorBackgroundColor.nsColor
+        textView.backgroundColor = Theme.readModeBackgroundColor.nsColor
         
         // Generous padding - will be dynamically updated
-        textView.textContainerInset = NSSize(width: 80, height: 72 + additionalTopInset)
+        textView.textContainerInset = NSSize(width: 80, height: 80 + additionalTopInset)
         textView.onDoubleClick = onDoubleClick
 
         // Disable native find bar (custom SwiftUI find bar is used instead)
@@ -276,10 +280,12 @@ struct MarkdownRenderedText: NSViewRepresentable {
         func updateMarginsForWidth(_ width: CGFloat) {
             guard let textView = textView else { return }
             
-            // Calculate margins: ensure max content width of 700 for readability
-            let targetContentWidth = min(Theme.maxContentWidth, width * 0.7)
-            let horizontalMargin = max(72, (width - targetContentWidth) / 2)
-            let verticalMargin: CGFloat = 72 + additionalTopInset
+            // Calculate margins: crisp transition at max content width (700px)
+            // Remove the width * 0.7 intermediate behavior - either wide enough or not
+            let targetContentWidth = Theme.maxContentWidth
+            let horizontalMargin = max(80, (width - targetContentWidth) / 2)
+            // Comfortable top margin for reading
+            let verticalMargin: CGFloat = 80 + additionalTopInset
             
             let newInset = NSSize(width: horizontalMargin, height: verticalMargin)
             if textView.textContainerInset != newInset {

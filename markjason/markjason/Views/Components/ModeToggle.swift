@@ -26,8 +26,8 @@ struct ModeToggle: View {
                 }
             }
             .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Theme.tertiaryBackgroundColor.opacity(0.5))
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(Theme.tertiaryBackgroundColor.opacity(0.4))
             )
             
             // Keyboard shortcut hint - larger and clearer
@@ -83,14 +83,29 @@ struct ModeToggle: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title)
-                .font(.system(size: 12, weight: isSelected ? .medium : .regular))
-                .foregroundColor(isSelected ? Theme.primaryTextColor : Theme.secondaryTextColor)
+            Text(title.uppercased())  // Apollo uppercase style
+                .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                .foregroundColor(
+                    isSelected
+                        ? Theme.backgroundColor  // Dark text when lit
+                        : Theme.tertiaryTextColor       // Muted when off
+                )
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(isSelected ? Theme.tertiaryBackgroundColor : Color.clear)
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(isSelected
+                            ? Theme.primaryTextColor    // Bright backlit surface
+                            : Color.clear
+                        )
+                )
+                .shadow(
+                    color: isSelected ? Color.white.opacity(0.15) : .clear,
+                    radius: 6, x: 0, y: 0
+                )
+                .shadow(
+                    color: isSelected ? Color.white.opacity(0.1) : .clear,
+                    radius: 2, x: 0, y: 0
                 )
         }
         .buttonStyle(.plain)

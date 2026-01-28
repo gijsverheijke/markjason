@@ -181,8 +181,9 @@ final class AttributedStringBuilder {
     /// Appends inline code.
     func appendInlineCode(_ code: String) {
         var attrs = pool.inlineCodeAttributes
-        attrs[.font] = pool.monoFont
-        append(" " + code + " ", attributes: attrs)
+        attrs[.font] = pool.inlineCodeFont
+        // No padding - just mono font + color
+        append(code, attributes: attrs)
     }
 
     /// Appends a link.

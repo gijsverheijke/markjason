@@ -67,9 +67,13 @@ When on the Recents home screen with no folder open:
 
 1. User triggers new folder
 2. `NSOpenPanel` (folder selection) opens with prompt "Choose where to create the new folder"
+> Ensure consistency with the new file/document UI but provide clarity that it's about a folder. Use .sheet() to avoid regressing on I-beam vs arrow cursor behavior
+
 3. User selects parent directory
 4. Sidebar navigates to that directory
 5. Inline creation row appears (Flow A continues)
+
+> Handle permission? Alternative, why not handle naming immediately in the dialog, and then we don't even have to navigate to the folder but just show it in recents view so the user can click into it?
 
 This ensures users always know WHERE the folder will be created.
 
@@ -279,7 +283,8 @@ struct FolderCreationRowView: View {
 |----------|----------|
 | User navigates away during creation | Cancel creation, clear state |
 | Permission denied on parent folder | Show error "You don't have permission to create folders here" |
-| Disk full | Show error "Not enough disk space" |
+| Disk full | Show error "Not enough disk space" 
+> Really? Disk full for creating a folder? No need to handle, just show 'something went wrong' user will find out a different way
 | Parent folder deleted while creating | Cancel creation, show alert |
 | Very long folder name | Truncate display, validate on submit |
 | Rapid double-click on create | Debounce, only one creation row at a time |

@@ -25,6 +25,8 @@ enum Theme {
 
     // MARK: - Editor Colors (reuse base colors to avoid redundant allocations)
     static let editorBackgroundColor = backgroundColor         // Match primary background
+    static let readModeBackgroundColor = Color(hex: "181614") // Slightly warmer for read mode
+    static let readModeBorderColor = Color(hex: "2d2a26")    // Warm border for read mode
     static let lineNumberColor = Color(hex: "3d3a36")
     static let cursorColor = primaryTextColor                  // Warm off-white
     static let selectionColor = Color(hex: "3a3530")           // Warm selection

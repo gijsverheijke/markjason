@@ -66,8 +66,12 @@ struct JSONReadView: View {
                         .padding(.top, Theme.mediumPadding)
                 }
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .stroke(Theme.readModeBorderColor, lineWidth: 1)
+            )
         }
-        .background(Theme.editorBackgroundColor)
+        .background(Theme.readModeBackgroundColor)
         .onAppear { parseJSONAsync() }
         .onChange(of: text) { _, _ in parseJSONAsync() }
         .onChange(of: searchQuery) { _, _ in scheduleSearch() }

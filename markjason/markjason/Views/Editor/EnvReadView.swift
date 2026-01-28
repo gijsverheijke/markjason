@@ -46,8 +46,12 @@ struct EnvReadView: View {
                         .padding(.top, Theme.mediumPadding)
                 }
             }
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .stroke(Theme.readModeBorderColor, lineWidth: 1)
+            )
         }
-        .background(Theme.editorBackgroundColor)
+        .background(Theme.readModeBackgroundColor)
         .onAppear { parseEnv() }
         .onChange(of: text) { _, _ in parseEnv() }
         .onReceive(NotificationCenter.default.publisher(for: .showFind)) { notification in

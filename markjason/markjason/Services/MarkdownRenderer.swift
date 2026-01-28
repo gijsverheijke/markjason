@@ -167,7 +167,8 @@ private struct MarkdownWalker: MarkupWalker {
         let sourceLine = item.range?.lowerBound.line ?? 0
         builder.appendListMarker(ordered: ordered, index: index, depth: listDepth, sourceLine: sourceLine)
 
-        var attrs = pool.baseAttributes
+        // Use listItemAttributes for proper list spacing (listItemParagraphStyle)
+        var attrs = pool.listItemAttributes
         attrs[.sourceLineNumber] = sourceLine
 
         let children = Array(item.children)
@@ -238,10 +239,10 @@ private struct MarkdownWalker: MarkupWalker {
 
         case let inlineCode as InlineCode:
             var codeAttrs = baseAttributes
-            codeAttrs[.font] = pool.monoFont
+            codeAttrs[.font] = pool.inlineCodeFont
             codeAttrs[.foregroundColor] = ResourcePool.Colors.inlineCode
-            codeAttrs[.backgroundColor] = ResourcePool.Colors.inlineCodeBackground
-            result.append(NSAttributedString(string: " " + inlineCode.code + " ", attributes: codeAttrs))
+            // No background, no padding - just mono font + color
+            result.append(NSAttributedString(string: inlineCode.code, attributes: codeAttrs))
 
         case let link as Markdown.Link:
             var linkAttrs = baseAttributes
