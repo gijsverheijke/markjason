@@ -78,6 +78,9 @@ struct EditorFindOverlay<Content: View>: View {
         // Cancel pending search
         searchWorkItem?.cancel()
         
+        // Don't apply any side effects when find bar is hidden
+        guard isFindVisible else { return }
+        
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             matchRanges = []
