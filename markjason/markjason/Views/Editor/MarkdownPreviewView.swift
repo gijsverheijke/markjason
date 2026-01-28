@@ -530,20 +530,8 @@ struct MarkdownRenderedText: NSViewRepresentable {
     }
 }
 
-/// Custom NSTextView subclass for find bar support
+/// Custom NSTextView subclass with double-click link handling and find highlighting
 class DoubleClickTextView: NSTextView {
-    private let textFinder = NSTextFinder()
-
-    func configureFindBar(container: NSScrollView) {
-        textFinder.client = self
-        textFinder.findBarContainer = container
-        textFinder.isIncrementalSearchingEnabled = true
-    }
-
-    func showFindBar() {
-        textFinder.performAction(.showFindInterface)
-    }
-
     func selectAndScroll(to range: NSRange) {
         guard range.location != NSNotFound,
               range.location + range.length <= (textStorage?.length ?? 0) else { return }

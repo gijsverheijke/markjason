@@ -19,7 +19,7 @@ struct SyntaxTextView: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = FindBarScrollView()
+        let scrollView = NSScrollView()
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
         scrollView.autohidesScrollers = true
@@ -495,7 +495,6 @@ class SyntaxHighlightingTextView: NSTextView {
     var language: String = "markdown"
 
     private var highlightWorkItem: DispatchWorkItem?
-    private let textFinder = NSTextFinder()
 
     // Base attributes with generous line height
     static let baseFont: NSFont = {
@@ -686,16 +685,6 @@ class SyntaxHighlightingTextView: NSTextView {
         NSAccessibility.post(element: self, notification: .valueChanged)
     }
 
-    func configureFindBar(container: NSScrollView) {
-        textFinder.client = self
-        textFinder.findBarContainer = container
-        textFinder.isIncrementalSearchingEnabled = true
-    }
-
-    func showFindBar() {
-        textFinder.performAction(.showFindInterface)
-    }
-
     func selectAndScroll(to range: NSRange) {
         guard range.location != NSNotFound,
               range.location + range.length <= (textStorage?.length ?? 0) else { return }
@@ -818,128 +807,6 @@ class SyntaxHighlightingTextView: NSTextView {
         }
         
         super.insertText(string, replacementRange: replacementRange)
-    }
-}
-
-extension NSTextView: NSTextFinderClient {}
-
-// MARK: - Custom Scroll View with Find Bar Styling
-
-class FindBarScrollView: NSScrollView {
-    
-    override var findBarView: NSView? {
-        didSet {
-            // Style the find bar when it's set
-            if let findBar = findBarView {
-                styleFindBar(findBar)
-            }
-        }
-    }
-    
-    override var isFindBarVisible: Bool {
-        didSet {
-            // Adjust content insets when find bar visibility changes
-            if isFindBarVisible {
-                // Add top inset for find bar height + padding
-                let findBarHeight = findBarView?.frame.height ?? 28
-                contentInsets.top = findBarHeight + 8
-            } else {
-                contentInsets.top = 0
-            }
-        }
-    }
-    
-    private func styleFindBar(_ findBar: NSView) {
-        // Apply dark appearance
-        findBar.appearance = NSAppearance(named: .darkAqua)
-        
-        // Style background
-        findBar.wantsLayer = true
-        findBar.layer?.backgroundColor = Theme.secondaryBackgroundColor.nsColor.withAlphaComponent(0.97).cgColor
-        
-        // Remove default border by styling the layer
-        findBar.layer?.borderWidth = 1
-        findBar.layer?.borderColor = Theme.borderColor.nsColor.cgColor
-        findBar.layer?.cornerRadius = Theme.mediumRadius
-        
-        // Try to find and style child views
-        styleSubviews(of: findBar)
-    }
-    
-    private func styleSubviews(of view: NSView) {
-        for subview in view.subviews {
-            // Style text fields
-            if let searchField = subview as? NSSearchField {
-                styleSearchField(searchField)
-            } else if let textField = subview as? NSTextField {
-                styleTextField(textField)
-            }
-            // Style buttons
-            if let button = subview as? NSButton {
-                styleButton(button)
-            }
-            // Style segmented controls
-            if let segmented = subview as? NSSegmentedControl {
-                styleSegmentedControl(segmented)
-            }
-            // Recurse
-            styleSubviews(of: subview)
-        }
-    }
-
-    private func styleSearchField(_ searchField: NSSearchField) {
-        searchField.appearance = NSAppearance(named: .darkAqua)
-        searchField.focusRingType = .none
-        searchField.font = NSFont(name: "iAWriterQuattroS-Regular", size: 12) ?? NSFont.systemFont(ofSize: 12)
-        searchField.textColor = Theme.primaryTextColor.nsColor
-        searchField.isBezeled = false
-        searchField.drawsBackground = true
-        searchField.backgroundColor = Theme.tertiaryBackgroundColor.nsColor
-        searchField.wantsLayer = true
-        searchField.layer?.cornerRadius = Theme.smallRadius + 2
-        searchField.layer?.borderWidth = 1
-        searchField.layer?.borderColor = Theme.borderColor.nsColor.cgColor
-
-        if let placeholder = searchField.placeholderString {
-            searchField.placeholderAttributedString = NSAttributedString(
-                string: placeholder,
-                attributes: [
-                    .foregroundColor: Theme.tertiaryTextColor.nsColor,
-                    .font: searchField.font as Any
-                ]
-            )
-        }
-    }
-
-    private func styleTextField(_ textField: NSTextField) {
-        textField.appearance = NSAppearance(named: .darkAqua)
-        textField.focusRingType = .none
-        textField.font = NSFont(name: "iAWriterQuattroS-Regular", size: 12) ?? NSFont.systemFont(ofSize: 12)
-        textField.textColor = Theme.primaryTextColor.nsColor
-        textField.isBezeled = false
-        textField.drawsBackground = true
-        textField.backgroundColor = Theme.tertiaryBackgroundColor.nsColor
-        textField.wantsLayer = true
-        textField.layer?.cornerRadius = Theme.smallRadius + 2
-        textField.layer?.borderWidth = 1
-        textField.layer?.borderColor = Theme.borderColor.nsColor.cgColor
-    }
-
-    private func styleButton(_ button: NSButton) {
-        button.appearance = NSAppearance(named: .darkAqua)
-        button.isBordered = false
-        button.contentTintColor = Theme.secondaryTextColor.nsColor
-    }
-
-    private func styleSegmentedControl(_ segmented: NSSegmentedControl) {
-        segmented.appearance = NSAppearance(named: .darkAqua)
-        segmented.segmentStyle = .rounded
-        segmented.font = NSFont.systemFont(ofSize: 11, weight: .medium)
-        segmented.wantsLayer = true
-        segmented.layer?.backgroundColor = Theme.tertiaryBackgroundColor.nsColor.cgColor
-        segmented.layer?.cornerRadius = Theme.smallRadius + 2
-        segmented.layer?.borderWidth = 1
-        segmented.layer?.borderColor = Theme.borderColor.nsColor.cgColor
     }
 }
 
