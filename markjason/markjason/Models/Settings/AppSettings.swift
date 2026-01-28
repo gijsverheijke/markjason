@@ -45,12 +45,57 @@ class AppSettings {
         }
     }
 
+    /// Security-scoped bookmark for last folder used to create a file
+    var lastCreatedFolderBookmark: Data? {
+        didSet {
+            if let data = lastCreatedFolderBookmark {
+                UserDefaults.standard.set(data, forKey: "lastCreatedFolderBookmark")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "lastCreatedFolderBookmark")
+            }
+        }
+    }
+
+    /// Resolved URL from the last created folder bookmark (returns nil if bookmark is stale)
+    var lastCreatedFolderURL: URL? {
+        guard let bookmarkData = lastCreatedFolderBookmark else { return nil }
+        var isStale = false
+        guard let url = try? URL(
+            resolvingBookmarkData: bookmarkData,
+            options: .withSecurityScope,
+            relativeTo: nil,
+            bookmarkDataIsStale: &isStale
+        ) else { return nil }
+        
+        if isStale {
+            // Bookmark is stale, clear it
+            lastCreatedFolderBookmark = nil
+            return nil
+        }
+        return url
+    }
+
+    /// Save a folder URL as a security-scoped bookmark for file creation
+    func saveLastCreatedFolder(_ url: URL) {
+        do {
+            let bookmarkData = try url.bookmarkData(
+                options: .withSecurityScope,
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            )
+            lastCreatedFolderBookmark = bookmarkData
+        } catch {
+            print("Failed to create bookmark for last created folder: \(error)")
+        }
+    }
+
     private init() {
         self.autoSaveEnabled = UserDefaults.standard.object(forKey: "autoSaveEnabled") as? Bool ?? true
         self.hasLaunchedBefore = UserDefaults.standard.bool(forKey: "hasLaunchedBefore")
         self.markdownPreviewMode = UserDefaults.standard.bool(forKey: "markdownPreviewMode")
         self.jsonReadMode = UserDefaults.standard.bool(forKey: "jsonReadMode")
         self.envReadMode = UserDefaults.standard.bool(forKey: "envReadMode")
+        self.lastCreatedFolderBookmark = UserDefaults.standard.data(forKey: "lastCreatedFolderBookmark")
 
         if let path = UserDefaults.standard.string(forKey: "lastOpenedFolderPath") {
             self.lastOpenedFolderURL = URL(fileURLWithPath: path)

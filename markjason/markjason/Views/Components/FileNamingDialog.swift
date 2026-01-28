@@ -152,72 +152,70 @@ struct FileNamingDialog: View {
                     }
                 }
 
-                // Location action buttons (only in rename mode)
-                if !isCreateMode {
-                    HStack(spacing: Theme.smallPadding) {
-                        // Move to Documents quick action
-                        if showMoveToDocuments {
-                            Button {
-                                withAnimation(Theme.quickAnimation) {
-                                    state.targetFolderURL = documentsURL
-                                }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "doc.text")
-                                        .font(.system(size: 10))
-                                    Text("Move to Documents")
-                                        .font(.system(size: 11))
-                                }
-                                .foregroundColor(state.targetFolderURL == documentsURL ? Theme.primaryTextColor : Theme.secondaryTextColor)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 5)
-                                .background(
-                                    RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                        .fill(state.targetFolderURL == documentsURL ? Theme.accentColor.opacity(0.2) : Theme.tertiaryBackgroundColor)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-
-                        // Choose folder button
+                // Location action buttons
+                HStack(spacing: Theme.smallPadding) {
+                    // Move to Documents quick action (only in rename mode, when not already in Documents)
+                    if showMoveToDocuments {
                         Button {
-                            chooseFolder()
+                            withAnimation(Theme.quickAnimation) {
+                                state.targetFolderURL = documentsURL
+                            }
                         } label: {
                             HStack(spacing: 4) {
-                                Image(systemName: "folder.badge.plus")
+                                Image(systemName: "doc.text")
                                     .font(.system(size: 10))
-                                Text("Choose folder...")
+                                Text("Move to Documents")
                                     .font(.system(size: 11))
                             }
-                            .foregroundColor(Theme.secondaryTextColor)
+                            .foregroundColor(state.targetFolderURL == documentsURL ? Theme.primaryTextColor : Theme.secondaryTextColor)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 5)
                             .background(
                                 RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                    .fill(Theme.tertiaryBackgroundColor)
+                                    .fill(state.targetFolderURL == documentsURL ? Theme.accentColor.opacity(0.2) : Theme.tertiaryBackgroundColor)
                             )
                         }
                         .buttonStyle(.plain)
+                    }
 
-                        // Reset to original location if changed
-                        if willMoveFile {
-                            Button {
-                                withAnimation(Theme.quickAnimation) {
-                                    state.targetFolderURL = nil
-                                }
-                            } label: {
-                                Image(systemName: "arrow.uturn.backward")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(Theme.tertiaryTextColor)
-                                    .padding(5)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                            .fill(Theme.tertiaryBackgroundColor)
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                            .help("Reset to original location")
+                    // Choose folder button (available in both create and rename modes)
+                    Button {
+                        chooseFolder()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "folder.badge.plus")
+                                .font(.system(size: 10))
+                            Text(isCreateMode ? "Change..." : "Choose folder...")
+                                .font(.system(size: 11))
                         }
+                        .foregroundColor(Theme.secondaryTextColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(
+                            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                .fill(Theme.tertiaryBackgroundColor)
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    // Reset to original location if changed (rename mode only)
+                    if willMoveFile {
+                        Button {
+                            withAnimation(Theme.quickAnimation) {
+                                state.targetFolderURL = nil
+                            }
+                        } label: {
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.system(size: 10))
+                                .foregroundColor(Theme.tertiaryTextColor)
+                                .padding(5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                        .fill(Theme.tertiaryBackgroundColor)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .help("Reset to original location")
                     }
                 }
             }

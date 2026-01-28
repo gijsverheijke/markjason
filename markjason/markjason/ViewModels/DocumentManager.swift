@@ -93,11 +93,23 @@ class DocumentManager {
     }
 
     /// Start file creation flow - shows the naming dialog
+    /// Priority: explicit folderURL → sidebar folder → last-used folder → ~/Documents
     func startFileCreation(type: DocumentType, folderURL: URL? = nil) {
-        let folder = folderURL ?? FileTreeController.shared?.targetFolderForNewFile ?? defaultDocumentsURL()
+        let folder: URL
+        if let explicitFolder = folderURL {
+            folder = explicitFolder
+        } else if let sidebarFolder = FileTreeController.shared?.targetFolderForNewFile {
+            folder = sidebarFolder
+        } else if let lastUsedFolder = AppSettings.shared.lastCreatedFolderURL {
+            folder = lastUsedFolder
+        } else {
+            folder = defaultDocumentsURL()
+        }
+        
         fileNamingState.mode = .create(type: type)
         fileNamingState.filename = "Untitled"
         fileNamingState.folderURL = folder
+        fileNamingState.targetFolderURL = folder  // Initialize target to allow changing location
         fileNamingState.errorMessage = nil
         fileNamingState.isPresented = true
     }
@@ -124,7 +136,8 @@ class DocumentManager {
             return
         }
 
-        let folder = fileNamingState.folderURL ?? defaultDocumentsURL()
+        // Use targetFolderURL (which user can change), fallback to folderURL, then default
+        let folder = fileNamingState.targetFolderURL ?? fileNamingState.folderURL ?? defaultDocumentsURL()
         let ext = type.fileExtension
         let fullFilename = "\(filename).\(ext)"
         let fileURL = folder.appendingPathComponent(fullFilename)
@@ -143,6 +156,9 @@ class DocumentManager {
             fileNamingState.errorMessage = "Failed to create file: \(error.localizedDescription)"
             return
         }
+
+        // Persist this folder as "last-used" for future file creation
+        AppSettings.shared.saveLastCreatedFolder(folder)
 
         // Create and open the document
         let document = OpenDocument(
