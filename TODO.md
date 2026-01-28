@@ -8,8 +8,10 @@ One space for todos
 ## Finishing Touches
 
 ### Small things
-- The UI for 'copied!' when copying a filename shows as blue. It needs to be aligned with the app properly. Given how other things look it should be subtle, and dark mode'ish
-- In find, the higlight color can be a bit more saturated yellow. Bug the first find is highlighted, but cycling through other occurances turns it to grey highlight
+- Clear for now
+
+### Warning on closing unsaved
+- Right now, with auto-save off if you close a doc with local changes, it will just close. We need a standard (design matching) dialog to warn the user
 
 ### User Guidance & Onboarding 
 **Plans and docs exist in markdown**
