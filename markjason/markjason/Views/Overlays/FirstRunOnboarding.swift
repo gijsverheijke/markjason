@@ -20,7 +20,7 @@ struct FirstRunOnboarding: View {
             // Shortcuts
             VStack(spacing: Theme.mediumPadding) {
                 shortcutRow(key: "⌘⇧N", description: "New from clipboard")
-                shortcutRow(key: "⌘E", description: "Toggle preview mode")
+                shortcutRow(key: "⌘E", description: "Toggle read mode")
                 shortcutRow(key: "⌘⇧M", description: "Markdown syntax")
                 shortcutRow(key: "⌘/", description: "All shortcuts")
             }
