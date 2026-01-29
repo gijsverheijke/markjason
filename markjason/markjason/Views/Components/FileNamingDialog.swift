@@ -183,7 +183,7 @@ struct FileNamingDialog: View {
                         chooseFolder()
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "folder.badge.plus")
+                            Image(systemName: "folder")
                                 .font(.system(size: 10))
                             Text(isCreateMode ? "Change..." : "Choose folder...")
                                 .font(.system(size: 11))
@@ -197,6 +197,11 @@ struct FileNamingDialog: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
+
+                    Text("⌘⇧G")
+                        .font(.system(size: 11, weight: .regular, design: .rounded))
+                        .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
 
                     // Reset to original location if changed (rename mode only)
                     if willMoveFile {
