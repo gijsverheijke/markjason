@@ -49,6 +49,7 @@ var securityScopedURL: URL?      // File access bookmark
 | Streaming for large files | Variable | High | Only load visible portion, page in/out content |
 | Compressed original text | ~30-50% | Low | LZ4 compress the originalText since it's rarely accessed |
 
+CRITICAL CHECK: DOES THIS INTERFERE WITH FILECHANGEMONITOR SYSTEM AND/OR AUTOSAVE?? 
 ---
 
 ## 2. Tab Lifecycle (ZStack Pattern)
@@ -219,6 +220,7 @@ var pins: [SidebarEntry]       // Unbounded!
 | Release NSTextStorage on hide | 50-80% of preview memory | Medium | Regenerate from raw text on show |
 | Hash-based change detection | Minor | Low | Store hash instead of full previous markdown |
 
+CRITICAL NUANCE: IS THIS NEEDED TO SUPPORT SCROLL PERSERVATION WHEN SWITCHING TO RAW???
 ---
 
 ## 7. Syntax Highlighting
@@ -272,11 +274,17 @@ var pins: [SidebarEntry]       // Unbounded!
    - CodeBlockHighlighter: 50 → 25
    - SyntaxHighlighter: 20 → 10
 
+**Stage 1**
+
 2. **Clear caches on document close** (Save variable)
    - Add cache invalidation when `forceCloseDocument()` is called
 
+**Stage 1**
+
 3. **Cap pins count** (Prevent unbounded growth)
    - Add `maxPins = 50` enforcement
+
+**Stage 1: Cap PINS at 20**
 
 ### High Impact, Medium Complexity
 
@@ -285,14 +293,20 @@ var pins: [SidebarEntry]       // Unbounded!
    - Regenerate attributed string on tab switch
    - May add ~100ms delay on tab switch
 
+**Stage 3**
+
 5. **Memory pressure response** (Save 8-20MB on demand)
    - Listen for `MemoryWarning` notifications
    - Clear all caches
    - Release inactive tab NSTextStorage
 
+**No**
+
 6. **Hash-based dirty tracking** (Save ~50% of text memory)
    - Replace `originalText: String` with `originalHash: Int`
    - Trade-off: Can't show diff of changes
+
+**Stage 2**
 
 ### Medium Impact, High Complexity
 
@@ -301,9 +315,13 @@ var pins: [SidebarEntry]       // Unbounded!
    - Requires careful state preservation
    - May cause tab switch delay
 
+**NO, TRADEOFF NOT WORTH IT**
+
 8. **Streaming for large files** (Prevents worst-case)
    - Only for files > 1MB
    - Complex implementation with virtual scrolling
+
+**NO TOO HARD**
 
 ---
 

@@ -8,7 +8,6 @@
 
 ### SMALL IMPROVEMENTS
 - Hover on filename in Toolbar, filepath appears in animated manner
-- The app always opens in a screen filling size. It should be a more reasonable size, what is the normal way apps handle this? 
 
 
 ### UI
