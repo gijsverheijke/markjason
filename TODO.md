@@ -15,18 +15,20 @@ One space for todos
 
 ### User Guidance & Onboarding 
 **Plans and docs exist in markdown**
-- We must have guidance and some tutorial type things for the user. How will they know this is a shortcut focused app? 
-  - We have CMD+? but how will they know? Maybe show that in the bottom right?
-  - Superhuman email has this cool system where every time you do something with a mouse click that could have been done with the keyboard, it briefly shows the shortcut 'for next time'. Could we do that?
-  - When the app is open with no document opened, we have real estate to show some key stuff there as well
-  - Make a good plan for this, this has to have attention to detail and be well integrated with the design. Delightful
+- ✅ CMD+/ hint in bottom right (Help Anchor)
+- ✅ Welcome screen shows Quick Start shortcuts (⌘E, ⌘⇧N, ⌘K, ⌘/)
+- 🚧 Shortcut Hint Toasts (files created, need to add to Xcode project):
+  - Add `markjason/Services/ShortcutHintService.swift` to Xcode
+  - Add `markjason/Views/Components/ShortcutHintToast.swift` to Xcode
+  - Shows "Next time, press ⌘E" when clicking Raw/Read toggle
+- TODO: Group shortcuts by task in ⌘/ guide
 
 ### Sidebar (recents-based model)
 **There are analysis docs in the docs folder on this**
 - UI is a little cramped when inside a folder view 
-
-- Need search / CMD+K for quick file finding in recents — will it find files one layer deeper? ✅
-	- CMD+L for links in markdown ✅
+- ✅ CMD+K for quick file finding in recents (scans 1 layer deep in folders)
+- ✅ CMD+L for links in markdown
+- ✅ Sidebar updates immediately on pin/unpin (was using computed properties)
 - MAYBE LATER: persist opened tabs across app sessions (may eliminate need for recent files — show folders only)
 - MAYBE LATER: "Show in Finder" for currently open file
 
@@ -35,7 +37,10 @@ One space for todos
 - Need better UX for choosing file location on create (location picker in FileNamingDialog)
 
 ### Tab bar with many tabs
-- Tab bar doesn't handle many tabs well, needs tiling (second floor) and resizing to smaller, some other smart and elegant solution? Auto-cleanup?
+- ✅ Tabs shrink adaptively (150px → 80px based on count)
+- ✅ Tooltip shows full filename on hover
+- ✅ Overflow badge (+N) when tabs don't fit, click opens ⌘K search
+- MAYBE LATER: Auto-cleanup of old tabs
 
 ---
 
