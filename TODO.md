@@ -7,8 +7,10 @@
 
 ## Remaining Work
 
+### Fix bugs with below work
+
 ### Sidebar polish
-- UI is a little cramped when inside a folder view (see proposals below)
+- Add a solution to remove items from `RECENTS` 
 
 ### Keyboard shortcuts
 - Verify and list all existing shortcuts in the codebase
@@ -18,10 +20,10 @@
 
 ### User Guidance & Onboarding
 - ✅ Help Anchor (⌘/ hint in bottom-right)
-- ✅ Welcome screen Quick Start shortcuts -> Change to CMD+SHFT+V`
-- ✅ Shortcut Hint Toasts ("Next time, press ⌘E")
+- ✅ Welcome screen Quick Start shortcuts 
+- ⚠️ Shortcut Hint Toasts ("Next time, press ⌘E") | DOES NOT WORK
 - ✅ Keyboard shortcuts guide grouped by task (5 sections)
-- ✅ First-run onboarding overlay
+- ⚠️ First-run onboarding overlay -> Change new to CMD+SHFT+V as it is a more important feature`
 
 ### Sidebar
 - ✅ CMD+K quick file search (pinned, open tabs, recents, folder contents)
@@ -31,9 +33,11 @@
 - ✅ Pinning UI
 
 ### Tab Bar
-- ✅ Tabs shrink adaptively (150px → 80px)
-- ✅ Tooltip shows full filename on hover
-- ✅ Overflow badge (+N) opens CMD+K
+- ⚠️ BUG Tabs shrink adaptively (150px → 80px)
+> They start shrinking way too early. They should be as large as possible for as long as possible. PLS FIX
+
+- ⚠️ DOES NOT WORK Tooltip shows full filename on hover
+- ✅ Overflow badge (+N) opens CMD+K | COOL!
 
 ### Dialogs
 - ✅ Unsaved changes warning (auto-save off)
@@ -41,11 +45,6 @@
 ### File Creation
 - ✅ CMD+N new document
 - ✅ CMD+Shift+N from clipboard
-
----
-
-## Sidebar UI Proposals (not yet implemented)
-
 
 ---
 
