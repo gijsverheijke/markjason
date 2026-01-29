@@ -161,7 +161,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         let contentSize = scrollView.contentSize
         let textStorage = NSTextStorage()
 
-        let layoutManager = NSLayoutManager()
+        let layoutManager = BlockquoteLayoutManager()
         textStorage.addLayoutManager(layoutManager)
 
         let textContainer = NSTextContainer(containerSize: NSSize(

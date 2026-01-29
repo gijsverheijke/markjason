@@ -105,6 +105,7 @@ private struct MarkdownWalker: MarkupWalker {
         if isInBlockquote {
             attrs = pool.blockquoteAttributes
             attrs[.sourceLineNumber] = sourceLine
+            attrs[.isBlockquote] = true
         }
 
         for child in paragraph.children {
@@ -114,13 +115,9 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitBlockQuote(_ blockQuote: BlockQuote) -> () {
-        let sourceLine = blockQuote.range?.lowerBound.line ?? 0
         isInBlockquote = true
 
         builder.ensureNewline()
-        var indicatorAttrs = pool.blockquoteIndicatorAttributes
-        indicatorAttrs[.sourceLineNumber] = sourceLine
-        builder.append(pool.blockquoteIndicator, attributes: indicatorAttrs)
 
         for child in blockQuote.children {
             visit(child)
@@ -265,13 +262,7 @@ private struct MarkdownWalker: MarkupWalker {
             result.append(NSAttributedString(string: altText, attributes: linkAttrs))
 
         case _ as SoftBreak:
-            if isInBlockquote {
-                // In blockquotes, soft breaks become newlines with the indicator
-                result.append(NSAttributedString(string: "\n", attributes: baseAttributes))
-                result.append(NSAttributedString(string: "│ ", attributes: pool.blockquoteIndicatorAttributes))
-            } else {
-                result.append(NSAttributedString(string: " ", attributes: baseAttributes))
-            }
+            result.append(NSAttributedString(string: " ", attributes: baseAttributes))
 
         case _ as LineBreak:
             result.append(NSAttributedString(string: "\n", attributes: baseAttributes))

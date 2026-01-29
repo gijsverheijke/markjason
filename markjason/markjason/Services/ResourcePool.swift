@@ -1,5 +1,9 @@
 import AppKit
 
+extension NSAttributedString.Key {
+    static let isBlockquote = NSAttributedString.Key("isBlockquote")
+}
+
 /// Pre-allocated resources for zero-allocation markdown rendering.
 /// All styles and attributes are created once at startup and shared across renders.
 /// Colors and typography designed for calm, focused reading (iA Writer inspired).
@@ -151,8 +155,8 @@ final class ResourcePool {
         baseParagraphStyle = makeStyle(paragraphSpacing: 18)
         // Code blocks: symmetric spacing (padding handled via space chars in AttributedStringBuilder)
         codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.5, paragraphSpacing: 16, spacingBefore: 16)
-        // Blockquotes: similar to paragraphs
-        blockquoteParagraphStyle = makeStyle(lineHeightMultiple: 1.75, paragraphSpacing: 14, spacingBefore: 14, headIndent: 32)
+        // Blockquotes: similar to paragraphs, with left indent for border + padding
+        blockquoteParagraphStyle = makeStyle(lineHeightMultiple: 1.75, paragraphSpacing: 14, spacingBefore: 14, headIndent: 12)
         // Lists: tighter spacing to group items visually (~0.3× line height)
         listItemParagraphStyle = makeStyle(lineHeightMultiple: 1.8, paragraphSpacing: 10)
         // Thematic breaks: clear section divider
