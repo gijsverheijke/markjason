@@ -404,8 +404,14 @@ struct FileBrowserView: View {
     // MARK: - Helpers
     
     /// Abbreviate path by replacing home directory with ~
+    /// Note: Uses NSUserName() instead of NSHomeDirectory() because sandboxed apps
+    /// have their home directory set to the container path, not /Users/username
     private func abbreviatePath(_ path: String) -> String {
-        return (path as NSString).abbreviatingWithTildeInPath
+        let realHome = "/Users/" + NSUserName()
+        if path.hasPrefix(realHome) {
+            return "~" + path.dropFirst(realHome.count)
+        }
+        return path
     }
 }
 
