@@ -110,10 +110,10 @@ struct SearchResultRow: View {
         )
         SearchResultRow(
             result: SearchResult(
-                url: URL(fileURLWithPath: "/Users/test/projects/markjason"),
-                isDirectory: true,
+                url: URL(fileURLWithPath: "/Users/test/projects/config.json"),
+                isDirectory: false,
                 isPinned: false,
-                category: .recentFolders
+                category: .openTabs
             ),
             isSelected: false,
             onSelect: {}

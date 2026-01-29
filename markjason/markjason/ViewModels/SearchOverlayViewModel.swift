@@ -32,8 +32,6 @@ enum SearchResultCategory: String, CaseIterable {
     case pinned = "PINNED"
     case openTabs = "OPEN TABS"
     case recentFiles = "RECENT FILES"
-    case recentFolders = "RECENT FOLDERS"
-    case currentFolder = "CURRENT FOLDER"
 }
 
 /// ViewModel for the CMD+K search overlay
@@ -122,16 +120,18 @@ class SearchOverlayViewModel {
         
         let store = SidebarStore.shared
         
-        // 1. Pinned items
-        let pinnedResults = store.pins.compactMap { entry -> SearchResult? in
-            guard matchesQuery(entry.url.lastPathComponent, query: query) else { return nil }
-            return SearchResult(
-                url: entry.url,
-                isDirectory: entry.isDirectory,
-                isPinned: true,
-                category: .pinned
-            )
-        }
+        // 1. Pinned items (files only)
+        let pinnedResults = store.pins
+            .filter { !$0.isDirectory }
+            .compactMap { entry -> SearchResult? in
+                guard matchesQuery(entry.url.lastPathComponent, query: query) else { return nil }
+                return SearchResult(
+                    url: entry.url,
+                    isDirectory: false,
+                    isPinned: true,
+                    category: .pinned
+                )
+            }
         allResults.append(contentsOf: pinnedResults)
         
         // Collect pinned paths to avoid duplicates
@@ -153,7 +153,7 @@ class SearchOverlayViewModel {
             }
         allResults.append(contentsOf: openTabResults)
         
-        // 3. Recent files (exclude pinned AND open tabs)
+        // 3. Recent files (exclude pinned AND open tabs) - files only, no folders
         let recentFiles = store.recents
             .filter { !$0.isDirectory && !pinnedPaths.contains($0.path) && !openTabPaths.contains($0.path) }
             .compactMap { entry -> SearchResult? in
@@ -166,40 +166,6 @@ class SearchOverlayViewModel {
                 )
             }
         allResults.append(contentsOf: recentFiles)
-        
-        // 4. Recent folders (exclude pinned)
-        let recentFolders = store.recents
-            .filter { $0.isDirectory && !pinnedPaths.contains($0.path) }
-            .compactMap { entry -> SearchResult? in
-                guard matchesQuery(entry.url.lastPathComponent, query: query) else { return nil }
-                return SearchResult(
-                    url: entry.url,
-                    isDirectory: true,
-                    isPinned: false,
-                    category: .recentFolders
-                )
-            }
-        allResults.append(contentsOf: recentFolders)
-        
-        // 5. Current folder contents (if folder open and not already in results)
-        if let controller = FileTreeController.shared,
-           let rootNode = controller.rootNode {
-            let existingPaths = Set(allResults.map { $0.url.path })
-            let folderResults = (rootNode.children ?? [])
-                .filter { node in
-                    !existingPaths.contains(node.url.path) &&
-                    matchesQuery(node.name, query: query)
-                }
-                .map { node in
-                    SearchResult(
-                        url: node.url,
-                        isDirectory: node.isDirectory,
-                        isPinned: false,
-                        category: .currentFolder
-                    )
-                }
-            allResults.append(contentsOf: folderResults)
-        }
         
         // Limit results
         results = Array(allResults.prefix(maxResults))
