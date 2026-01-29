@@ -3,6 +3,7 @@
 ## Bugs
 - Rename and move file button after `new from clipboard` is broken, copies filename instead
 - The close saved file warning dialog still does not work
+- In the sidebar, when in a folder, the path still does not show the abbreviated path
 
 **Auto-save**: 
 - If auto-save is off, turning it does NOT immediately save changes even though the UI shows it. 
