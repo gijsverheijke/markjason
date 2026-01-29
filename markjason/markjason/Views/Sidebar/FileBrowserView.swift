@@ -72,11 +72,12 @@ struct FileBrowserView: View {
                         .font(Theme.sidebarFont)
                         .foregroundColor(Theme.secondaryTextColor)
                         .lineLimit(1)
-                    Text(url.path)
+                    Text(abbreviatePath(url.path))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(Theme.tertiaryTextColor)
                         .lineLimit(1)
                 }
+                .help(url.path) // Full path on hover
             }
 
             Spacer()
@@ -90,35 +91,6 @@ struct FileBrowserView: View {
             }
             .buttonStyle(.plain)
             .help("Open folder")
-
-            Menu {
-                Button {
-                    if let folder = controller.targetFolderForNewFile {
-                        DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
-                    }
-                } label: {
-                    Label("New File", systemImage: "doc.badge.plus")
-                }
-
-                Button {
-                    if controller.currentFolderURL != nil {
-                        controller.beginFolderCreation()
-                    } else {
-                        // From home view: open folder picker first, then begin creation
-                        controller.openFolderPickerThenCreateFolder()
-                    }
-                } label: {
-                    Label("New Folder", systemImage: "folder.badge.plus")
-                }
-            } label: {
-                Image(systemName: "plus")
-                    .foregroundColor(Theme.tertiaryTextColor)
-                    .font(.system(size: 11))
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help("New file or folder")
         }
         .padding(.horizontal, Theme.mediumPadding)
         .padding(.vertical, Theme.mediumPadding)
@@ -373,23 +345,68 @@ struct FileBrowserView: View {
     }
 
     private var sidebarFooter: some View {
-        HStack(spacing: 4) {
-            HStack(spacing: 0) {
-                Text("#")
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundColor(Color(hex: "3b82f6"))
-                Text("{}")
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundColor(Color(hex: "f59e0b"))
-            }
+        HStack {
+            // Logo
+            HStack(spacing: 4) {
+                HStack(spacing: 0) {
+                    Text("#")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundColor(Color(hex: "3b82f6"))
+                    Text("{}")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundColor(Color(hex: "f59e0b"))
+                }
 
-            Text("markjason")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundColor(Theme.tertiaryTextColor)
+                Text("markjason")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(Theme.tertiaryTextColor)
+            }
+            
+            Spacer()
+            
+            // New file/folder menu
+            Menu {
+                Button {
+                    if let folder = controller.targetFolderForNewFile {
+                        DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
+                    }
+                } label: {
+                    Label("New File", systemImage: "doc.badge.plus")
+                }
+
+                Button {
+                    if controller.currentFolderURL != nil {
+                        controller.beginFolderCreation()
+                    } else {
+                        controller.openFolderPickerThenCreateFolder()
+                    }
+                } label: {
+                    Label("New Folder", systemImage: "folder.badge.plus")
+                }
+            } label: {
+                Image(systemName: "plus")
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .font(.system(size: 12))
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("New file or folder")
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Theme.mediumPadding)
         .padding(.vertical, Theme.smallPadding)
         .background(Theme.sidebarBackgroundColor)
+    }
+    
+    // MARK: - Helpers
+    
+    /// Abbreviate path by replacing home directory with ~
+    private func abbreviatePath(_ path: String) -> String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        if path.hasPrefix(home) {
+            return "~" + path.dropFirst(home.count)
+        }
+        return path
     }
 }
 
