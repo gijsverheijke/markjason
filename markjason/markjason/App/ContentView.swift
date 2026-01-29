@@ -116,6 +116,13 @@ struct ContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
+            // Help anchor (⌘/ hint) in bottom-right
+            if !showKeyboardShortcutsGuide && !showMarkdownGuide && !searchOverlayViewModel.isVisible {
+                HelpAnchor(onTap: {
+                    showKeyboardShortcutsGuide = true
+                })
+            }
+
         }
         .animation(Theme.quickAnimation, value: showMarkdownGuide)
         .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
@@ -842,6 +849,38 @@ struct QuickStartShortcut: View {
             Text(label)
                 .font(.system(size: 12))
                 .foregroundColor(Theme.tertiaryTextColor)
+        }
+    }
+}
+
+struct HelpAnchor: View {
+    let onTap: () -> Void
+    @State private var isHovering = false
+    
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                Button(action: onTap) {
+                    Text("⌘/")
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundColor(isHovering ? Theme.accentColor : Theme.tertiaryTextColor.opacity(0.6))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                .fill(isHovering ? Theme.secondaryBackgroundColor : Color.clear)
+                        )
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering in
+                    isHovering = hovering
+                }
+                .help("Keyboard shortcuts")
+            }
+            .padding(.trailing, 16)
+            .padding(.bottom, 16)
         }
     }
 }
