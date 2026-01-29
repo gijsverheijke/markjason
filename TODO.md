@@ -1,12 +1,9 @@
 # markjason TODO
 
 ## Bugs
-- The close saved file warning dialog still does not work
-
 **Auto-save**: 
 - If auto-save is off, turning it does NOT immediately save changes even though the UI shows it. 
 - Auto-save should NEVER EVER BE ALLOWED TO FAIL SILENTLY!
-
 
 ---
 
