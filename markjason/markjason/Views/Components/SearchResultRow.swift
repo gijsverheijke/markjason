@@ -18,6 +18,13 @@ struct SearchResultRow: View {
                 .foregroundColor(Theme.primaryTextColor)
                 .lineLimit(1)
             
+            // Open tab indicator
+            if result.category == .openTabs {
+                Circle()
+                    .fill(Theme.accentColor)
+                    .frame(width: 6, height: 6)
+            }
+            
             Spacer()
             
             // Path

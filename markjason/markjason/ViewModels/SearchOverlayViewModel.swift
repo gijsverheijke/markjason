@@ -30,6 +30,7 @@ struct SearchResult: Identifiable, Equatable {
 
 enum SearchResultCategory: String, CaseIterable {
     case pinned = "PINNED"
+    case openTabs = "OPEN TABS"
     case recentFiles = "RECENT FILES"
     case recentFolders = "RECENT FOLDERS"
     case currentFolder = "CURRENT FOLDER"
@@ -136,9 +137,25 @@ class SearchOverlayViewModel {
         // Collect pinned paths to avoid duplicates
         let pinnedPaths = Set(store.pins.map { $0.path })
         
-        // 2. Recent files (exclude pinned)
+        // 2. Open tabs (exclude pinned)
+        let openTabPaths = Set(DocumentManager.shared.openDocuments.compactMap { $0.url?.path })
+        let openTabResults = DocumentManager.shared.openDocuments
+            .compactMap { doc -> SearchResult? in
+                guard let url = doc.url else { return nil }
+                guard !pinnedPaths.contains(url.path) else { return nil }
+                guard matchesQuery(url.lastPathComponent, query: query) else { return nil }
+                return SearchResult(
+                    url: url,
+                    isDirectory: false,
+                    isPinned: false,
+                    category: .openTabs
+                )
+            }
+        allResults.append(contentsOf: openTabResults)
+        
+        // 3. Recent files (exclude pinned AND open tabs)
         let recentFiles = store.recents
-            .filter { !$0.isDirectory && !pinnedPaths.contains($0.path) }
+            .filter { !$0.isDirectory && !pinnedPaths.contains($0.path) && !openTabPaths.contains($0.path) }
             .compactMap { entry -> SearchResult? in
                 guard matchesQuery(entry.url.lastPathComponent, query: query) else { return nil }
                 return SearchResult(
@@ -150,7 +167,7 @@ class SearchOverlayViewModel {
             }
         allResults.append(contentsOf: recentFiles)
         
-        // 3. Recent folders (exclude pinned)
+        // 4. Recent folders (exclude pinned)
         let recentFolders = store.recents
             .filter { $0.isDirectory && !pinnedPaths.contains($0.path) }
             .compactMap { entry -> SearchResult? in
@@ -164,7 +181,7 @@ class SearchOverlayViewModel {
             }
         allResults.append(contentsOf: recentFolders)
         
-        // 4. Current folder contents (if folder open and not already in results)
+        // 5. Current folder contents (if folder open and not already in results)
         if let controller = FileTreeController.shared,
            let rootNode = controller.rootNode {
             let existingPaths = Set(allResults.map { $0.url.path })
