@@ -48,7 +48,7 @@ struct FileBrowserView: View {
     private var headerView: some View {
         HStack(spacing: 0) {
             if isHome {
-                Text("My Stuff")
+                Text("Library")
                     .font(Theme.sidebarFont)
                     .foregroundColor(Theme.secondaryTextColor)
             } else if let url = controller.currentFolderURL {
@@ -208,17 +208,13 @@ struct FileBrowserView: View {
 
     private func sidebarRowForEntry(_ entry: SidebarEntry) -> some View {
         let url = entry.url
-        return Button {
-            openSidebarEntry(entry)
-        } label: {
-            rowLabel(title: url.lastPathComponent, isDirectory: entry.isDirectory, url: url)
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button(store.isPinned(url: url) ? "Unpin" : "Pin") {
-                store.togglePin(url: url, isDirectory: entry.isDirectory)
-            }
-        }
+        return RecentItemRow(
+            entry: entry,
+            onTap: { openSidebarEntry(entry) },
+            onRemove: { store.removeRecent(entry) },
+            onPinToggle: { store.togglePin(url: url, isDirectory: entry.isDirectory) },
+            isPinned: store.isPinned(url: url)
+        )
     }
 
     private func sidebarRowForURL(title: String, isDirectory: Bool, url: URL) -> some View {
@@ -425,4 +421,89 @@ struct FileBrowserView: View {
 #Preview {
     FileBrowserView(controller: FileTreeController())
         .frame(width: 260, height: 500)
+}
+
+private struct RecentItemRow: View {
+    let entry: SidebarEntry
+    let onTap: () -> Void
+    let onRemove: () -> Void
+    let onPinToggle: () -> Void
+    let isPinned: Bool
+
+    @State private var isHovering = false
+
+    var body: some View {
+        HStack(spacing: Theme.smallPadding) {
+            Image(systemName: iconName)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(iconColor)
+                .frame(width: 16)
+
+            Text(entry.url.lastPathComponent)
+                .font(Theme.sidebarFont)
+                .foregroundColor(Theme.secondaryTextColor)
+                .lineLimit(1)
+
+            Spacer()
+
+            if isHovering {
+                Button(action: onRemove) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(Theme.tertiaryTextColor)
+                        .frame(width: 16, height: 16)
+                        .background(
+                            Circle()
+                                .fill(Theme.secondaryBackgroundColor)
+                        )
+                }
+                .buttonStyle(.plain)
+                .help("Remove from Recents")
+                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
+        }
+        .padding(.vertical, 6)
+        .padding(.horizontal, Theme.smallPadding)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .fill(Theme.sidebarBackgroundColor.opacity(0.001))
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onTap()
+        }
+        .onHover { hovering in
+            isHovering = hovering
+        }
+        .animation(Theme.quickAnimation, value: isHovering)
+        .contextMenu {
+            Button("Remove from Recents") {
+                onRemove()
+            }
+            Divider()
+            Button(isPinned ? "Unpin" : "Pin") {
+                onPinToggle()
+            }
+        }
+    }
+
+    private var iconName: String {
+        if entry.isDirectory { return "folder" }
+        let ext = entry.url.pathExtension.lowercased()
+        let filename = entry.url.lastPathComponent.lowercased()
+        if ext == "md" || ext == "markdown" { return "doc.text" }
+        if ext == "json" { return "curlybraces" }
+        if ext == "env" || filename.hasPrefix(".env") { return "key.fill" }
+        return "doc"
+    }
+
+    private var iconColor: Color {
+        if entry.isDirectory { return Theme.tertiaryTextColor }
+        let ext = entry.url.pathExtension.lowercased()
+        let filename = entry.url.lastPathComponent.lowercased()
+        if ext == "md" || ext == "markdown" { return Theme.markdownColor.opacity(0.7) }
+        if ext == "json" { return Theme.jsonColor.opacity(0.7) }
+        if ext == "env" || filename.hasPrefix(".env") { return Theme.envColor.opacity(0.7) }
+        return Theme.tertiaryTextColor
+    }
 }

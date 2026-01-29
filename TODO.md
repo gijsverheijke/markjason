@@ -2,17 +2,12 @@
 
 ## Bugs
 - See `Tab bar` below
-- There is a low cap for number of files in recents. This also affects CMD+K when many tabs are open. What is a realistic max? See performance....
 
 ---
 
 ## Remaining Work
 
 ### Fix bugs with below work
-
-### Sidebar polish
-- Add a solution to remove items from `RECENTS` 
- - Plan in/docs/removerecent_plan.md
 
 ### UI
 - All good for now
@@ -44,6 +39,10 @@ For AI users using Markdown as prompts, it will be helpful to get a feel for how
 ---
 
 ## Performance (deferred)
+
+### How many recents and tabs should we allow?
+- There is a low cap for number of files in recents. This also affects CMD+K when many tabs are open. What is a realistic max? See performance....
+Should there be a limit on the number of open tabs? If so what should it be? 
 
 ### RAM use has sneakily inflated 
 Now ~150MB with just 1 tab open, max number of recents. 

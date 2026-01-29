@@ -65,6 +65,16 @@ class SidebarStore {
         persistRecents()
     }
 
+    func removeRecent(_ entry: SidebarEntry) {
+        recents.removeAll { $0.path == entry.path }
+        persistRecents()
+    }
+
+    func clearRecents() {
+        recents.removeAll()
+        persistRecents()
+    }
+
     func togglePin(url: URL, isDirectory: Bool) {
         let bookmarkData = makeBookmarkData(for: url)
         if let index = pins.firstIndex(where: { $0.path == url.path }) {
