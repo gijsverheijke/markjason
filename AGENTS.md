@@ -51,9 +51,8 @@ This is a shortcut-focused app. Mouse users should learn shortcuts naturally.
 | `designguide/design.md` | Design philosophy & references |
 | `designguide/darkmodetips.md` | Dark mode design rules |
 | `BRAND.md` | Positioning, tone, target users |
-| `BUGS-AND-FINISHES.md` | Current bugs and polish items |
-| `filebrowserperformance.md` | Sidebar pivot rationale (recents model) |
-| `SHORTCUT_DISCOVERABILITY_PLAN.md` | Plan for teaching shortcuts |
+| `TODO.md` | Current bugs and polish items |
+| `MASTER_PLAN.md` | Current status and next steps
 
 ---
 
@@ -127,12 +126,6 @@ The keyboard shortcuts system has been **broken multiple times** by agents who "
    - Prevents macOS from intercepting Cmd+B/I before they reach our handler
    - Must stay as empty replacement
 
-### After Any Editor Changes, Test:
-1. Select text in a markdown file
-2. Cmd+B → should wrap in `**`
-3. Cmd+I → should wrap in `*`
-4. Enable Caps Lock and repeat — must still work
-
 ---
 
 ## Safe to Modify
@@ -156,3 +149,9 @@ The keyboard shortcuts system has been **broken multiple times** by agents who "
 - **Theme colors:** `Models/Settings/Theme.swift`
 - **App settings:** `Models/Settings/AppSettings.swift`
 - **Main view:** `App/ContentView.swift`
+
+## Building features
+
+You are expected to complete your work. Run build to verify the work builds, fix any errors, then build again. Do not stop until all your assigned work is completed. 
+
+You will always write concise learnings to LEARNINGS.md to make life easier for future AI agents. 

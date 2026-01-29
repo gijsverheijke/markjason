@@ -27,8 +27,8 @@ One space for todos
 
 - Need search / CMD+K for quick file finding in recents — will it find files one layer deeper? ✅
 	- CMD+L for links in markdown ✅
-- Consider: persist opened tabs across app sessions (may eliminate need for recent files — show folders only)
-- Consider: "Show in Finder" for currently open file
+- MAYBE LATER: persist opened tabs across app sessions (may eliminate need for recent files — show folders only)
+- MAYBE LATER: "Show in Finder" for currently open file
 
 ### File Creation ✅ TESTED AND COMPLETE
 - CMD+N works (falls back to ~/Documents)
