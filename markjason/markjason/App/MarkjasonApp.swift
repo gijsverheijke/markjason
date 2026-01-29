@@ -89,6 +89,14 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("c", modifiers: [.command, .control])
                 .disabled(documentManager.selectedDocument?.url == nil)
 
+                Button("Show File Info") {
+                    if let doc = documentManager.selectedDocument {
+                        NotificationCenter.default.post(name: .toggleFileInfo, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("i", modifiers: .command)
+                .disabled(documentManager.selectedDocument?.url == nil)
+
                 Button("Toggle Pin") {
                     if let doc = documentManager.selectedDocument, let url = doc.url {
                         SidebarStore.shared.togglePin(url: url, isDirectory: false)

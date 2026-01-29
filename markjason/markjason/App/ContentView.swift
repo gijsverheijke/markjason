@@ -675,9 +675,21 @@ struct DocumentToolbar: View {
     @State private var isFilenameHovered = false
     @State private var showCopiedFeedback = false
     @State private var showImageCopiedFeedback = false
+    @State private var showFileInfo = false
 
     private var canRename: Bool {
         document.url != nil
+    }
+
+    /// Abbreviate path by replacing home directory with ~
+    /// Note: Uses NSUserName() instead of NSHomeDirectory() because sandboxed apps
+    /// have their home directory set to the container path, not /Users/username
+    private func abbreviatePath(_ path: String) -> String {
+        let realHome = "/Users/" + NSUserName()
+        if path.hasPrefix(realHome) {
+            return "~" + path.dropFirst(realHome.count)
+        }
+        return path
     }
 
     private func triggerRename() {
@@ -716,29 +728,75 @@ struct DocumentToolbar: View {
     var body: some View {
         @Bindable var bindableAutoSave = autoSaveService
 
-        HStack(spacing: Theme.mediumPadding) {
-            // Document name - click to copy, double-click to rename
-            if let url = document.url {
-                HStack(spacing: 6) {
-                    // Filename with copied feedback overlay
-                    ZStack {
-                        Text(url.lastPathComponent)
-                            .font(Theme.uiFont)
-                            .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
-                            .opacity(showCopiedFeedback ? 0 : 1)
+        VStack(alignment: .leading, spacing: 0) {
+            // Main toolbar row
+            HStack(spacing: Theme.mediumPadding) {
+                // Document name - click to copy, double-click to rename
+                if let url = document.url {
+                    HStack(spacing: 6) {
+                        // Filename with copied feedback overlay
+                        ZStack {
+                            Text(url.lastPathComponent)
+                                .font(Theme.uiFont)
+                                .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
+                                .opacity(showCopiedFeedback ? 0 : 1)
 
-                        // "Copied!" feedback - Apollo-style backlit LED
-                        if showCopiedFeedback {
+                            // "Copied!" feedback - Apollo-style backlit LED
+                            if showCopiedFeedback {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 10, weight: .medium))
+                                    Text("Name copied")
+                                        .font(Theme.uiFont)
+                                    Text("⌃⌘C")
+                                        .font(.system(size: 11, weight: .regular, design: .rounded))
+                                        .opacity(0.6)
+                                }
+                                .foregroundColor(Theme.backgroundColor)  // Dark text on lit surface
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(
+                                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                        .fill(Theme.ledGradient(radius: 30))
+                                )
+                                .apolloGlow(outerRadius: 4)
+                            }
+                        }
+
+                        // "Rename me" badge for scratchpad files - prominent in editor header
+                        if document.needsRenamePrompt {
+                            HStack(spacing: 3) {
+                                Image(systemName: "pencil")
+                                    .font(.system(size: 9, weight: .semibold))
+                                Text("Rename & Move")
+                                    .font(.system(size: 10, weight: .semibold))
+                            }
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(Theme.accentColor)
+                            )
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                triggerRename()
+                            }
+                            .help("Click to rename and move this file")
+                        }
+
+                        // "Copied as image" feedback - Apollo-style backlit LED
+                        if showImageCopiedFeedback {
                             HStack(spacing: 4) {
                                 Image(systemName: "checkmark")
                                     .font(.system(size: 10, weight: .medium))
-                                Text("Name copied")
+                                Text("Image copied")
                                     .font(Theme.uiFont)
-                                Text("⌃⌘C")
+                                Text("⇧⌘C")
                                     .font(.system(size: 11, weight: .regular, design: .rounded))
                                     .opacity(0.6)
                             }
-                            .foregroundColor(Theme.backgroundColor)  // Dark text on lit surface
+                            .foregroundColor(Theme.backgroundColor)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(
@@ -748,113 +806,86 @@ struct DocumentToolbar: View {
                             .apolloGlow(outerRadius: 4)
                         }
                     }
-
-                    // "Rename me" badge for scratchpad files - prominent in editor header
-                    if document.needsRenamePrompt {
-                        HStack(spacing: 3) {
-                            Image(systemName: "pencil")
-                                .font(.system(size: 9, weight: .semibold))
-                            Text("Rename & Move")
-                                .font(.system(size: 10, weight: .semibold))
-                        }
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(Theme.accentColor)
-                        )
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            triggerRename()
-                        }
-                        .help("Click to rename and move this file")
-                    }
-
-                    // "Copied as image" feedback - Apollo-style backlit LED
-                    if showImageCopiedFeedback {
-                        HStack(spacing: 4) {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 10, weight: .medium))
-                            Text("Image copied")
-                                .font(Theme.uiFont)
-                            Text("⇧⌘C")
-                                .font(.system(size: 11, weight: .regular, design: .rounded))
-                                .opacity(0.6)
-                        }
-                        .foregroundColor(Theme.backgroundColor)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                .fill(Theme.ledGradient(radius: 30))
-                        )
-                        .apolloGlow(outerRadius: 4)
-                    }
-                }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.smallRadius)
-                        .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
-                )
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) {
-                    triggerRename()
-                }
-                .onTapGesture(count: 1) {
-                    copyFilename()
-                }
-                .onHover { hovering in
-                    isFilenameHovered = hovering
-                }
-                .help("Click to copy filename • Double-click to rename")
-            }
-
-            Spacer()
-
-            // Mode toggle for Markdown - ALWAYS visible
-            if document.documentType == .markdown {
-                ModeToggle(
-                    isReadMode: Binding(
-                        get: { document.isRenderMode },
-                        set: { document.isRenderMode = $0 }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.smallRadius)
+                            .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
                     )
-                )
-            }
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) {
+                        triggerRename()
+                    }
+                    .onTapGesture(count: 1) {
+                        copyFilename()
+                    }
+                    .onHover { hovering in
+                        isFilenameHovered = hovering
+                        // Show file info on hover
+                        withAnimation(Theme.quickAnimation) {
+                            showFileInfo = hovering
+                        }
+                    }
+                    .help("Click to copy filename • Double-click to rename • ⌘I for path")
+                }
 
-            // JSON mode toggle and validity badge
-            if document.documentType == .json {
-                // Only show toggle if JSON is valid (can't render invalid JSON)
-                if jsonValidationResult.isValid {
+                Spacer()
+
+                // Mode toggle for Markdown - ALWAYS visible
+                if document.documentType == .markdown {
                     ModeToggle(
-                        isReadMode: $isJSONReadMode,
-                        onToggle: { AppSettings.shared.jsonReadMode = $0 },
-                        accessibilityId: "jsonModeToggle"
+                        isReadMode: Binding(
+                            get: { document.isRenderMode },
+                            set: { document.isRenderMode = $0 }
+                        )
                     )
                 }
-                JSONValidityBadge(result: jsonValidationResult)
-            }
 
-            // Env mode toggle
-            if document.documentType == .env {
-                ModeToggle(
-                    isReadMode: $isEnvReadMode,
-                    onToggle: { AppSettings.shared.envReadMode = $0 },
-                    accessibilityId: "envModeToggle"
+                // JSON mode toggle and validity badge
+                if document.documentType == .json {
+                    // Only show toggle if JSON is valid (can't render invalid JSON)
+                    if jsonValidationResult.isValid {
+                        ModeToggle(
+                            isReadMode: $isJSONReadMode,
+                            onToggle: { AppSettings.shared.jsonReadMode = $0 },
+                            accessibilityId: "jsonModeToggle"
+                        )
+                    }
+                    JSONValidityBadge(result: jsonValidationResult)
+                }
+
+                // Env mode toggle
+                if document.documentType == .env {
+                    ModeToggle(
+                        isReadMode: $isEnvReadMode,
+                        onToggle: { AppSettings.shared.envReadMode = $0 },
+                        accessibilityId: "envModeToggle"
+                    )
+                }
+
+                // Auto-save indicator (shows on hover) - derives from document.hasUnsavedChanges (single source of truth)
+                AutoSaveIndicator(
+                    hasUnsavedChanges: document.hasUnsavedChanges,
+                    isSaving: autoSaveService.isSaving,
+                    isEnabled: $bindableAutoSave.isEnabled
                 )
+                .opacity(isToolbarHovered ? 1 : 0.4)
             }
 
-            // Auto-save indicator (shows on hover) - derives from document.hasUnsavedChanges (single source of truth)
-            AutoSaveIndicator(
-                hasUnsavedChanges: document.hasUnsavedChanges,
-                isSaving: autoSaveService.isSaving,
-                isEnabled: $bindableAutoSave.isEnabled
-            )
-            .opacity(isToolbarHovered ? 1 : 0.4)
+            // File info row - shows path on hover or CMD+I
+            if let url = document.url {
+                Text(abbreviatePath(url.deletingLastPathComponent().path))
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .opacity(showFileInfo ? 1 : 0)
+                    .padding(.top, 2)
+            }
         }
+        .frame(height: 52)  // Fixed height for two lines
         .padding(.horizontal, Theme.largePadding)
-        .padding(.vertical, Theme.mediumPadding)
+        .padding(.vertical, Theme.smallPadding)
         .background(Theme.editorBackgroundColor)
         .overlay(
             // Subtle bottom highlight for depth (dark mode friendly)
@@ -881,6 +912,12 @@ struct DocumentToolbar: View {
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             if (notification.userInfo?["isError"] as? Bool) != true {
                 showImageCopiedFeedbackBriefly()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleFileInfo)) { notification in
+            guard let docId = notification.object as? UUID, docId == document.id else { return }
+            withAnimation(Theme.quickAnimation) {
+                showFileInfo.toggle()
             }
         }
     }
@@ -1088,6 +1125,8 @@ extension Notification.Name {
     // Copy as Image
     static let copyPreviewAsImage = Notification.Name("copyPreviewAsImage")
     static let showCopyFeedback = Notification.Name("showCopyFeedback")
+    // File info (path) toggle
+    static let toggleFileInfo = Notification.Name("toggleFileInfo")
 }
 
 #Preview {
