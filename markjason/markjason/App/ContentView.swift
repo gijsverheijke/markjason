@@ -883,7 +883,7 @@ struct WelcomeView: View {
                 .frame(width: 180)
                 
                 VStack(alignment: .leading, spacing: 8) {
-                    QuickStartShortcut(key: "⌘E", label: "Toggle preview")
+                    QuickStartShortcut(key: "⌘E", label: "Toggle read mode")
                     QuickStartShortcut(key: "⌘⇧N", label: "New from clipboard")
                     QuickStartShortcut(key: "⌘K", label: "Quick file search")
                     QuickStartShortcut(key: "⌘/", label: "All shortcuts")
