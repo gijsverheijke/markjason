@@ -1,7 +1,13 @@
 # markjason TODO
 
-## Bugs to Verify
-- **Auto-save**: If auto-save is off, turning it on may not immediately save changes. Also check for silent failures.
+## Bugs
+- Rename and move file button after `new from clipboard` is broken, copies filename instead
+- The close saved file warning dialog still does not work
+
+**Auto-save**: 
+- If auto-save is off, turning it does NOT immediately save changes even though the UI shows it. 
+- Auto-save should NEVER EVER BE ALLOWED TO FAIL SILENTLY!
+
 
 ---
 
