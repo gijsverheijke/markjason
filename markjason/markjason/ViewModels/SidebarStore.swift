@@ -29,46 +29,50 @@ class SidebarStore {
     private let pinnedKey = "sidebarPins"
     private let maxRecents = 20
 
-    private init() {}
+    // Stored properties for observation
+    var recents: [SidebarEntry] = []
+    var pins: [SidebarEntry] = []
 
-    var recents: [SidebarEntry] {
-        get { loadEntries(forKey: recentKey) }
-        set { saveEntries(newValue, forKey: recentKey) }
+    private init() {
+        // Load from UserDefaults on init
+        recents = loadEntries(forKey: recentKey)
+        pins = loadEntries(forKey: pinnedKey)
     }
 
-    var pins: [SidebarEntry] {
-        get { loadEntries(forKey: pinnedKey) }
-        set { saveEntries(newValue, forKey: pinnedKey) }
+    private func persistRecents() {
+        saveEntries(recents, forKey: recentKey)
+    }
+
+    private func persistPins() {
+        saveEntries(pins, forKey: pinnedKey)
     }
 
     func addRecent(url: URL, isDirectory: Bool) {
         let bookmarkData = makeBookmarkData(for: url)
-        var items = recents
-        if let index = items.firstIndex(where: { $0.path == url.path }) {
-            var existing = items.remove(at: index)
+        if let index = recents.firstIndex(where: { $0.path == url.path }) {
+            var existing = recents.remove(at: index)
             existing.lastAccess = Date()
             existing.bookmarkData = bookmarkData ?? existing.bookmarkData
-            items.insert(existing, at: 0)
+            recents.insert(existing, at: 0)
         } else {
-            items.insert(SidebarEntry(url: url, isDirectory: isDirectory, bookmarkData: bookmarkData), at: 0)
+            recents.insert(SidebarEntry(url: url, isDirectory: isDirectory, bookmarkData: bookmarkData), at: 0)
         }
 
-        if items.count > maxRecents {
-            items = Array(items.prefix(maxRecents))
+        if recents.count > maxRecents {
+            recents = Array(recents.prefix(maxRecents))
         }
 
-        recents = items
+        persistRecents()
     }
 
     func togglePin(url: URL, isDirectory: Bool) {
         let bookmarkData = makeBookmarkData(for: url)
-        var items = pins
-        if let index = items.firstIndex(where: { $0.path == url.path }) {
-            items.remove(at: index)
+        if let index = pins.firstIndex(where: { $0.path == url.path }) {
+            pins.remove(at: index)
         } else {
-            items.insert(SidebarEntry(url: url, isDirectory: isDirectory, bookmarkData: bookmarkData), at: 0)
+            pins.insert(SidebarEntry(url: url, isDirectory: isDirectory, bookmarkData: bookmarkData), at: 0)
         }
-        pins = items
+        persistPins()
     }
 
     func isPinned(url: URL) -> Bool {
@@ -106,6 +110,8 @@ class SidebarStore {
                 updated.lastAccess = Date()
                 return updated
             }
+            persistRecents()
+            persistPins()
         } else {
             let wasPinned = pins.contains(where: { $0.path == originalPath })
             recents.removeAll { $0.path == originalPath }
