@@ -257,6 +257,8 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private var findSelectionObserver: NSObjectProtocol?
         private var findHighlightObserver: NSObjectProtocol?
         private var copyAsImageObserver: NSObjectProtocol?
+        private var lastFindRanges: [NSRange] = []
+        private var lastFindIndex: Int = 0
 
         deinit {
             if let observer = scrollCaptureObserver {
@@ -403,6 +405,8 @@ struct MarkdownRenderedText: NSViewRepresentable {
 
                 let ranges = rangeValues.map { $0.rangeValue }
                 let currentIndex = notification.userInfo?["currentIndex"] as? Int ?? 0
+                self.lastFindRanges = ranges
+                self.lastFindIndex = currentIndex
                 textView.applyFindHighlights(ranges: ranges, currentIndex: currentIndex)
             }
 
@@ -428,8 +432,6 @@ struct MarkdownRenderedText: NSViewRepresentable {
             }
 
             // 1. Calculate capture rect
-            let inset = textView.textContainerInset
-            let targetWidth: CGFloat = 860
             let captureHeight = min(textView.bounds.height, 10_000)
             let wasTruncated = textView.bounds.height > 10_000
 
@@ -438,11 +440,11 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 return
             }
 
-            let captureX = max(0, inset.width - 80)
+            let captureWidth = textView.bounds.width
             let captureRect = CGRect(
-                x: captureX,
+                x: 0,
                 y: 0,
-                width: min(targetWidth, textView.bounds.width),
+                width: captureWidth,
                 height: captureHeight
             )
 
@@ -463,55 +465,15 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: fullRange)
             }
 
-            // 5. Capture to bitmap using window's backing scale
-            let scale = window.backingScaleFactor
-            let pixelWidth = Int(captureRect.width * scale)
-            let pixelHeight = Int(captureRect.height * scale)
-
-            guard let bitmapRep = NSBitmapImageRep(
-                bitmapDataPlanes: nil,
-                pixelsWide: pixelWidth,
-                pixelsHigh: pixelHeight,
-                bitsPerSample: 8,
-                samplesPerPixel: 4,
-                hasAlpha: true,
-                isPlanar: false,
-                colorSpaceName: .deviceRGB,
-                bytesPerRow: 0,
-                bitsPerPixel: 0
-            ) else {
+            // 5. Capture to bitmap (AppKit handles flipped coordinates)
+            guard let bitmapRep = textView.bitmapImageRepForCachingDisplay(in: captureRect) else {
                 restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
                 showFeedback("Capture failed", isError: true)
                 return
             }
 
-            bitmapRep.size = captureRect.size  // Set point size for proper scaling
-
-            NSGraphicsContext.saveGraphicsState()
-            guard let context = NSGraphicsContext(bitmapImageRep: bitmapRep) else {
-                NSGraphicsContext.restoreGraphicsState()
-                restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
-                showFeedback("Capture failed", isError: true)
-                return
-            }
-
-            NSGraphicsContext.current = context
-            context.imageInterpolation = .high
-
-            // Scale context for Retina
-            let transform = NSAffineTransform()
-            transform.scale(by: scale)
-            transform.concat()
-
-            // Translate to capture rect origin
-            let translateTransform = NSAffineTransform()
-            translateTransform.translateX(by: -captureRect.origin.x, yBy: -captureRect.origin.y)
-            translateTransform.concat()
-
-            // Draw the text view
-            textView.draw(textView.bounds)
-
-            NSGraphicsContext.restoreGraphicsState()
+            bitmapRep.size = captureRect.size
+            textView.cacheDisplay(in: captureRect, to: bitmapRep)
 
             // 6. Restore state
             restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
@@ -537,6 +499,9 @@ struct MarkdownRenderedText: NSViewRepresentable {
             textView.selectedRanges = selection
             if firstResponder {
                 window.makeFirstResponder(textView)
+            }
+            if let textView = textView as? DoubleClickTextView, !lastFindRanges.isEmpty {
+                textView.applyFindHighlights(ranges: lastFindRanges, currentIndex: lastFindIndex)
             }
         }
 
