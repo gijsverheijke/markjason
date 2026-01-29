@@ -8,11 +8,11 @@ struct FirstRunOnboarding: View {
             // Header
             VStack(spacing: Theme.mediumPadding) {
                 Text("Welcome to markjason")
-                    .font(.system(size: 24, weight: .light))
+                    .font(.custom("iAWriterQuattroS-Regular", size: 22))
                     .foregroundColor(Theme.primaryTextColor)
                 
                 Text("The fastest way to read and edit specs, prompts, and configs")
-                    .font(.system(size: 13))
+                    .font(.custom("iAWriterQuattroS-Regular", size: 13))
                     .foregroundColor(Theme.secondaryTextColor)
                     .multilineTextAlignment(.center)
             }
@@ -31,7 +31,7 @@ struct FirstRunOnboarding: View {
                 dismiss()
             } label: {
                 Text("Get Started")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.custom("iAWriterQuattroS-Bold", size: 14))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Theme.mediumPadding)
@@ -55,9 +55,9 @@ struct FirstRunOnboarding: View {
     private func shortcutRow(key: String, description: String) -> some View {
         HStack {
             Text(key)
-                .font(.system(size: 14, weight: .medium, design: .monospaced))
+                .font(.custom("iAWriterMonoS-Bold", size: 13))
                 .foregroundColor(Theme.accentColor)
-                .frame(width: 50, alignment: .center)
+                .frame(width: 54, alignment: .center)
                 .padding(.vertical, 6)
                 .padding(.horizontal, 8)
                 .background(
@@ -66,7 +66,7 @@ struct FirstRunOnboarding: View {
                 )
             
             Text(description)
-                .font(.system(size: 14))
+                .font(.custom("iAWriterQuattroS-Regular", size: 14))
                 .foregroundColor(Theme.primaryTextColor)
             
             Spacer()
