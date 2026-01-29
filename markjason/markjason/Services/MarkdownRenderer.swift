@@ -94,7 +94,10 @@ private struct MarkdownWalker: MarkupWalker {
     mutating func visitParagraph(_ paragraph: Paragraph) -> () {
         let sourceLine = paragraph.range?.lowerBound.line ?? 0
 
-        builder.ensureNewline()
+        // Don't add leading newline inside blockquotes - the indicator is already there
+        if !isInBlockquote {
+            builder.ensureNewline()
+        }
 
         var attrs = pool.baseAttributes
         attrs[.sourceLineNumber] = sourceLine
@@ -105,7 +108,7 @@ private struct MarkdownWalker: MarkupWalker {
         }
 
         for child in paragraph.children {
-            builder.append(renderInlineContent(child, baseAttributes: attrs))
+            builder.append(renderInlineContent(child, baseAttributes: attrs, isInBlockquote: isInBlockquote))
         }
         builder.appendNewline()
     }
@@ -214,7 +217,7 @@ private struct MarkdownWalker: MarkupWalker {
 
     // MARK: - Inline Elements
 
-    private func renderInlineContent(_ markup: Markup, baseAttributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+    private func renderInlineContent(_ markup: Markup, baseAttributes: [NSAttributedString.Key: Any], isInBlockquote: Bool = false) -> NSAttributedString {
         let result = NSMutableAttributedString()
 
         switch markup {
@@ -226,7 +229,7 @@ private struct MarkdownWalker: MarkupWalker {
             let currentFont = baseAttributes[.font] as? NSFont ?? pool.baseFont
             boldAttrs[.font] = pool.boldVariant(of: currentFont)
             for child in strong.children {
-                result.append(renderInlineContent(child, baseAttributes: boldAttrs))
+                result.append(renderInlineContent(child, baseAttributes: boldAttrs, isInBlockquote: isInBlockquote))
             }
 
         case let emphasis as Emphasis:
@@ -234,7 +237,7 @@ private struct MarkdownWalker: MarkupWalker {
             let currentFont = baseAttributes[.font] as? NSFont ?? pool.baseFont
             italicAttrs[.font] = pool.italicVariant(of: currentFont)
             for child in emphasis.children {
-                result.append(renderInlineContent(child, baseAttributes: italicAttrs))
+                result.append(renderInlineContent(child, baseAttributes: italicAttrs, isInBlockquote: isInBlockquote))
             }
 
         case let inlineCode as InlineCode:
@@ -252,7 +255,7 @@ private struct MarkdownWalker: MarkupWalker {
                 linkAttrs[.link] = url
             }
             for child in link.children {
-                result.append(renderInlineContent(child, baseAttributes: linkAttrs))
+                result.append(renderInlineContent(child, baseAttributes: linkAttrs, isInBlockquote: isInBlockquote))
             }
 
         case let image as Markdown.Image:
@@ -262,7 +265,13 @@ private struct MarkdownWalker: MarkupWalker {
             result.append(NSAttributedString(string: altText, attributes: linkAttrs))
 
         case _ as SoftBreak:
-            result.append(NSAttributedString(string: " ", attributes: baseAttributes))
+            if isInBlockquote {
+                // In blockquotes, soft breaks become newlines with the indicator
+                result.append(NSAttributedString(string: "\n", attributes: baseAttributes))
+                result.append(NSAttributedString(string: "│ ", attributes: pool.blockquoteIndicatorAttributes))
+            } else {
+                result.append(NSAttributedString(string: " ", attributes: baseAttributes))
+            }
 
         case _ as LineBreak:
             result.append(NSAttributedString(string: "\n", attributes: baseAttributes))
@@ -270,11 +279,11 @@ private struct MarkdownWalker: MarkupWalker {
         default:
             if let container = markup as? any BlockContainer {
                 for child in container.blockChildren {
-                    result.append(renderInlineContent(child, baseAttributes: baseAttributes))
+                    result.append(renderInlineContent(child, baseAttributes: baseAttributes, isInBlockquote: isInBlockquote))
                 }
             } else if let container = markup as? any InlineContainer {
                 for child in container.inlineChildren {
-                    result.append(renderInlineContent(child, baseAttributes: baseAttributes))
+                    result.append(renderInlineContent(child, baseAttributes: baseAttributes, isInBlockquote: isInBlockquote))
                 }
             }
         }
