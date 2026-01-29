@@ -3,7 +3,6 @@ import SwiftUI
 struct DocumentTabBar: View {
     @Bindable var documentManager: DocumentManager
     @State private var showCloseAllConfirmation = false
-    @State private var availableWidth: CGFloat = 0
     @State private var visibleTabCount: Int = 0
 
     private var hasUnsavedDocuments: Bool {
@@ -12,21 +11,6 @@ struct DocumentTabBar: View {
 
     private var hasSavedDocuments: Bool {
         documentManager.openDocuments.contains { !$0.hasUnsavedChanges }
-    }
-
-    /// Calculate tab width based on number of tabs
-    /// Shrinks from 150px → 80px as more tabs are added
-    private var tabWidth: CGFloat {
-        let count = documentManager.openDocuments.count
-        if count <= 4 { return 150 }
-        if count <= 6 { return 120 }
-        if count <= 8 { return 100 }
-        return 80
-    }
-
-    /// Whether tabs are in compact mode (showing only dot + truncated name)
-    private var isCompact: Bool {
-        tabWidth <= 100
     }
 
     /// Number of overflow tabs (tabs that don't fit)
@@ -39,10 +23,29 @@ struct DocumentTabBar: View {
     var body: some View {
         HStack(spacing: 0) {
             GeometryReader { geometry in
-                let maxVisibleTabs = max(1, Int((geometry.size.width - 100) / (tabWidth + 2)))
+                let totalTabs = documentManager.openDocuments.count
+                let tabSpacing: CGFloat = 2
+                let maxTabWidth: CGFloat = 150
+                let minTabWidth: CGFloat = 80
+                let horizontalPadding: CGFloat = Theme.smallPadding * 2
+                let availableWidth = max(0, geometry.size.width - horizontalPadding)
+                let totalSpacing = CGFloat(max(totalTabs - 1, 0)) * tabSpacing
+                let widthToFitAllTabs = totalTabs > 0 ? (availableWidth - totalSpacing) / CGFloat(totalTabs) : maxTabWidth
+                let tabWidth = min(maxTabWidth, max(minTabWidth, widthToFitAllTabs))
+                let isCompact = tabWidth <= 100
+                let maxTabsWithoutOverflow = totalTabs > 0
+                    ? max(1, Int((availableWidth + tabSpacing) / (tabWidth + tabSpacing)))
+                    : 0
+                let needsOverflow = totalTabs > maxTabsWithoutOverflow
+                let overflowReserve: CGFloat = needsOverflow ? 36 : 0
+                let adjustedWidth = max(0, availableWidth - overflowReserve)
+                let maxVisibleTabs = totalTabs > 0
+                    ? max(1, Int((adjustedWidth + tabSpacing) / (tabWidth + tabSpacing)))
+                    : 0
+                let visibleTabLimit = min(totalTabs, maxVisibleTabs)
                 
                 HStack(spacing: 2) {
-                    ForEach(Array(documentManager.openDocuments.prefix(maxVisibleTabs))) { doc in
+                    ForEach(Array(documentManager.openDocuments.prefix(visibleTabLimit))) { doc in
                         DocumentTab(
                             document: doc,
                             isSelected: documentManager.selectedDocumentId == doc.id,
@@ -62,9 +65,9 @@ struct DocumentTabBar: View {
                     }
 
                     // Overflow indicator
-                    if documentManager.openDocuments.count > maxVisibleTabs {
+                    if totalTabs > visibleTabLimit {
                         OverflowBadge(
-                            count: documentManager.openDocuments.count - maxVisibleTabs,
+                            count: totalTabs - visibleTabLimit,
                             onTap: {
                                 // Post notification to open CMD+K search
                                 NotificationCenter.default.post(name: .toggleSearchOverlay, object: nil)
@@ -76,10 +79,10 @@ struct DocumentTabBar: View {
                 }
                 .padding(.horizontal, Theme.smallPadding)
                 .onAppear {
-                    visibleTabCount = maxVisibleTabs
+                    visibleTabCount = visibleTabLimit
                 }
                 .onChange(of: geometry.size.width) { _, _ in
-                    visibleTabCount = maxVisibleTabs
+                    visibleTabCount = visibleTabLimit
                 }
             }
 
