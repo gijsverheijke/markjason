@@ -45,6 +45,12 @@ class AppSettings {
         }
     }
 
+    var hasSeenOnboarding: Bool {
+        didSet {
+            UserDefaults.standard.set(hasSeenOnboarding, forKey: "hasSeenOnboarding")
+        }
+    }
+
     /// Security-scoped bookmark for last folder used to create a file
     var lastCreatedFolderBookmark: Data? {
         didSet {
@@ -95,6 +101,7 @@ class AppSettings {
         self.markdownPreviewMode = UserDefaults.standard.bool(forKey: "markdownPreviewMode")
         self.jsonReadMode = UserDefaults.standard.bool(forKey: "jsonReadMode")
         self.envReadMode = UserDefaults.standard.bool(forKey: "envReadMode")
+        self.hasSeenOnboarding = UserDefaults.standard.bool(forKey: "hasSeenOnboarding")
         self.lastCreatedFolderBookmark = UserDefaults.standard.data(forKey: "lastCreatedFolderBookmark")
 
         if let path = UserDefaults.standard.string(forKey: "lastOpenedFolderPath") {

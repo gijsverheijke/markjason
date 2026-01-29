@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var showKeyboardShortcutsGuide = false
     @State private var searchOverlayViewModel = SearchOverlayViewModel()
     @State private var shortcutHintService = ShortcutHintService.shared
+    @State private var showFirstRunOnboarding = !AppSettings.shared.hasSeenOnboarding
 
     // External file change detection state
     @State private var showExternalChangeBanner = false
@@ -127,10 +128,49 @@ struct ContentView: View {
             // Shortcut hint toasts
             ShortcutHintOverlay(service: shortcutHintService)
 
+            // First-run onboarding overlay
+            if showFirstRunOnboarding {
+                Color.black.opacity(0.4)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        AppSettings.shared.hasSeenOnboarding = true
+                        showFirstRunOnboarding = false
+                    }
+
+                FirstRunOnboarding(isPresented: $showFirstRunOnboarding)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
+
+            // Unsaved changes dialog overlay
+            if documentManager.unsavedChangesState.isPresented {
+                Color.black.opacity(0.4)
+                    .ignoresSafeArea()
+
+                UnsavedChangesDialog(
+                    state: Binding(
+                        get: { documentManager.unsavedChangesState },
+                        set: { documentManager.unsavedChangesState = $0 }
+                    ),
+                    onSave: {
+                        documentManager.handleUnsavedChangesSave()
+                    },
+                    onDontSave: {
+                        documentManager.handleUnsavedChangesDontSave()
+                    },
+                    onCancel: {
+                        documentManager.handleUnsavedChangesCancel()
+                    }
+                )
+                .clipShape(RoundedRectangle(cornerRadius: Theme.mediumRadius))
+                .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
+
         }
         .animation(Theme.quickAnimation, value: showMarkdownGuide)
         .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
         .animation(Theme.quickAnimation, value: searchOverlayViewModel.isVisible)
+        .animation(Theme.quickAnimation, value: documentManager.unsavedChangesState.isPresented)
         .background(Theme.backgroundColor)
         .sheet(isPresented: $bindableManager.fileNamingState.isPresented) {
             FileNamingDialog(
@@ -148,23 +188,6 @@ struct ContentView: View {
                 },
                 onCancel: {
                     documentManager.cancelFileNaming()
-                }
-            )
-        }
-        .sheet(isPresented: $bindableManager.unsavedChangesState.isPresented) {
-            UnsavedChangesDialog(
-                state: Binding(
-                    get: { documentManager.unsavedChangesState },
-                    set: { documentManager.unsavedChangesState = $0 }
-                ),
-                onSave: {
-                    documentManager.handleUnsavedChangesSave()
-                },
-                onDontSave: {
-                    documentManager.handleUnsavedChangesDontSave()
-                },
-                onCancel: {
-                    documentManager.handleUnsavedChangesCancel()
                 }
             )
         }
