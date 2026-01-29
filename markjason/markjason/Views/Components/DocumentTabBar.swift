@@ -3,6 +3,8 @@ import SwiftUI
 struct DocumentTabBar: View {
     @Bindable var documentManager: DocumentManager
     @State private var showCloseAllConfirmation = false
+    @State private var availableWidth: CGFloat = 0
+    @State private var visibleTabCount: Int = 0
 
     private var hasUnsavedDocuments: Bool {
         documentManager.openDocuments.contains { $0.hasUnsavedChanges }
@@ -12,14 +14,40 @@ struct DocumentTabBar: View {
         documentManager.openDocuments.contains { !$0.hasUnsavedChanges }
     }
 
+    /// Calculate tab width based on number of tabs
+    /// Shrinks from 150px → 80px as more tabs are added
+    private var tabWidth: CGFloat {
+        let count = documentManager.openDocuments.count
+        if count <= 4 { return 150 }
+        if count <= 6 { return 120 }
+        if count <= 8 { return 100 }
+        return 80
+    }
+
+    /// Whether tabs are in compact mode (showing only dot + truncated name)
+    private var isCompact: Bool {
+        tabWidth <= 100
+    }
+
+    /// Number of overflow tabs (tabs that don't fit)
+    private var overflowCount: Int {
+        let totalTabs = documentManager.openDocuments.count
+        guard visibleTabCount > 0, visibleTabCount < totalTabs else { return 0 }
+        return totalTabs - visibleTabCount
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            GeometryReader { geometry in
+                let maxVisibleTabs = max(1, Int((geometry.size.width - 100) / (tabWidth + 2)))
+                
                 HStack(spacing: 2) {
-                    ForEach(documentManager.openDocuments) { doc in
+                    ForEach(Array(documentManager.openDocuments.prefix(maxVisibleTabs))) { doc in
                         DocumentTab(
                             document: doc,
                             isSelected: documentManager.selectedDocumentId == doc.id,
+                            isCompact: isCompact,
+                            tabWidth: tabWidth,
                             onSelect: {
                                 documentManager.selectedDocumentId = doc.id
                             },
@@ -33,9 +61,26 @@ struct DocumentTabBar: View {
                         .equatable()
                     }
 
+                    // Overflow indicator
+                    if documentManager.openDocuments.count > maxVisibleTabs {
+                        OverflowBadge(
+                            count: documentManager.openDocuments.count - maxVisibleTabs,
+                            onTap: {
+                                // Post notification to open CMD+K search
+                                NotificationCenter.default.post(name: .toggleSearchOverlay, object: nil)
+                            }
+                        )
+                    }
+
                     Spacer()
                 }
                 .padding(.horizontal, Theme.smallPadding)
+                .onAppear {
+                    visibleTabCount = maxVisibleTabs
+                }
+                .onChange(of: geometry.size.width) { _, _ in
+                    visibleTabCount = maxVisibleTabs
+                }
             }
 
             // Tab management buttons with hover reveal
@@ -143,6 +188,8 @@ struct TabActionButton: View {
 struct DocumentTab: View, Equatable {
     @ObservedObject var document: OpenDocument
     let isSelected: Bool
+    let isCompact: Bool
+    let tabWidth: CGFloat
     let onSelect: () -> Void
     let onClose: () -> Void
     let onRename: () -> Void
@@ -151,6 +198,8 @@ struct DocumentTab: View, Equatable {
 
     static func == (lhs: DocumentTab, rhs: DocumentTab) -> Bool {
         lhs.isSelected == rhs.isSelected &&
+        lhs.isCompact == rhs.isCompact &&
+        lhs.tabWidth == rhs.tabWidth &&
         lhs.document.id == rhs.document.id &&
         lhs.document.displayName == rhs.document.displayName &&
         lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
@@ -248,6 +297,8 @@ struct DocumentTab: View, Equatable {
             }
             isHovering = hovering
         }
+        .frame(width: tabWidth)
+        .help(document.displayName) // Tooltip with full filename on hover
         .contextMenu {
             if canRename {
                 Button("Rename...") {
@@ -261,6 +312,34 @@ struct DocumentTab: View, Equatable {
                 onClose()
             }
         }
+    }
+}
+
+// MARK: - Overflow Badge
+
+struct OverflowBadge: View {
+    let count: Int
+    let onTap: () -> Void
+    
+    @State private var isHovering = false
+    
+    var body: some View {
+        Button(action: onTap) {
+            Text("+\(count)")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(isHovering ? Theme.accentColor : Theme.secondaryTextColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                        .fill(isHovering ? Theme.accentColor.opacity(0.15) : Theme.secondaryBackgroundColor)
+                )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovering = hovering
+        }
+        .help("⌘K to see all \(count + 1) tabs")
     }
 }
 
