@@ -628,16 +628,20 @@ struct DocumentEditorView: View {
             // When auto-save is toggled ON, trigger immediate save if there are unsaved changes
             if document.hasUnsavedChanges, let url = document.url {
                 autoSaveService.isSaving = true
-                do {
-                    try document.text.write(to: url, atomically: true, encoding: .utf8)
-                    document.hasUnsavedChanges = false
-                    document.originalText = document.text
-                    DocumentManager.shared.updateFileTracking(for: document)
-                    autoSaveService.savingComplete()
-                } catch {
-                    autoSaveService.savingComplete()
-                    saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
-                    showSaveError = true
+                // Delay the save slightly to allow the spinner animation to render
+                // Without this, the save completes synchronously and the UI never shows the spinner
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    do {
+                        try document.text.write(to: url, atomically: true, encoding: .utf8)
+                        document.hasUnsavedChanges = false
+                        document.originalText = document.text
+                        DocumentManager.shared.updateFileTracking(for: document)
+                        autoSaveService.savingComplete()
+                    } catch {
+                        autoSaveService.savingComplete()
+                        saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
+                        showSaveError = true
+                    }
                 }
             }
         }

@@ -22,12 +22,8 @@ class AutoSaveService {
     }
     
     /// True while a save operation is in progress (for spinner UI)
-    @ObservationIgnored
-    private var _isSaving: Bool = false
-    var isSaving: Bool {
-        get { _isSaving }
-        set { _isSaving = newValue }
-    }
+    /// NOTE: Not using @ObservationIgnored - this must be observable for the spinner animation to work
+    var isSaving: Bool = false
 
     private var saveWorkItem: DispatchWorkItem?
     private var saveAction: (() -> Void)?
