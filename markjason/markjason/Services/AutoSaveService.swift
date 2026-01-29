@@ -1,63 +1,32 @@
 import Foundation
 
-enum AutoSaveState {
-    case saved
-    case saving
-    case unsaved
-    case disabled
-
-    var displayText: String {
-        switch self {
-        case .saved:
-            return "Saved"
-        case .saving:
-            return "Saving..."
-        case .unsaved:
-            return "Unsaved"
-        case .disabled:
-            return "Auto-save off"
-        }
-    }
-
-    var iconName: String {
-        switch self {
-        case .saved:
-            return "checkmark.circle.fill"
-        case .saving:
-            return "arrow.triangle.2.circlepath"
-        case .unsaved:
-            return "circle"
-        case .disabled:
-            return "xmark.circle"
-        }
-    }
-}
-
+/// AutoSaveService handles TIMING ONLY.
+/// The single source of truth for save state is `document.hasUnsavedChanges`.
+/// This service just manages debouncing and provides a `isSaving` flag for UI spinners.
 @Observable
 class AutoSaveService {
-    var state: AutoSaveState = .saved
-    
     /// Use AppSettings.shared.autoSaveEnabled as the single source of truth
-    /// to keep auto-save state synchronized across the app
     var isEnabled: Bool {
         get {
             AppSettings.shared.autoSaveEnabled
         }
         set {
             AppSettings.shared.autoSaveEnabled = newValue
-            if !newValue {
-                state = .disabled
-                cancelPendingSave()
+            if newValue {
+                // Post notification so views can trigger immediate save if there are pending changes
+                NotificationCenter.default.post(name: .autoSaveEnabled, object: nil)
             } else {
-                // Bug 1 fix: If there's a pending save action (unsaved changes exist),
-                // save immediately when auto-save is turned ON
-                if saveAction != nil {
-                    saveImmediately()
-                } else {
-                    state = .saved
-                }
+                cancelPendingSave()
             }
         }
+    }
+    
+    /// True while a save operation is in progress (for spinner UI)
+    @ObservationIgnored
+    private var _isSaving: Bool = false
+    var isSaving: Bool {
+        get { _isSaving }
+        set { _isSaving = newValue }
     }
 
     private var saveWorkItem: DispatchWorkItem?
@@ -66,16 +35,13 @@ class AutoSaveService {
 
     init(debounceInterval: TimeInterval = Constants.autoSaveDebounceInterval) {
         self.debounceInterval = debounceInterval
-        // Initialize state based on current setting
-        self.state = AppSettings.shared.autoSaveEnabled ? .saved : .disabled
     }
 
+    /// Called when document text changes. Schedules a debounced save if auto-save is enabled.
     func documentDidChange(saveAction: @escaping () -> Void) {
-        guard isEnabled else { return }
+        guard isEnabled else { return }  // Skip if disabled
 
         self.saveAction = saveAction
-        state = .unsaved
-
         cancelPendingSave()
 
         let workItem = DispatchWorkItem { [weak self] in
@@ -86,19 +52,15 @@ class AutoSaveService {
         DispatchQueue.main.asyncAfter(deadline: .now() + debounceInterval, execute: workItem)
     }
 
+    /// Trigger an immediate save, bypassing debounce
     func saveImmediately() {
         cancelPendingSave()
         performSave()
     }
     
-    /// Mark save as successful - call from save closure on success
-    func markSaved() {
-        state = .saved
-    }
-    
-    /// Mark save as failed - call from save closure on failure
-    func markFailed() {
-        state = .unsaved
+    /// Call after save completes (success or failure) to clear the saving spinner
+    func savingComplete() {
+        isSaving = false
     }
 
     /// Cancel any pending save work item.
@@ -107,24 +69,20 @@ class AutoSaveService {
         saveWorkItem?.cancel()
         saveWorkItem = nil
         if resetState {
-            state = isEnabled ? .saved : .disabled
             saveAction = nil
+            isSaving = false
         }
     }
 
     private func performSave() {
         guard let saveAction = saveAction else { return }
-
-        state = .saving
-
-        // Perform the save - caller must call markSaved() or markFailed()
-        // Bug 2 fix: Removed blind 0.2s timer that set state to .saved
-        // regardless of whether save actually succeeded
+        isSaving = true
         saveAction()
+        // Caller must call savingComplete() after save finishes
     }
+}
 
-    private func cancelPendingSave() {
-        saveWorkItem?.cancel()
-        saveWorkItem = nil
-    }
+extension Notification.Name {
+    /// Posted when auto-save is toggled ON - views should trigger immediate save if document has unsaved changes
+    static let autoSaveEnabled = Notification.Name("autoSaveEnabled")
 }

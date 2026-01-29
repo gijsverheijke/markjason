@@ -1,19 +1,18 @@
 import SwiftUI
 
+/// Indicator that shows save state based on document.hasUnsavedChanges (single source of truth).
+/// No longer uses AutoSaveState enum - derives everything from document state.
 struct AutoSaveIndicator: View {
-    let state: AutoSaveState
+    let hasUnsavedChanges: Bool
+    let isSaving: Bool
     @Binding var isEnabled: Bool
 
     @State private var isHovering: Bool = false
     @State private var isRotating: Bool = false
 
-    /// Derives `.disabled` automatically when `isEnabled == false`
-    private var effectiveState: AutoSaveState {
-        isEnabled ? state : .disabled
-    }
-
+    /// When auto-save is disabled, show alert styling
     private var isAlert: Bool {
-        effectiveState == .disabled
+        !isEnabled
     }
 
     var body: some View {
@@ -54,8 +53,8 @@ struct AutoSaveIndicator: View {
             }
         }
         .contentShape(Rectangle())
-        .onChange(of: effectiveState) { _, newState in
-            if newState == .saving {
+        .onChange(of: isSaving) { _, saving in
+            if saving {
                 withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
                     isRotating = true
                 }
@@ -66,44 +65,63 @@ struct AutoSaveIndicator: View {
             }
         }
         .accessibilityIdentifier("autoSaveIndicator")
-        .accessibilityLabel(effectiveState == .disabled
-            ? "Auto-save disabled. Click to enable."
-            : "Auto-save \(effectiveState.displayText)")
+        .accessibilityLabel(accessibilityLabel)
         .help(isEnabled ? "Click to disable auto-save" : "Click to enable auto-save")
     }
 
     @ViewBuilder
     private var indicatorIcon: some View {
-        switch effectiveState {
-        case .saved:
-            Image(systemName: "checkmark")
-        case .saving:
-            Image(systemName: "arrow.triangle.2.circlepath")
-        case .unsaved:
-            Image(systemName: "circle.fill")
-        case .disabled:
+        if !isEnabled {
+            // Disabled state - warning triangle
             Image(systemName: "exclamationmark.triangle.fill")
+        } else if isSaving {
+            // Saving - spinning arrows
+            Image(systemName: "arrow.triangle.2.circlepath")
+        } else if hasUnsavedChanges {
+            // Unsaved - orange dot
+            Image(systemName: "circle.fill")
+        } else {
+            // Saved - checkmark
+            Image(systemName: "checkmark")
         }
     }
 
     private var indicatorColor: Color {
-        isAlert ? Theme.errorColor : Theme.tertiaryTextColor
+        if isAlert {
+            return Theme.errorColor
+        } else if hasUnsavedChanges && !isSaving {
+            return Theme.warningColor
+        } else {
+            return Theme.tertiaryTextColor
+        }
+    }
+    
+    private var accessibilityLabel: String {
+        if !isEnabled {
+            return "Auto-save disabled. Click to enable."
+        } else if isSaving {
+            return "Auto-save: Saving..."
+        } else if hasUnsavedChanges {
+            return "Auto-save: Unsaved changes"
+        } else {
+            return "Auto-save: Saved"
+        }
     }
 }
 
 #Preview {
     VStack(spacing: 20) {
-        Text("Enabled states (inconspicuous):")
+        Text("Enabled states (derive from hasUnsavedChanges):")
             .foregroundColor(Theme.secondaryTextColor)
         HStack(spacing: 20) {
-            AutoSaveIndicator(state: .saved, isEnabled: .constant(true))
-            AutoSaveIndicator(state: .saving, isEnabled: .constant(true))
-            AutoSaveIndicator(state: .unsaved, isEnabled: .constant(true))
+            AutoSaveIndicator(hasUnsavedChanges: false, isSaving: false, isEnabled: .constant(true))
+            AutoSaveIndicator(hasUnsavedChanges: false, isSaving: true, isEnabled: .constant(true))
+            AutoSaveIndicator(hasUnsavedChanges: true, isSaving: false, isEnabled: .constant(true))
         }
 
         Text("Disabled state (RED ALERT):")
             .foregroundColor(Theme.secondaryTextColor)
-        AutoSaveIndicator(state: .disabled, isEnabled: .constant(false))
+        AutoSaveIndicator(hasUnsavedChanges: false, isSaving: false, isEnabled: .constant(false))
     }
     .padding()
     .background(Theme.secondaryBackgroundColor)

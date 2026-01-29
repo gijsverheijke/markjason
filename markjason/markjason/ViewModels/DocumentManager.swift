@@ -396,23 +396,27 @@ class DocumentManager {
         alert.runModal()
     }
 
-    /// Close a document - checks for unsaved changes if auto-save is disabled
+    /// Close a document - ALWAYS checks document.hasUnsavedChanges as single source of truth
     func closeDocument(id: UUID) {
-        guard let index = openDocuments.firstIndex(where: { $0.id == id }) else { return }
+        guard let document = openDocuments.first(where: { $0.id == id }) else { return }
 
-        let document = openDocuments[index]
-        
-        // Check if we need to warn about unsaved changes
-        // Only warn if: auto-save is OFF AND document has unsaved changes
-        if !AppSettings.shared.autoSaveEnabled && document.hasUnsavedChanges {
-            // Show the unsaved changes dialog
-            unsavedChangesState.documentId = id
-            unsavedChangesState.documentName = document.displayName
-            unsavedChangesState.isPresented = true
-            return
+        if document.hasUnsavedChanges {
+            // Try immediate save if auto-save is on and document has a file path
+            if AppSettings.shared.autoSaveEnabled && document.url != nil {
+                saveDocument(id: id)
+            }
+            
+            // Re-check after save attempt - document.hasUnsavedChanges is the single source of truth
+            if document.hasUnsavedChanges {
+                // Show warning dialog - save failed or auto-save is off
+                unsavedChangesState.documentId = id
+                unsavedChangesState.documentName = document.displayName
+                unsavedChangesState.isPresented = true
+                return
+            }
         }
 
-        // Safe to close - either auto-save is on, or no unsaved changes
+        // Safe to close - no unsaved changes
         forceCloseDocument(id: id)
     }
     

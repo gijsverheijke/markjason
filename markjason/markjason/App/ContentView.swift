@@ -491,9 +491,13 @@ struct DocumentEditorView: View {
                         EnvModeToggle(isReadMode: $isEnvReadMode)
                     }
 
-                    // Auto-save indicator (shows on hover)
-                    AutoSaveIndicator(state: autoSaveService.state, isEnabled: $bindableAutoSave.isEnabled)
-                        .opacity(isToolbarHovered ? 1 : 0.4)
+                    // Auto-save indicator (shows on hover) - derives from document.hasUnsavedChanges (single source of truth)
+                    AutoSaveIndicator(
+                        hasUnsavedChanges: document.hasUnsavedChanges,
+                        isSaving: autoSaveService.isSaving,
+                        isEnabled: $bindableAutoSave.isEnabled
+                    )
+                    .opacity(isToolbarHovered ? 1 : 0.4)
                 }
                 .padding(.horizontal, Theme.largePadding)
                 .padding(.vertical, Theme.mediumPadding)
@@ -620,6 +624,23 @@ struct DocumentEditorView: View {
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             copyFilename()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .autoSaveEnabled)) { _ in
+            // When auto-save is toggled ON, trigger immediate save if there are unsaved changes
+            if document.hasUnsavedChanges, let url = document.url {
+                autoSaveService.isSaving = true
+                do {
+                    try document.text.write(to: url, atomically: true, encoding: .utf8)
+                    document.hasUnsavedChanges = false
+                    document.originalText = document.text
+                    DocumentManager.shared.updateFileTracking(for: document)
+                    autoSaveService.savingComplete()
+                } catch {
+                    autoSaveService.savingComplete()
+                    saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
+                    showSaveError = true
+                }
+            }
+        }
         .alert("Save Failed", isPresented: $showSaveError) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -723,15 +744,15 @@ struct DocumentEditorView: View {
             autoSaveService.documentDidChange { [self] in
                 do {
                     try newText.write(to: url, atomically: true, encoding: .utf8)
+                    // ONLY place that sets hasUnsavedChanges = false - AFTER confirmed disk write
                     document.hasUnsavedChanges = false
                     document.originalText = newText
                     // Update file tracking after save to prevent false external change detection
                     DocumentManager.shared.updateFileTracking(for: document)
-                    // Bug 2 fix: Explicitly mark save as successful
-                    autoSaveService.markSaved()
+                    autoSaveService.savingComplete()
                 } catch {
-                    // Bug 2 fix: Explicitly mark save as failed
-                    autoSaveService.markFailed()
+                    // hasUnsavedChanges stays true on failure
+                    autoSaveService.savingComplete()
                     // Show error to user - this is critical!
                     DispatchQueue.main.async {
                         self.saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
