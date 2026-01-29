@@ -36,10 +36,16 @@ enum AutoSaveState {
 @Observable
 class AutoSaveService {
     var state: AutoSaveState = .saved
+    
+    /// Use AppSettings.shared.autoSaveEnabled as the single source of truth
+    /// to keep auto-save state synchronized across the app
     var isEnabled: Bool {
-        didSet {
-            UserDefaults.standard.set(isEnabled, forKey: Constants.UserDefaultsKey.autoSaveEnabled)
-            if !isEnabled {
+        get {
+            AppSettings.shared.autoSaveEnabled
+        }
+        set {
+            AppSettings.shared.autoSaveEnabled = newValue
+            if !newValue {
                 state = .disabled
                 cancelPendingSave()
             } else {
@@ -54,8 +60,8 @@ class AutoSaveService {
 
     init(debounceInterval: TimeInterval = Constants.autoSaveDebounceInterval) {
         self.debounceInterval = debounceInterval
-        self.isEnabled = UserDefaults.standard.object(forKey: Constants.UserDefaultsKey.autoSaveEnabled) as? Bool ?? true
-        self.state = isEnabled ? .saved : .disabled
+        // Initialize state based on current setting
+        self.state = AppSettings.shared.autoSaveEnabled ? .saved : .disabled
     }
 
     func documentDidChange(saveAction: @escaping () -> Void) {
