@@ -78,6 +78,8 @@ struct ContentView: View {
                                         fileTreeController.openFolderPicker()
                                     }, onNewDocument: {
                                         documentManager.newDocument()
+                                    }, onShowOnboarding: {
+                                        showFirstRunOnboarding = true
                                     })
                                 }
                             }
@@ -812,6 +814,7 @@ struct DocumentEditorView: View {
 struct WelcomeView: View {
     let onOpenFolder: () -> Void
     let onNewDocument: () -> Void
+    var onShowOnboarding: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 32) {
@@ -889,6 +892,19 @@ struct WelcomeView: View {
             .padding(.top, 24)
 
             Spacer()
+            
+            // Debug button for onboarding (temporary)
+            if let onShowOnboarding = onShowOnboarding {
+                Button {
+                    onShowOnboarding()
+                } label: {
+                    Text("Debug: Show Onboarding")
+                        .font(.system(size: 10))
+                        .foregroundColor(Theme.tertiaryTextColor.opacity(0.5))
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 8)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.editorBackgroundColor)
