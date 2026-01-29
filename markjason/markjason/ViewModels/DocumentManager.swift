@@ -424,8 +424,13 @@ class DocumentManager {
     /// Used after user confirms in the unsaved changes dialog
     func forceCloseDocument(id: UUID) {
         guard let index = openDocuments.firstIndex(where: { $0.id == id }) else { return }
-        
+
         openDocuments.remove(at: index)
+
+        // Clear rendering caches to free memory
+        MarkdownRenderer.shared.clearCache()
+        CodeBlockHighlighter.shared.clearCache()
+        SyntaxHighlighter.shared.clearCache()
 
         // Select another document if we closed the selected one
         if selectedDocumentId == id {

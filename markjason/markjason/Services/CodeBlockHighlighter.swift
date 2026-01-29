@@ -9,7 +9,7 @@ final class CodeBlockHighlighter {
     private let pool = ResourcePool.shared
     
     // Cache for highlighted code blocks (hash of code+language -> result)
-    private let cache = LRUCache<Int, NSAttributedString>(capacity: 50)
+    private let cache = LRUCache<Int, NSAttributedString>(capacity: 15)
 
     // MARK: - Language Rules
 
@@ -246,5 +246,10 @@ final class CodeBlockHighlighter {
 
     private func overlaps(_ range: NSRange, _ ranges: [NSRange]) -> Bool {
         ranges.contains { NSIntersectionRange(range, $0).length > 0 }
+    }
+
+    /// Clears the highlighting cache.
+    func clearCache() {
+        cache.clear()
     }
 }

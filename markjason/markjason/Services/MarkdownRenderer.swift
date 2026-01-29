@@ -17,7 +17,7 @@ final class MarkdownRenderer {
 
     // MARK: - Cache
 
-    private let cache = LRUCache<Int, NSAttributedString>(capacity: 100)
+    private let cache = LRUCache<Int, NSAttributedString>(capacity: 25)
 
     private init() {}
 

@@ -28,6 +28,7 @@ class SidebarStore {
     private let recentKey = "sidebarRecents"
     private let pinnedKey = "sidebarPins"
     private let maxRecents = 20
+    private let maxPins = 20
 
     // Stored properties for observation
     var recents: [SidebarEntry] = []
@@ -81,6 +82,9 @@ class SidebarStore {
             pins.remove(at: index)
         } else {
             pins.insert(SidebarEntry(url: url, isDirectory: isDirectory, bookmarkData: bookmarkData), at: 0)
+            if pins.count > maxPins {
+                pins = Array(pins.prefix(maxPins))
+            }
         }
         persistPins()
     }

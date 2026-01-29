@@ -7,8 +7,8 @@ final class SyntaxHighlighter {
     static let shared = SyntaxHighlighter()
 
     // MARK: - Cache
-    
-    private let cache = LRUCache<Int, NSAttributedString>(capacity: 20)
+
+    private let cache = LRUCache<Int, NSAttributedString>(capacity: 10)
 
     // MARK: - Cached Resources
 
@@ -411,5 +411,10 @@ final class SyntaxHighlighter {
         static let number = NSColor(red: 0.82, green: 0.72, blue: 0.55, alpha: 1)
         static let key = NSColor(red: 0.55, green: 0.70, blue: 0.85, alpha: 1)
         static let bracket = NSColor(red: 0.55, green: 0.53, blue: 0.50, alpha: 1)
+    }
+
+    /// Clears the highlighting cache.
+    func clearCache() {
+        cache.clear()
     }
 }
