@@ -74,6 +74,27 @@ class FileTreeController {
         }
     }
 
+    /// Open folder picker from home view, then start folder creation
+    func openFolderPickerThenCreateFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.message = "Select a folder where you want to create a new folder"
+        panel.prompt = "Select"
+        panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser
+
+        panel.begin { [weak self] response in
+            if response == .OK, let url = panel.url {
+                self?.openFolder(url)
+                // After opening the folder, begin inline folder creation
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    self?.beginFolderCreation()
+                }
+            }
+        }
+    }
+
     func openFolder(_ url: URL) {
         if let scopedURL = securityScopedURL, url.path.hasPrefix(scopedURL.path) {
             // Keep existing security scope for subfolders

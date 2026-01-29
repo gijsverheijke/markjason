@@ -36,9 +36,11 @@ struct FileBrowserView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .beginFolderCreation)) { _ in
-            // Only begin folder creation if we're in a folder view (not home)
             if controller.currentFolderURL != nil {
                 controller.beginFolderCreation()
+            } else {
+                // From home view: open folder picker first, then begin creation
+                controller.openFolderPickerThenCreateFolder()
             }
         }
     }
@@ -99,8 +101,11 @@ struct FileBrowserView: View {
                 }
 
                 Button {
-                    if let folder = controller.targetFolderForNewFile {
-                        controller.createFolder(inFolder: folder)
+                    if controller.currentFolderURL != nil {
+                        controller.beginFolderCreation()
+                    } else {
+                        // From home view: open folder picker first, then begin creation
+                        controller.openFolderPickerThenCreateFolder()
                     }
                 } label: {
                     Label("New Folder", systemImage: "folder.badge.plus")
