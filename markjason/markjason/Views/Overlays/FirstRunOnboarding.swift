@@ -11,50 +11,40 @@ struct FirstRunOnboarding: View {
                     .font(.system(size: 24, weight: .light))
                     .foregroundColor(Theme.primaryTextColor)
                 
-                Text("Keyboard-first editing for Markdown & JSON")
-                    .font(.system(size: 14))
+                Text("The fastest way to read and edit specs, prompts, and configs")
+                    .font(.system(size: 13))
                     .foregroundColor(Theme.secondaryTextColor)
+                    .multilineTextAlignment(.center)
             }
             
             // Shortcuts
             VStack(spacing: Theme.mediumPadding) {
+                shortcutRow(key: "⌘⇧N", description: "New from clipboard")
                 shortcutRow(key: "⌘E", description: "Toggle preview mode")
-                shortcutRow(key: "⌘/", description: "View all shortcuts")
-                shortcutRow(key: "⌘N", description: "Create new file")
+                shortcutRow(key: "⌘⇧M", description: "Markdown syntax")
+                shortcutRow(key: "⌘/", description: "All shortcuts")
             }
             .padding(.vertical, Theme.mediumPadding)
             
-            // Actions
-            VStack(spacing: Theme.mediumPadding) {
-                Button {
-                    dismiss()
-                } label: {
-                    Text("Get Started")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, Theme.mediumPadding)
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                .fill(Theme.accentColor)
-                        )
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.return, modifiers: [])
-                
-                Button {
-                    dismiss()
-                } label: {
-                    Text("Skip — I know my way")
-                        .font(.system(size: 13))
-                        .foregroundColor(Theme.tertiaryTextColor)
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.escape, modifiers: [])
+            // Single action button
+            Button {
+                dismiss()
+            } label: {
+                Text("Get Started")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Theme.mediumPadding)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.smallRadius)
+                            .fill(Theme.accentColor)
+                    )
             }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.return, modifiers: [])
         }
         .padding(Theme.largePadding * 1.5)
-        .frame(width: 340)
+        .frame(width: 360)
         .background(
             RoundedRectangle(cornerRadius: Theme.largeRadius)
                 .fill(Theme.secondaryBackgroundColor)
