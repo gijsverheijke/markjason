@@ -438,6 +438,11 @@ struct DocumentEditorView: View {
                                     RoundedRectangle(cornerRadius: 4)
                                         .fill(Theme.accentColor)
                                 )
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    triggerRename()
+                                }
+                                .help("Click to rename and move this file")
                             }
                         }
                         .padding(.horizontal, 6)
