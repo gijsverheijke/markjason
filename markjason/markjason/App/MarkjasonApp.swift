@@ -115,6 +115,19 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("e", modifiers: .command)
                 .disabled(documentManager.selectedDocument == nil)
 
+                Button("Copy as Image") {
+                    if let doc = documentManager.selectedDocument,
+                       doc.documentType == .markdown,
+                       doc.isRenderMode {
+                        NotificationCenter.default.post(name: .copyPreviewAsImage, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .disabled({
+                    guard let doc = documentManager.selectedDocument else { return true }
+                    return !(doc.documentType == .markdown && doc.isRenderMode)
+                }())
+
                 Button("Jump to JSON Error") {
                     if let doc = documentManager.selectedDocument,
                        doc.documentType == .json {

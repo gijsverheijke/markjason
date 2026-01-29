@@ -87,6 +87,7 @@ struct KeyboardShortcutsGuideView: View {
                             ShortcutItem(keys: "⌘F", description: "Find in file"),
                             ShortcutItem(keys: "⌘\\", description: "Toggle sidebar"),
                             ShortcutItem(keys: "⌘⇧M", description: "Markdown Syntax Guide"),
+                            ShortcutItem(keys: "⇧⌘C", description: "Copy as Image (read mode)"),
                         ]
                     )
                     

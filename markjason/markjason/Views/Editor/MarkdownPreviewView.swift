@@ -256,6 +256,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private var frameObserver: NSObjectProtocol?
         private var findSelectionObserver: NSObjectProtocol?
         private var findHighlightObserver: NSObjectProtocol?
+        private var copyAsImageObserver: NSObjectProtocol?
 
         deinit {
             if let observer = scrollCaptureObserver {
@@ -268,6 +269,9 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(observer)
             }
             if let observer = findHighlightObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = copyAsImageObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -401,6 +405,150 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 let currentIndex = notification.userInfo?["currentIndex"] as? Int ?? 0
                 textView.applyFindHighlights(ranges: ranges, currentIndex: currentIndex)
             }
+
+            // Observer for Copy as Image
+            copyAsImageObserver = NotificationCenter.default.addObserver(
+                forName: .copyPreviewAsImage,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let docId = notification.object as? UUID,
+                      docId == self.documentId else { return }
+                self.copyAsImage()
+            }
+        }
+
+        private func copyAsImage() {
+            guard let textView = textView,
+                  let window = textView.window,
+                  textView.canDraw else {
+                showFeedback("Preview not ready", isError: true)
+                return
+            }
+
+            // 1. Calculate capture rect
+            let inset = textView.textContainerInset
+            let targetWidth: CGFloat = 860
+            let captureHeight = min(textView.bounds.height, 10_000)
+            let wasTruncated = textView.bounds.height > 10_000
+
+            guard captureHeight > 0 else {
+                showFeedback("Nothing to copy", isError: true)
+                return
+            }
+
+            let captureX = max(0, inset.width - 80)
+            let captureRect = CGRect(
+                x: captureX,
+                y: 0,
+                width: min(targetWidth, textView.bounds.width),
+                height: captureHeight
+            )
+
+            // 2. Store state to restore later
+            let savedSelection = textView.selectedRanges
+            let wasFirstResponder = window.firstResponder === textView
+
+            // 3. Clear selection and resign first responder (prevents caret)
+            textView.setSelectedRange(NSRange(location: 0, length: 0))
+            if wasFirstResponder {
+                window.makeFirstResponder(nil)
+            }
+
+            // 4. Clear find highlights (temporary attributes)
+            if let layoutManager = textView.layoutManager,
+               let textStorage = textView.textStorage {
+                let fullRange = NSRange(location: 0, length: textStorage.length)
+                layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: fullRange)
+            }
+
+            // 5. Capture to bitmap using window's backing scale
+            let scale = window.backingScaleFactor
+            let pixelWidth = Int(captureRect.width * scale)
+            let pixelHeight = Int(captureRect.height * scale)
+
+            guard let bitmapRep = NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: pixelWidth,
+                pixelsHigh: pixelHeight,
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ) else {
+                restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
+                showFeedback("Capture failed", isError: true)
+                return
+            }
+
+            bitmapRep.size = captureRect.size  // Set point size for proper scaling
+
+            NSGraphicsContext.saveGraphicsState()
+            guard let context = NSGraphicsContext(bitmapImageRep: bitmapRep) else {
+                NSGraphicsContext.restoreGraphicsState()
+                restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
+                showFeedback("Capture failed", isError: true)
+                return
+            }
+
+            NSGraphicsContext.current = context
+            context.imageInterpolation = .high
+
+            // Scale context for Retina
+            let transform = NSAffineTransform()
+            transform.scale(by: scale)
+            transform.concat()
+
+            // Translate to capture rect origin
+            let translateTransform = NSAffineTransform()
+            translateTransform.translateX(by: -captureRect.origin.x, yBy: -captureRect.origin.y)
+            translateTransform.concat()
+
+            // Draw the text view
+            textView.draw(textView.bounds)
+
+            NSGraphicsContext.restoreGraphicsState()
+
+            // 6. Restore state
+            restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
+
+            // 7. Copy to clipboard as PNG
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+
+            if let pngData = bitmapRep.representation(using: .png, properties: [:]) {
+                pasteboard.setData(pngData, forType: .png)
+
+                if wasTruncated {
+                    showFeedback("Copied (large doc truncated)")
+                } else {
+                    showFeedback("Copied as image")
+                }
+            } else {
+                showFeedback("Failed to create image", isError: true)
+            }
+        }
+
+        private func restoreState(selection: [NSValue], firstResponder: Bool, textView: NSTextView, window: NSWindow) {
+            textView.selectedRanges = selection
+            if firstResponder {
+                window.makeFirstResponder(textView)
+            }
+        }
+
+        private func showFeedback(_ message: String, isError: Bool = false) {
+            if isError {
+                NSSound.beep()
+            }
+            NotificationCenter.default.post(
+                name: .showCopyFeedback,
+                object: documentId,
+                userInfo: ["message": message, "isError": isError]
+            )
         }
 
         func scheduleRender(markdown: String, restoreScroll: Bool) {
