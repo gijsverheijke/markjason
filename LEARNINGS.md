@@ -1,5 +1,28 @@
 # AGENT LEARNINGS
 
+## File Info Display (Jan 2026) - EXPLORATION PARKED
+
+### Goal
+Show filepath and token count somewhere near the filename in the toolbar, triggered by hover or CMD+I.
+
+### Approaches Explored
+1. **Replace filename with info** — Rejected: loses context of what file you're in
+2. **Popover anchored to filename** — Viable but z-index complexity (toolbar can't overflow into editor; needs to be lifted to DocumentEditorView level)
+3. **Fixed-height toolbar with reserved second line** — Implemented and reverted: too much empty space when hidden, height felt wrong
+4. **Native tooltip (.help())** — Possible minimal option, limited styling
+5. **Status bar at bottom of editor** — Not explored yet
+
+### Key Lessons
+- **Don't reserve space for hidden UI** — Fixed-height toolbar with invisible second row creates awkward empty space. Users notice the wasted vertical real estate.
+- **Toolbar can't easily overflow** — DocumentToolbar is inside a VStack in DocumentEditorView; overlays need to be lifted to the parent ZStack level to float over the editor.
+- **Hover-triggered info needs escape hatch** — If info appears on hover, need clear way to dismiss (mouse-out, click-away, or CMD+I toggle).
+- **Path abbreviation** — Use `/Users/` + `NSUserName()` for tilde abbreviation (sandboxed apps have different NSHomeDirectory).
+
+### Status
+Parked for now. Need to think about whether this info is worth dedicated UI space at all, or if enhanced tooltip is sufficient.
+
+---
+
 ## Copy as Image Feature (Jan 2026) - IN PROGRESS
 
 ### Current State
