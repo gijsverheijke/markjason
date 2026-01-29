@@ -39,69 +39,47 @@ struct MarkdownSyntaxGuideView: View {
                     syntaxSection(
                         title: "Headings",
                         items: [
-                            SyntaxItem(syntax: "# Heading 1", rendered: "Heading 1", style: .heading1),
-                            SyntaxItem(syntax: "## Heading 2", rendered: "Heading 2", style: .heading2),
-                            SyntaxItem(syntax: "### Heading 3", rendered: "Heading 3", style: .heading3),
+                            SyntaxItem(syntax: "# Heading 1"),
+                            SyntaxItem(syntax: "## Heading 2"),
+                            SyntaxItem(syntax: "### Heading 3"),
                         ]
                     )
                     
                     syntaxSection(
                         title: "Text Formatting",
                         items: [
-                            SyntaxItem(syntax: "**bold text**", rendered: "bold text", style: .bold, shortcut: "⌘B"),
-                            SyntaxItem(syntax: "*italic text*", rendered: "italic text", style: .italic, shortcut: "⌘I"),
-                            SyntaxItem(syntax: "<u>underline</u>", rendered: "underline", style: .bold, shortcut: "⌘U"),
-                            SyntaxItem(syntax: "~~strikethrough~~", rendered: "strikethrough", style: .strikethrough, shortcut: "⇧⌘X"),
-                            SyntaxItem(syntax: "`inline code`", rendered: "inline code", style: .inlineCode, shortcut: "⇧⌘C"),
+                            SyntaxItem(syntax: "**bold**", shortcut: "⌘B"),
+                            SyntaxItem(syntax: "*italic*", shortcut: "⌘I"),
+                            SyntaxItem(syntax: "<u>underline</u>", shortcut: "⌘U"),
+                            SyntaxItem(syntax: "~~strikethrough~~", shortcut: "⇧⌘X"),
+                            SyntaxItem(syntax: "`inline code`", shortcut: "⇧⌘C"),
                         ]
                     )
                     
                     syntaxSection(
                         title: "Links & Images",
                         items: [
-                            SyntaxItem(syntax: "[link text](url)", rendered: "link text", style: .link, shortcut: "⌘L"),
-                            SyntaxItem(syntax: "![alt text](image.png)", rendered: "🖼 alt text", style: .image),
+                            SyntaxItem(syntax: "[text](url)", shortcut: "⌘L"),
+                            SyntaxItem(syntax: "![alt](image.png)"),
                         ]
                     )
                     
                     syntaxSection(
                         title: "Lists",
                         items: [
-                            SyntaxItem(syntax: "- item 1\\n- item 2\\n- item 3", rendered: "• item 1\n• item 2\n• item 3", style: .list),
-                            SyntaxItem(syntax: "1. first\\n2. second\\n3. third", rendered: "1. first\n2. second\n3. third", style: .list),
-                            SyntaxItem(syntax: "- [ ] task\\n- [x] done", rendered: "☐ task\n☑ done", style: .list),
+                            SyntaxItem(syntax: "- item"),
+                            SyntaxItem(syntax: "1. numbered"),
+                            SyntaxItem(syntax: "- [ ] task"),
                         ]
                     )
                     
                     syntaxSection(
-                        title: "Blockquotes",
+                        title: "Other",
                         items: [
-                            SyntaxItem(syntax: "> This is a quote", rendered: "This is a quote", style: .blockquote),
-                        ]
-                    )
-                    
-                    syntaxSection(
-                        title: "Code Blocks",
-                        items: [
-                            SyntaxItem(syntax: "```swift\\nlet x = 1\\n```", rendered: "let x = 1", style: .codeBlock, shortcut: "⌥⇧⌘C"),
-                        ]
-                    )
-                    
-                    syntaxSection(
-                        title: "Tables",
-                        items: [
-                            SyntaxItem(
-                                syntax: "| Col 1 | Col 2 |\\n|-------|-------|\\n| A     | B     |",
-                                rendered: "Col 1 │ Col 2\n──────┼──────\n  A   │   B",
-                                style: .table
-                            ),
-                        ]
-                    )
-                    
-                    syntaxSection(
-                        title: "Horizontal Rule",
-                        items: [
-                            SyntaxItem(syntax: "---", rendered: "───────────────", style: .rule),
+                            SyntaxItem(syntax: "> blockquote"),
+                            SyntaxItem(syntax: "```code block```", shortcut: "⌥⇧⌘C"),
+                            SyntaxItem(syntax: "---"),
+                            SyntaxItem(syntax: "| table | row |"),
                         ]
                     )
                 }
@@ -137,7 +115,7 @@ struct MarkdownSyntaxGuideView: View {
             .padding(Theme.mediumPadding)
             .background(Theme.tertiaryBackgroundColor)
         }
-        .frame(width: 580, height: 600)
+        .frame(width: 380, height: 520)
         .background(Theme.secondaryBackgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: Theme.largeRadius))
         .shadow(color: .black.opacity(0.4), radius: 30, x: 0, y: 15)
@@ -160,146 +138,32 @@ struct MarkdownSyntaxGuideView: View {
     }
     
     private func syntaxRow(_ item: SyntaxItem) -> some View {
-        HStack(alignment: .top, spacing: Theme.mediumPadding) {
-            // Syntax column
+        HStack(spacing: Theme.mediumPadding) {
+            // Syntax
             Text(item.syntax.replacingOccurrences(of: "\\n", with: "\n"))
                 .font(.system(size: 13, design: .monospaced))
                 .foregroundColor(Theme.markdownColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Theme.mediumPadding)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.smallRadius)
-                        .fill(Theme.backgroundColor)
-                )
             
-            // Arrow
-            Image(systemName: "arrow.right")
-                .font(.system(size: 12))
-                .foregroundColor(Theme.tertiaryTextColor)
-                .padding(.top, Theme.mediumPadding + 2)
-            
-            // Rendered column
-            renderedText(item)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Theme.mediumPadding)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.smallRadius)
-                        .fill(Theme.backgroundColor)
-                )
-            
-            // Shortcut hint (if available)
+            // Shortcut (if available)
             if let shortcut = item.shortcut {
                 Text(shortcut)
-                    .font(.system(size: 11, weight: .regular, design: .rounded))
-                    .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
-                    .frame(width: 60, alignment: .trailing)
-                    .padding(.top, Theme.mediumPadding + 2)
-            } else {
-                Color.clear
-                    .frame(width: 60)
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundColor(Theme.accentColor)
             }
         }
+        .padding(Theme.mediumPadding)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .fill(Theme.backgroundColor)
+        )
     }
     
-    @ViewBuilder
-    private func renderedText(_ item: SyntaxItem) -> some View {
-        switch item.style {
-        case .heading1:
-            Text(item.rendered)
-                .font(.system(size: 22, weight: .bold))
-                .foregroundColor(Theme.primaryTextColor)
-        case .heading2:
-            Text(item.rendered)
-                .font(.system(size: 18, weight: .bold))
-                .foregroundColor(Theme.primaryTextColor)
-        case .heading3:
-            Text(item.rendered)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(Theme.primaryTextColor)
-        case .bold:
-            Text(item.rendered)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundColor(Theme.primaryTextColor)
-        case .italic:
-            Text(item.rendered)
-                .font(.system(size: 13).italic())
-                .foregroundColor(Theme.primaryTextColor)
-        case .strikethrough:
-            Text(item.rendered)
-                .font(.system(size: 13))
-                .strikethrough()
-                .foregroundColor(Theme.primaryTextColor)
-        case .inlineCode:
-            Text(item.rendered)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(Theme.accentColor)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 2)
-                .background(
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Theme.tertiaryBackgroundColor)
-                )
-        case .link:
-            Text(item.rendered)
-                .font(.system(size: 13))
-                .foregroundColor(Theme.accentColor)
-                .underline()
-        case .image:
-            Text(item.rendered)
-                .font(.system(size: 13))
-                .foregroundColor(Theme.secondaryTextColor)
-        case .list:
-            Text(item.rendered)
-                .font(.system(size: 13))
-                .foregroundColor(Theme.primaryTextColor)
-                .lineSpacing(2)
-        case .blockquote:
-            HStack(spacing: Theme.smallPadding) {
-                Rectangle()
-                    .fill(Theme.tertiaryTextColor)
-                    .frame(width: 3)
-                Text(item.rendered)
-                    .font(.system(size: 13).italic())
-                    .foregroundColor(Theme.secondaryTextColor)
-            }
-        case .codeBlock:
-            Text(item.rendered)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(Theme.primaryTextColor)
-                .padding(Theme.smallPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.smallRadius)
-                        .fill(Theme.tertiaryBackgroundColor)
-                )
-        case .table:
-            Text(item.rendered)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(Theme.primaryTextColor)
-        case .rule:
-            Text(item.rendered)
-                .font(.system(size: 13, design: .monospaced))
-                .foregroundColor(Theme.tertiaryTextColor)
-        }
-    }
 }
 
 private struct SyntaxItem {
     let syntax: String
-    let rendered: String
-    let style: RenderedStyle
     var shortcut: String? = nil
-    
-    enum RenderedStyle {
-        case heading1, heading2, heading3
-        case bold, italic, strikethrough, inlineCode
-        case link, image
-        case list
-        case blockquote
-        case codeBlock
-        case table
-        case rule
-    }
 }
 
 #Preview {
