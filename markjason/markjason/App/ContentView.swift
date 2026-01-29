@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
     @State private var searchOverlayViewModel = SearchOverlayViewModel()
+    @State private var shortcutHintService = ShortcutHintService.shared
 
     // External file change detection state
     @State private var showExternalChangeBanner = false
@@ -122,6 +123,9 @@ struct ContentView: View {
                     showKeyboardShortcutsGuide = true
                 })
             }
+
+            // Shortcut hint toasts
+            ShortcutHintOverlay(service: shortcutHintService)
 
         }
         .animation(Theme.quickAnimation, value: showMarkdownGuide)

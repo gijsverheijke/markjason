@@ -61,6 +61,9 @@ struct ModeToggle: View {
         withAnimation(Theme.quickAnimation) {
             document?.toggleRenderMode()
         }
+        
+        // Show shortcut hint when user clicks instead of using ⌘E
+        ShortcutHintService.shared.showHint(shortcut: "⌘E", description: "Toggle preview")
     }
 
     private func togglePill(
