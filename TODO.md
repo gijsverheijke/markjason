@@ -1,7 +1,7 @@
 # markjason TODO
 
 ## Bugs
-- Clear for now
+- *Clear for now* 
 
 ---
 
@@ -15,7 +15,8 @@
 
 ### Keyboard shortcuts
 Full list in /shortcutslist.md
-Tasks: TO FOLLOW
+TASKS: 
+- 
 
 ---
 
@@ -24,9 +25,9 @@ Tasks: TO FOLLOW
 ### User Guidance & Onboarding
 - ✅ Help Anchor (⌘/ hint in bottom-right)
 - ✅ Welcome screen Quick Start shortcuts 
-- ⚠️ Shortcut Hint Toasts ("Next time, press ⌘E") | DOES NOT WORK
 - ✅ Keyboard shortcuts guide grouped by task (5 sections)
 - ⚠️ First-run onboarding overlay -> Change new to CMD+SHFT+V as it is a more important feature`
+	- Add a debug button temporarily for me to test the onboarding overlay
 
 ### Sidebar
 - ✅ CMD+K quick file search (pinned, open tabs, recents, folder contents)
