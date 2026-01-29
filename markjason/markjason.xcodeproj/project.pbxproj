@@ -88,8 +88,6 @@
 		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
 		CCC00001001 /* MarkjasonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002001 /* MarkjasonUITests.swift */; };
 		CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002002 /* MarkjasonUITestsLaunchTests.swift */; };
-		F9387F002F2AED9A002B6417 /* ShortcutHintService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9387EFF2F2AED9A002B6417 /* ShortcutHintService.swift */; };
-		F9387F022F2AEDAB002B6417 /* ShortcutHintToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9387F012F2AEDAB002B6417 /* ShortcutHintToast.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -192,8 +190,6 @@
 		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
 		CCC00002002 /* MarkjasonUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		CCC00002039 /* markjasonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		F9387EFF2F2AED9A002B6417 /* ShortcutHintService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHintService.swift; sourceTree = "<group>"; };
-		F9387F012F2AEDAB002B6417 /* ShortcutHintToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHintToast.swift; sourceTree = "<group>"; };
 		NSFBFTC001 /* FileTreeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeController.swift; sourceTree = "<group>"; };
 		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -338,7 +334,6 @@
 		AAA00005008 /* Services */ = {
 			isa = PBXGroup;
 			children = (
-				F9387EFF2F2AED9A002B6417 /* ShortcutHintService.swift */,
 				7B2B9E0F2F284D6D00A36D4C /* UpdaterController.swift */,
 				AAA00002029 /* SyntaxHighlighter.swift */,
 				AAA00002030 /* MarkdownRenderer.swift */,
@@ -436,7 +431,6 @@
 		AAA00005017 /* Components */ = {
 			isa = PBXGroup;
 			children = (
-				F9387F012F2AEDAB002B6417 /* ShortcutHintToast.swift */,
 				AAACURSOR002 /* ArrowCursorWrapper.swift */,
 				AAA00002024 /* AutoSaveIndicator.swift */,
 				AAA00002025 /* JSONValidityBadge.swift */,
@@ -681,8 +675,6 @@
 				AAAB404327A101 /* JSONModeToggle.swift in Sources */,
 				AAAENVTOG001 /* EnvModeToggle.swift in Sources */,
 				AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */,
-				F9387F002F2AED9A002B6417 /* ShortcutHintService.swift in Sources */,
-				F9387F022F2AEDAB002B6417 /* ShortcutHintToast.swift in Sources */,
 				AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */,
 				7B2B9E142F28FF0C00A36D4C /* SidebarStore.swift in Sources */,
 				AAA193B0A18103 /* JSONReadView.swift in Sources */,

@@ -124,9 +124,6 @@ struct ContentView: View {
                 })
             }
 
-            // Shortcut hint toasts
-            ShortcutHintOverlay()
-
             // First-run onboarding overlay
             if showFirstRunOnboarding {
                 Color.black.opacity(0.4)
