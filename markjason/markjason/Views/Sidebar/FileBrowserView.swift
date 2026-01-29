@@ -405,10 +405,30 @@ struct FileBrowserView: View {
     
     /// Abbreviate path by replacing home directory with ~
     private func abbreviatePath(_ path: String) -> String {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        if path.hasPrefix(home) {
-            return "~" + path.dropFirst(home.count)
+        // Try multiple ways to get home directory (sandboxing can affect this)
+        let possibleHomes = [
+            NSHomeDirectory(),
+            FileManager.default.homeDirectoryForCurrentUser.path,
+            ProcessInfo.processInfo.environment["HOME"] ?? ""
+        ].filter { !$0.isEmpty }
+        
+        for home in possibleHomes {
+            let normalizedHome = home.hasSuffix("/") ? String(home.dropLast()) : home
+            if path.hasPrefix(normalizedHome) {
+                return "~" + path.dropFirst(normalizedHome.count)
+            }
         }
+        
+        // Fallback: try to match /Users/username pattern
+        if path.hasPrefix("/Users/") {
+            let components = path.split(separator: "/", maxSplits: 3)
+            if components.count >= 2 {
+                // /Users/username/rest -> ~/rest
+                let rest = components.dropFirst(2).joined(separator: "/")
+                return rest.isEmpty ? "~" : "~/" + rest
+            }
+        }
+        
         return path
     }
 }
