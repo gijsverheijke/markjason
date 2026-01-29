@@ -1,9 +1,8 @@
 # markjason TODO
 
 ## Bugs
-**Auto-save**: 
-- If auto-save is off, turning it does NOT immediately save changes even though the UI shows it. 
-- Auto-save should NEVER EVER BE ALLOWED TO FAIL SILENTLY!
+- When toggling auto-save on with unsaved work, the isSaving animation (circle instead of check) doesn't show. Is it too quick? I don't think it can be because it normally shows for a bit. 
+
 
 ---
 
