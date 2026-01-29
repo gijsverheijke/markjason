@@ -68,19 +68,9 @@ struct ModeToggle: View {
                 .padding(.vertical, 5)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(isSelected
-                            ? Theme.primaryTextColor    // Bright backlit surface
-                            : Color.clear
-                        )
+                        .fill(isSelected ? AnyShapeStyle(Theme.ledGradient()) : AnyShapeStyle(Color.clear))
                 )
-                .shadow(
-                    color: isSelected ? Color.white.opacity(0.15) : .clear,
-                    radius: 6, x: 0, y: 0
-                )
-                .shadow(
-                    color: isSelected ? Color.white.opacity(0.1) : .clear,
-                    radius: 2, x: 0, y: 0
-                )
+                .apolloGlow(isLit: isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(accessibilityId)

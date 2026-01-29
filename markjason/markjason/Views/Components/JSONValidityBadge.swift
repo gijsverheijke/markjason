@@ -7,9 +7,11 @@ struct JSONValidityBadge: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            // Apollo LED indicator - green for valid, red for invalid
             Circle()
-                .fill(result.isValid ? Theme.successColor : Theme.errorColor)
-                .frame(width: 6, height: 6)
+                .fill(result.isValid ? Theme.ledSuccessGradient(radius: 4) : Theme.ledErrorGradient(radius: 4))
+                .frame(width: 8, height: 8)
+                .apolloGlow(outerRadius: 5, innerRadius: 2, color: result.isValid ? .success : .error)
 
             if isHovering {
                 Text(result.isValid ? "Valid" : "Invalid")

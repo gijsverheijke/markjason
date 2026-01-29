@@ -15,7 +15,7 @@
  - Plan in/docs/removerecent_plan.md
 
 ### UI
-- The Raw/Read indicator is inspired by the buttons in the APOLLO space ship. The idea is that it has a slightly warmer, more vintage tint and a gradient glow as if it is a button like that (perhaps gradient radial that is whiter in the middle, as if there is a little LED below it?)
+- All good for now
 
 ---
 
@@ -37,6 +37,9 @@ Sidebar section showing all files in scratchpad folder. Deferred.
 
 ### Tables with Local LLM
 Help with markdown table limitations. Needs UX thought.
+
+### Show estimate token count for markdown
+For AI users using Markdown as prompts, it will be helpful to get a feel for how many tokens a file will take up
 
 ---
 

@@ -87,6 +87,116 @@ enum Theme {
     // MARK: - Animation (subtle)
     static let defaultAnimation = Animation.easeInOut(duration: 0.25)
     static let quickAnimation = Animation.easeOut(duration: 0.15)
+
+    // MARK: - Apollo LED Colors (vintage backlit button aesthetic)
+    // Default warm white LED
+    static let ledCenterColor = Color(hex: "fffef8")     // Bright warm white center
+    static let ledEdgeColor = Color(hex: "f0e8d8")       // Soft cream edge (modern)
+    static let ledGlowColor = Color(hex: "f5e6c8")       // Warm glow for shadows
+
+    // Red/Error Apollo LED colors
+    static let ledErrorCenterColor = Color(hex: "fff0f0")  // Soft pink-white center
+    static let ledErrorEdgeColor = Color(hex: "f0d0d0")    // Soft red edge
+    static let ledErrorGlowColor = Color(hex: "f5c8c8")    // Soft red glow
+
+    // Green/Success Apollo LED colors
+    static let ledSuccessCenterColor = Color(hex: "f0fff0")  // Soft green-white center
+    static let ledSuccessEdgeColor = Color(hex: "d0f0d0")    // Soft green edge
+    static let ledSuccessGlowColor = Color(hex: "c8f5c8")    // Soft green glow
+
+    // Amber/Warning Apollo LED colors
+    static let ledWarningCenterColor = Color(hex: "fffaf0")  // Soft amber-white center
+    static let ledWarningEdgeColor = Color(hex: "f0e0c0")    // Soft amber edge
+    static let ledWarningGlowColor = Color(hex: "f5dcc0")    // Soft amber glow
+
+    /// Radial gradient for Apollo-style backlit LED effect
+    static func ledGradient(radius: CGFloat = 20) -> RadialGradient {
+        RadialGradient(
+            colors: [ledCenterColor, ledEdgeColor],
+            center: .center,
+            startRadius: 0,
+            endRadius: radius
+        )
+    }
+
+    /// Radial gradient for red/error Apollo LED
+    static func ledErrorGradient(radius: CGFloat = 20) -> RadialGradient {
+        RadialGradient(
+            colors: [ledErrorCenterColor, ledErrorEdgeColor],
+            center: .center,
+            startRadius: 0,
+            endRadius: radius
+        )
+    }
+
+    /// Radial gradient for green/success Apollo LED
+    static func ledSuccessGradient(radius: CGFloat = 20) -> RadialGradient {
+        RadialGradient(
+            colors: [ledSuccessCenterColor, ledSuccessEdgeColor],
+            center: .center,
+            startRadius: 0,
+            endRadius: radius
+        )
+    }
+
+    /// Radial gradient for amber/warning Apollo LED
+    static func ledWarningGradient(radius: CGFloat = 20) -> RadialGradient {
+        RadialGradient(
+            colors: [ledWarningCenterColor, ledWarningEdgeColor],
+            center: .center,
+            startRadius: 0,
+            endRadius: radius
+        )
+    }
+}
+
+// MARK: - Apollo LED Glow Modifier
+/// Applies the warm Apollo-style LED glow effect (shadows only, no fill)
+struct ApolloGlow: ViewModifier {
+    enum GlowColor {
+        case warm      // Default warm white
+        case error     // Red
+        case success   // Green
+        case warning   // Amber
+
+        var glowColor: Color {
+            switch self {
+            case .warm: return Theme.ledGlowColor
+            case .error: return Theme.ledErrorGlowColor
+            case .success: return Theme.ledSuccessGlowColor
+            case .warning: return Theme.ledWarningGlowColor
+            }
+        }
+    }
+
+    let isLit: Bool
+    var outerRadius: CGFloat = 8
+    var innerRadius: CGFloat = 3
+    var color: GlowColor = .warm
+
+    func body(content: Content) -> some View {
+        content
+            .shadow(
+                color: isLit ? color.glowColor.opacity(0.3) : .clear,
+                radius: outerRadius, x: 0, y: 0
+            )
+            .shadow(
+                color: isLit ? color.glowColor.opacity(0.2) : .clear,
+                radius: innerRadius, x: 0, y: 0
+            )
+    }
+}
+
+extension View {
+    /// Applies Apollo-style warm LED glow effect
+    func apolloGlow(isLit: Bool = true, outerRadius: CGFloat = 8, innerRadius: CGFloat = 3) -> some View {
+        modifier(ApolloGlow(isLit: isLit, outerRadius: outerRadius, innerRadius: innerRadius, color: .warm))
+    }
+
+    /// Applies Apollo-style LED glow effect with specified color
+    func apolloGlow(isLit: Bool = true, outerRadius: CGFloat = 8, innerRadius: CGFloat = 3, color: ApolloGlow.GlowColor) -> some View {
+        modifier(ApolloGlow(isLit: isLit, outerRadius: outerRadius, innerRadius: innerRadius, color: color))
+    }
 }
 
 extension Color {

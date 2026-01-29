@@ -72,14 +72,20 @@ struct AutoSaveIndicator: View {
     @ViewBuilder
     private var indicatorIcon: some View {
         if !isEnabled {
-            // Disabled state - warning triangle
-            Image(systemName: "exclamationmark.triangle.fill")
+            // Disabled state - red Apollo LED dot
+            Circle()
+                .fill(Theme.ledErrorGradient(radius: 5))
+                .frame(width: 8, height: 8)
+                .apolloGlow(outerRadius: 6, innerRadius: 2, color: .error)
         } else if isSaving {
             // Saving - spinning arrows
             Image(systemName: "arrow.triangle.2.circlepath")
         } else if hasUnsavedChanges {
-            // Unsaved - orange dot
-            Image(systemName: "circle.fill")
+            // Unsaved - Apollo-style backlit LED dot
+            Circle()
+                .fill(Theme.ledGradient(radius: 5))
+                .frame(width: 8, height: 8)
+                .apolloGlow(outerRadius: 6, innerRadius: 2)
         } else {
             // Saved - checkmark
             Image(systemName: "checkmark")
@@ -89,9 +95,8 @@ struct AutoSaveIndicator: View {
     private var indicatorColor: Color {
         if isAlert {
             return Theme.errorColor
-        } else if hasUnsavedChanges && !isSaving {
-            return Theme.warningColor
         } else {
+            // LED dot handles its own color via gradient
             return Theme.tertiaryTextColor
         }
     }

@@ -119,11 +119,16 @@ struct ContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
-            // Help anchor (⌘/ hint) in bottom-right
+            // Help anchor (⌘/ and ⇧⌘M hints) in bottom-right
             if !showKeyboardShortcutsGuide && !showMarkdownGuide && !searchOverlayViewModel.isVisible {
-                HelpAnchor(onTap: {
-                    showKeyboardShortcutsGuide = true
-                })
+                HelpAnchor(
+                    onKeyboardShortcuts: {
+                        showKeyboardShortcutsGuide = true
+                    },
+                    onMarkdownHelp: {
+                        showMarkdownGuide = true
+                    }
+                )
             }
 
             // First-run onboarding overlay
@@ -403,7 +408,7 @@ struct DocumentEditorView: View {
                                     .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
                                     .opacity(showCopiedFeedback ? 0 : 1)
 
-                                // "Copied!" feedback - subtle dark styling
+                                // "Copied!" feedback - Apollo-style backlit LED
                                 if showCopiedFeedback {
                                     HStack(spacing: 4) {
                                         Image(systemName: "checkmark")
@@ -412,15 +417,16 @@ struct DocumentEditorView: View {
                                             .font(Theme.uiFont)
                                         Text("⌃⌘C")
                                             .font(.system(size: 11, weight: .regular, design: .rounded))
-                                            .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
+                                            .opacity(0.6)
                                     }
-                                    .foregroundColor(Theme.secondaryTextColor)
+                                    .foregroundColor(Theme.backgroundColor)  // Dark text on lit surface
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
                                     .background(
                                         RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                            .fill(Theme.tertiaryBackgroundColor)
+                                            .fill(Theme.ledGradient(radius: 30))
                                     )
+                                    .apolloGlow(outerRadius: 4)
                                 }
                             }
 
@@ -931,8 +937,10 @@ struct QuickStartShortcut: View {
 }
 
 struct HelpAnchor: View {
-    let onTap: () -> Void
-    @State private var isHovering = false
+    let onKeyboardShortcuts: () -> Void
+    let onMarkdownHelp: () -> Void
+    @State private var isHoveringMarkdown = false
+    @State private var isHoveringKeyboard = false
 
     var body: some View {
         VStack {
@@ -940,24 +948,39 @@ struct HelpAnchor: View {
             HStack {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text("⇧⌘M")
-                        .font(.system(size: 11, weight: .regular, design: .rounded))
-                        .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
-
-                    Button(action: onTap) {
-                        Text("⌘/")
+                    // Markdown help button
+                    Button(action: onMarkdownHelp) {
+                        Text("⇧⌘M")
                             .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundColor(isHovering ? Theme.accentColor : Theme.tertiaryTextColor.opacity(0.6))
+                            .foregroundColor(isHoveringMarkdown ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(
                                 RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                    .fill(isHovering ? Theme.secondaryBackgroundColor : Color.clear)
+                                    .fill(isHoveringMarkdown ? Theme.tertiaryBackgroundColor : Color.clear)
                             )
                     }
                     .buttonStyle(.plain)
                     .onHover { hovering in
-                        isHovering = hovering
+                        isHoveringMarkdown = hovering
+                    }
+                    .help("Markdown help")
+
+                    // Keyboard shortcuts button
+                    Button(action: onKeyboardShortcuts) {
+                        Text("⌘/")
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundColor(isHoveringKeyboard ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(
+                                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                    .fill(isHoveringKeyboard ? Theme.tertiaryBackgroundColor : Color.clear)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { hovering in
+                        isHoveringKeyboard = hovering
                     }
                     .help("Keyboard shortcuts")
                 }

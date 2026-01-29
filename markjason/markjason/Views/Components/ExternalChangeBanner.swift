@@ -8,9 +8,11 @@ struct ExternalChangeBanner: View {
 
     var body: some View {
         HStack(spacing: Theme.mediumPadding) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(Theme.warningColor)
+            // Amber Apollo LED indicator
+            Circle()
+                .fill(Theme.ledWarningGradient(radius: 5))
+                .frame(width: 10, height: 10)
+                .apolloGlow(outerRadius: 6, innerRadius: 2, color: .warning)
 
             Text("File externally edited")
                 .font(Theme.uiFont)
