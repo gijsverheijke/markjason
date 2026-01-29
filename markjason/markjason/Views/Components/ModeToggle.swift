@@ -33,6 +33,21 @@ struct ModeToggle: View {
                 RoundedRectangle(cornerRadius: 5)
                     .fill(Theme.tertiaryBackgroundColor.opacity(0.4))
             )
+            
+            // Keyboard shortcut hint
+            HStack(spacing: 2) {
+                Text("⌘")
+                    .font(.system(size: 12, weight: .medium))
+                Text("E")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+            }
+            .foregroundColor(Theme.tertiaryTextColor)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Theme.tertiaryBackgroundColor.opacity(0.3))
+            )
         }
         .accessibilityIdentifier("modeToggle")
     }
