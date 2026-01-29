@@ -61,9 +61,9 @@
 		AAA00001064 /* LRUCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002064 /* LRUCache.swift */; };
 		AAA00001070 /* FileNamingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002070 /* FileNamingState.swift */; };
 		AAA00001071 /* FileNamingDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002071 /* FileNamingDialog.swift */; };
-		AAA00001100 /* UnsavedChangesDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002100 /* UnsavedChangesDialog.swift */; };
 		AAA00001072 /* MarkdownSyntaxGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002072 /* MarkdownSyntaxGuideView.swift */; };
 		AAA00001073 /* KeyboardShortcutsGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002073 /* KeyboardShortcutsGuideView.swift */; };
+		AAA00001100 /* UnsavedChangesDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002100 /* UnsavedChangesDialog.swift */; };
 		AAA193B0A18103 /* JSONReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62102 /* JSONReadView.swift */; };
 		AAA193B0A18104 /* FindBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62103 /* FindBarView.swift */; };
 		AAA193B0A18105 /* EditorFindOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62104 /* EditorFindOverlay.swift */; };
@@ -72,30 +72,23 @@
 		AAAENV001 /* EnvReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENV002 /* EnvReadView.swift */; };
 		AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVSUG002 /* EnvSuggestionBanner.swift */; };
 		AAAENVTOG001 /* EnvModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVTOG002 /* EnvModeToggle.swift */; };
-		AAALOGO001 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAALOGO002 /* LogoView.swift */; };
 		AAAEXTCHG001 /* ExternalChangeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAEXTCHG002 /* ExternalChangeBanner.swift */; };
 		AAAFILEWAT001 /* FileWatcherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFILEWAT002 /* FileWatcherService.swift */; };
+		AAALOGO001 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAALOGO002 /* LogoView.swift */; };
 		AAASRCHOV001 /* SearchOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHOV002 /* SearchOverlayView.swift */; };
-		AAASRCHVM001 /* SearchOverlayViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHVM002 /* SearchOverlayViewModel.swift */; };
 		AAASRCHRW001 /* SearchResultRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHRW002 /* SearchResultRow.swift */; };
-		BBB00001001 /* AutoSaveServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002001 /* AutoSaveServiceTests.swift */; };
-		BBB00001002 /* FileItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002002 /* FileItemTests.swift */; };
-		BBB00001003 /* JSONValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002003 /* JSONValidatorTests.swift */; };
-		BBB00001004 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002004 /* SnapshotTests.swift */; };
-		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
-		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
-		CCC00001001 /* MarkjasonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002001 /* MarkjasonUITests.swift */; };
-		CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002002 /* MarkjasonUITestsLaunchTests.swift */; };
+		AAASRCHVM001 /* SearchOverlayViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHVM002 /* SearchOverlayViewModel.swift */; };
 		BBB00001001 /* AutoSaveServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002001 /* AutoSaveServiceTests.swift */; };
 		BBB00001002 /* FileItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002002 /* FileItemTests.swift */; };
 		BBB00001003 /* JSONValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002003 /* JSONValidatorTests.swift */; };
 		BBB00001004 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002004 /* SnapshotTests.swift */; };
 		BBB00001005 /* FileWatcherServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002005 /* FileWatcherServiceTests.swift */; };
-		BBB00001006 /* SearchOverlayViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002006 /* SearchOverlayViewModelTests.swift */; };
-		BBB00001007 /* SidebarStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002007 /* SidebarStoreTests.swift */; };
-		BBB00001008 /* FolderCreationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002008 /* FolderCreationTests.swift */; };
+		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
+		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
 		CCC00001001 /* MarkjasonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002001 /* MarkjasonUITests.swift */; };
 		CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002002 /* MarkjasonUITestsLaunchTests.swift */; };
+		F9387F002F2AED9A002B6417 /* ShortcutHintService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9387EFF2F2AED9A002B6417 /* ShortcutHintService.swift */; };
+		F9387F022F2AEDAB002B6417 /* ShortcutHintToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9387F012F2AEDAB002B6417 /* ShortcutHintToast.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -171,9 +164,9 @@
 		AAA00002064 /* LRUCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LRUCache.swift; sourceTree = "<group>"; };
 		AAA00002070 /* FileNamingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNamingState.swift; sourceTree = "<group>"; };
 		AAA00002071 /* FileNamingDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNamingDialog.swift; sourceTree = "<group>"; };
-		AAA00002100 /* UnsavedChangesDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsavedChangesDialog.swift; sourceTree = "<group>"; };
 		AAA00002072 /* MarkdownSyntaxGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownSyntaxGuideView.swift; sourceTree = "<group>"; };
 		AAA00002073 /* KeyboardShortcutsGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcutsGuideView.swift; sourceTree = "<group>"; };
+		AAA00002100 /* UnsavedChangesDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsavedChangesDialog.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62103 /* FindBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBarView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62104 /* EditorFindOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFindOverlay.swift; sourceTree = "<group>"; };
@@ -181,66 +174,27 @@
 		AAAENV002 /* EnvReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvReadView.swift; sourceTree = "<group>"; };
 		AAAENVSUG002 /* EnvSuggestionBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvSuggestionBanner.swift; sourceTree = "<group>"; };
 		AAAENVTOG002 /* EnvModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvModeToggle.swift; sourceTree = "<group>"; };
-		AAAF23CEB51100 /* JSONModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONModeToggle.swift; sourceTree = "<group>"; };
-		AAALOGO002 /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		AAAEXTCHG002 /* ExternalChangeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalChangeBanner.swift; sourceTree = "<group>"; };
+		AAAF23CEB51100 /* JSONModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONModeToggle.swift; sourceTree = "<group>"; };
 		AAAFILEWAT002 /* FileWatcherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcherService.swift; sourceTree = "<group>"; };
+		AAALOGO002 /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		AAASRCHOV002 /* SearchOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchOverlayView.swift; sourceTree = "<group>"; };
-		AAASRCHVM002 /* SearchOverlayViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchOverlayViewModel.swift; sourceTree = "<group>"; };
 		AAASRCHRW002 /* SearchResultRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultRow.swift; sourceTree = "<group>"; };
-		BBB00002001 /* AutoSaveServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveServiceTests.swift; sourceTree = "<group>"; };
-		BBB00002002 /* FileItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileItemTests.swift; sourceTree = "<group>"; };
-		BBB00002003 /* JSONValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidatorTests.swift; sourceTree = "<group>"; };
-		BBB00002004 /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
-		BBB00002039 /* markjasonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
-		CCC00002002 /* MarkjasonUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITestsLaunchTests.swift; sourceTree = "<group>"; };
-		CCC00002039 /* markjasonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		NSFBFTC001 /* FileTreeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeController.swift; sourceTree = "<group>"; };
-		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
+		AAASRCHVM002 /* SearchOverlayViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchOverlayViewModel.swift; sourceTree = "<group>"; };
 		BBB00002001 /* AutoSaveServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveServiceTests.swift; sourceTree = "<group>"; };
 		BBB00002002 /* FileItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileItemTests.swift; sourceTree = "<group>"; };
 		BBB00002003 /* JSONValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidatorTests.swift; sourceTree = "<group>"; };
 		BBB00002004 /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
 		BBB00002005 /* FileWatcherServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcherServiceTests.swift; sourceTree = "<group>"; };
-		BBB00002006 /* SearchOverlayViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchOverlayViewModelTests.swift; sourceTree = "<group>"; };
-		BBB00002007 /* SidebarStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarStoreTests.swift; sourceTree = "<group>"; };
-		BBB00002008 /* FolderCreationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderCreationTests.swift; sourceTree = "<group>"; };
+		BBB00002039 /* markjasonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
 		CCC00002002 /* MarkjasonUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITestsLaunchTests.swift; sourceTree = "<group>"; };
-		BBB00002039 /* markjasonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00002039 /* markjasonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F9387EFF2F2AED9A002B6417 /* ShortcutHintService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHintService.swift; sourceTree = "<group>"; };
+		F9387F012F2AEDAB002B6417 /* ShortcutHintToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutHintToast.swift; sourceTree = "<group>"; };
+		NSFBFTC001 /* FileTreeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeController.swift; sourceTree = "<group>"; };
+		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin PBXContainerItemProxy section */
-		BBB00011001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AAA0000A001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = AAA00006001;
-			remoteInfo = markjason;
-		};
-		CCC00011001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AAA0000A001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = AAA00006001;
-			remoteInfo = markjason;
-		};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXTargetDependency section */
-		BBB00010001 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = AAA00006001 /* markjason */;
-			targetProxy = BBB00011001 /* PBXContainerItemProxy */;
-		};
-		CCC00010001 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = AAA00006001 /* markjason */;
-			targetProxy = CCC00011001 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		AAA00004001 /* Frameworks */ = {
@@ -249,20 +203,6 @@
 			files = (
 				AAA00001050 /* Markdown in Frameworks */,
 				7B2B9E0E2F284CED00A36D4C /* Sparkle in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BBB00004001 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CCC00004001 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -395,6 +335,7 @@
 		AAA00005008 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				F9387EFF2F2AED9A002B6417 /* ShortcutHintService.swift */,
 				7B2B9E0F2F284D6D00A36D4C /* UpdaterController.swift */,
 				AAA00002029 /* SyntaxHighlighter.swift */,
 				AAA00002030 /* MarkdownRenderer.swift */,
@@ -492,6 +433,7 @@
 		AAA00005017 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				F9387F012F2AEDAB002B6417 /* ShortcutHintToast.swift */,
 				AAACURSOR002 /* ArrowCursorWrapper.swift */,
 				AAA00002024 /* AutoSaveIndicator.swift */,
 				AAA00002025 /* JSONValidityBadge.swift */,
@@ -542,9 +484,7 @@
 				BBB00002002 /* FileItemTests.swift */,
 				BBB00002003 /* JSONValidatorTests.swift */,
 				BBB00002004 /* SnapshotTests.swift */,
-				BBB00002006 /* SearchOverlayViewModelTests.swift */,
-				BBB00002007 /* SidebarStoreTests.swift */,
-				BBB00002008 /* FolderCreationTests.swift */,
+				BBB00002005 /* FileWatcherServiceTests.swift */,
 			);
 			path = markjasonTests;
 			sourceTree = "<group>";
@@ -554,22 +494,6 @@
 			children = (
 				CCC00002001 /* MarkjasonUITests.swift */,
 				CCC00002002 /* MarkjasonUITestsLaunchTests.swift */,
-			);
-			path = markjasonUITests;
-			sourceTree = "<group>";
-		};
-		BBB00005001 /* markjasonTests */ = {
-			isa = PBXGroup;
-			children = (
-				BBB00002001 /* AutoSaveServiceTests.swift */, BBB00002002 /* FileItemTests.swift */, BBB00002003 /* JSONValidatorTests.swift */, BBB00002004 /* SnapshotTests.swift */, BBB00002005 /* FileWatcherServiceTests.swift */,
-			);
-			path = markjasonTests;
-			sourceTree = "<group>";
-		};
-		CCC00005001 /* markjasonUITests */ = {
-			isa = PBXGroup;
-			children = (
-				CCC00002001 /* MarkjasonUITests.swift */, CCC00002002 /* MarkjasonUITestsLaunchTests.swift */,
 			);
 			path = markjasonUITests;
 			sourceTree = "<group>";
@@ -597,42 +521,6 @@
 			productName = markjason;
 			productReference = AAA00002039 /* markjason.app */;
 			productType = "com.apple.product-type.application";
-		};
-		BBB00006001 /* markjasonTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = BBB00007001 /* Build configuration list for PBXNativeTarget "markjasonTests" */;
-			buildPhases = (
-				BBB00008001 /* Sources */,
-				BBB00004001 /* Frameworks */,
-				BBB00009001 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				BBB00010001 /* PBXTargetDependency */,
-			);
-			name = markjasonTests;
-			productName = markjasonTests;
-			productReference = BBB00002039 /* markjasonTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		CCC00006001 /* markjasonUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = CCC00007001 /* Build configuration list for PBXNativeTarget "markjasonUITests" */;
-			buildPhases = (
-				CCC00008001 /* Sources */,
-				CCC00004001 /* Frameworks */,
-				CCC00009001 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				CCC00010001 /* PBXTargetDependency */,
-			);
-			name = markjasonUITests;
-			productName = markjasonUITests;
-			productReference = CCC00002039 /* markjasonUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		BBB00006001 /* markjasonTests */ = {
 			isa = PBXNativeTarget;
@@ -752,20 +640,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		BBB00009001 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CCC00009001 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -796,6 +670,8 @@
 				AAAB404327A101 /* JSONModeToggle.swift in Sources */,
 				AAAENVTOG001 /* EnvModeToggle.swift in Sources */,
 				AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */,
+				F9387F002F2AED9A002B6417 /* ShortcutHintService.swift in Sources */,
+				F9387F022F2AEDAB002B6417 /* ShortcutHintToast.swift in Sources */,
 				AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */,
 				7B2B9E142F28FF0C00A36D4C /* SidebarStore.swift in Sources */,
 				AAA193B0A18103 /* JSONReadView.swift in Sources */,
@@ -842,9 +718,7 @@
 				BBB00001002 /* FileItemTests.swift in Sources */,
 				BBB00001003 /* JSONValidatorTests.swift in Sources */,
 				BBB00001004 /* SnapshotTests.swift in Sources */,
-				BBB00001006 /* SearchOverlayViewModelTests.swift in Sources */,
-				BBB00001007 /* SidebarStoreTests.swift in Sources */,
-				BBB00001008 /* FolderCreationTests.swift in Sources */,
+				BBB00001005 /* FileWatcherServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -854,22 +728,6 @@
 			files = (
 				CCC00001001 /* MarkjasonUITests.swift in Sources */,
 				CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BBB00008001 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				BBB00001001 /* AutoSaveServiceTests.swift in Sources */, BBB00001002 /* FileItemTests.swift in Sources */, BBB00001003 /* JSONValidatorTests.swift in Sources */, BBB00001004 /* SnapshotTests.swift in Sources */, BBB00001005 /* FileWatcherServiceTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CCC00008001 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				CCC00001001 /* MarkjasonUITests.swift in Sources */, CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1081,72 +939,6 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/markjason.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/markjason";
-			};
-			name = Debug;
-		};
-		BBB0000E002 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/markjason.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/markjason";
-			};
-			name = Release;
-		};
-		CCC0000E001 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = markjason;
-			};
-			name = Debug;
-		};
-		CCC0000E002 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = markjason;
-			};
-			name = Release;
-		};
-		BBB0000E001 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app.tests;
@@ -1220,24 +1012,6 @@
 			buildConfigurations = (
 				AAA0000D001 /* Debug */,
 				AAA0000D002 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		BBB00007001 /* Build configuration list for PBXNativeTarget "markjasonTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				BBB0000E001 /* Debug */,
-				BBB0000E002 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		CCC00007001 /* Build configuration list for PBXNativeTarget "markjasonUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				CCC0000E001 /* Debug */,
-				CCC0000E002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
