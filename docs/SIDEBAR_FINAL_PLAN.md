@@ -25,6 +25,7 @@ Before implementing CMD+K search, update the link shortcut:
 - `Views/Editor/SyntaxTextView.swift` — Change `key == "k"` to `key == "l"` for link insertion
 - `Views/Components/KeyboardShortcutsGuideView.swift` — Update "⌘K" to "⌘L" for link description
 
+DONE AND TESTED
 ---
 
 ## Feature 1: New Folder (P0)
@@ -37,12 +38,17 @@ Current flow creates folders without naming and unclear location.
 **Flow A: Inside folder view**
 1. User triggers new folder (click or CMD+Shift+N)
 2. Inline creation row appears at top with editable "Untitled Folder" (selected)
+
+> BUG: The folder name is not editable upon creation, there appears to be no way to control the name of the folder
+
 3. Enter confirms, Escape cancels
 4. Folder created, added to recents
 
 **Flow B: From Recents home**
 1. User triggers new folder
 2. NSOpenPanel opens to choose parent directory
+> BUG: DOES NOT WORK NO PANEL OPENS AT ALL
+
 3. After selection, navigate to that folder and show inline creation row
 
 ### Implementation
@@ -63,6 +69,8 @@ Current flow creates folders without naming and unclear location.
 
 ### Keyboard
 - CMD+Shift+N — Trigger creation
+> NOT ALLOWED THIS SHORTCUT IS PROTECTED FOR 'CREATE NEW FROM CLIPBOARD' RESOLVE ASAP 
+
 - Enter — Confirm
 - Escape — Cancel
 
@@ -106,8 +114,11 @@ Current flow creates folders without naming and unclear location.
 - Pinned items excluded from Recents display (no duplication)
 - Missing pinned items show "Missing" badge
 
+> BUG: THE SIDEBAR CONTENTS DO NOT UPDATE ON PIN/UNPIN. ONLY UPDATES WHEN RELOADED BY GOING INTO A FOLDER AND BACK OUT OR REOPENING APP
+
 ### Keyboard
 - CMD+D — Toggle pin for selected item
+> DELETE, NO SHORTCUT NEEDED FOR PINNING
 
 ---
 
@@ -179,26 +190,28 @@ No quick way to find files; violates keyboard-first principle.
 ## Testing Checklist
 
 ### New Folder
-- [ ] Create in active folder view
-- [ ] Create from home (picker flow)
-- [ ] Duplicate name handling
-- [ ] Cancel with Escape
+- [FAIL] Create in active folder view
+- [FAIL] Create from home (picker flow)
+- [FAIL] Duplicate name handling
+- [FAIL] Cancel with Escape
 - [ ] Permission denied error
 
 ### Pinning
 - [ ] Pin from context menu
 - [ ] Unpin from hover X
-- [ ] Section displays correctly
+- [FAIL] Section displays correctly
 - [ ] Persists across restart
-- [ ] No duplicates in Recents
+- [OK] No duplicates in Recents
 
 ### CMD+K Search
-- [ ] Opens with CMD+K
-- [ ] Closes with Escape
-- [ ] Keyboard navigation
-- [ ] Enter opens file/folder
-- [ ] Search filters correctly
-- [ ] Empty state displays
+- [OK] Opens with CMD+K
+- [OK] Closes with Escape
+- [OK] Keyboard navigation
+- [OK] Enter opens file/folder
+- [OK] Search filters correctly
+- [OK] Empty state displays
+
+> PROBLEM: NO SEPARATION BETWEEN OPEN TABS AND RECENT FILES AS WAS PLANNED
 
 ---
 

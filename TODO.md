@@ -23,12 +23,14 @@ One space for todos
 
 ### Sidebar (recents-based model)
 **There are analysis docs in the docs folder on this**
-- UI is a little cramped when inside a folder view
-- Need search / CMD+K for quick file finding in recents — will it find files one layer deeper?
+- UI is a little cramped when inside a folder view 
+
+- Need search / CMD+K for quick file finding in recents — will it find files one layer deeper? ✅
+	- CMD+L for links in markdown ✅
 - Consider: persist opened tabs across app sessions (may eliminate need for recent files — show folders only)
 - Consider: "Show in Finder" for currently open file
 
-### File Creation
+### File Creation ✅ TESTED AND COMPLETE
 - CMD+N works (falls back to ~/Documents)
 - Need better UX for choosing file location on create (location picker in FileNamingDialog)
 

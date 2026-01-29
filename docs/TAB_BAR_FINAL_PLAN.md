@@ -16,6 +16,8 @@ Unified CMD+K quick switcher + adaptive tab shrinking + session cleanup.
 
 **Key insight:** CMD+K should search both open tabs AND recent files — same mental model as sidebar search.
 
+> IT IS IMPOSSIBLE TO TEST BECAUSE OPEN TABS ARE BY DEFINITION ALSO RECENT. THE ONLY THING TO DO HERE IS TO HAVE A SEPARATE SECTION OR COLOR IN CMD+K FOR OPEN TABS VS RECENTS. CURRENTLY THERE IS NO UI SEPARATION BETWEEN THE TWO
+
 ---
 
 ## Phase 1: Unified CMD+K Quick Switcher (P0)
@@ -58,9 +60,13 @@ Unified CMD+K quick switcher + adaptive tab shrinking + session cleanup.
 - File type dot becomes primary identifier at small sizes
 - Full filename on hover tooltip
 
+> DOES NOT WORK
+
 ### Overflow Indicator
 - When tabs overflow, show "+N" badge at right edge
 - Click badge opens quick switcher
+
+> DOES NOT WORK
 
 ### Shortcuts
 - CMD+1 through CMD+9 — Select tab by position
@@ -71,21 +77,9 @@ Unified CMD+K quick switcher + adaptive tab shrinking + session cleanup.
 
 ---
 
-## Phase 3: Session Cleanup + Pinning (P2)
+## Session Persistence
 
-### Pinning
-- Right-click tab → "Pin Tab" (or CMD+D)
-- Pinned tabs: show pin icon, stay leftmost
-- Pinned tabs persist across sessions
-
-### Session Behavior
-- On quit: Only persist pinned tabs + unsaved tabs
-- On launch: Start with persisted tabs only
-- No auto-close while running (too surprising)
-
-### Files
-- Modify: `Models/Document/OpenDocument.swift` — Add `isPinned`, `lastAccessedAt`
-- Modify: `ViewModels/DocumentManager.swift` — Pin/unpin methods, persistence
+NO SESSION PERSISTENCE FOR NOW
 
 ---
 
@@ -102,15 +96,6 @@ Unified CMD+K quick switcher + adaptive tab shrinking + session cleanup.
 
 ---
 
-## Estimate
-
-- Phase 1: 2 days
-- Phase 2: 1 day
-- Phase 3: 1 day
-- **Total: 4 days**
-
----
-
 ## Testing
 
 ### Quick Switcher
@@ -121,9 +106,9 @@ Unified CMD+K quick switcher + adaptive tab shrinking + session cleanup.
 - [ ] Escape closes
 
 ### Tab Bar
-- [ ] Tabs shrink at 8+ tabs
-- [ ] Overflow badge shows count
-- [ ] CMD+1-9 selects tabs
+- [FAIL] Tabs shrink at 8+ tabs
+- [FAIL] Overflow badge shows count
+- [OK] CMD+1-9 selects tabs
 - [ ] Tooltip shows full filename
 
 ### Pinning

@@ -46,16 +46,13 @@ When user performs mouse action that has a keyboard shortcut, show subtle toast:
 |-------------|----------|----------|
 | Click Raw/Read toggle | ⌘E | Critical |
 | Click tab close (×) | ⌘W | High |
-| Click tab to switch | ⌘1-9 | High |
-| Click sidebar toggle | ⌘⌃S | Medium |
-| Click "New Document" | ⌘N | Medium |
+| Click filename to copy | ⌘+Ctr+C | High |
+| Click "New Document" | ⌘N + CMD+SHFT+N from clipboard | High |
 
 ### Suppression Rules (Simplified)
 - Same toast shown in last 60 seconds → suppress
 - Any toast shown in last 3 seconds → suppress (global cooldown)
-- User is actively typing → suppress
 - Modal/dialog is open → suppress
-- App just activated (within 500ms) → suppress
 
 **Note:** No mastery tracking. If user finds it annoying, we can add "Don't show hints" preference later.
 
@@ -70,9 +67,12 @@ When user performs mouse action that has a keyboard shortcut, show subtle toast:
 - `Views/Components/ModeToggle.swift` — Trigger toast on click
 - `Views/Components/DocumentTabBar.swift` — Trigger toast on tab actions
 
+> NOTHING APPEARS, IT SEEMS NOT IMPLEMENTED YET AT ALL OR NOT WORKING
 ---
 
 ## Feature 2: Empty State Quick Start (P1)
+
+> NOTHING APPEARS IT SEEMS THIS WAS NOT DONE PLEASE CHECK
 
 ### Concept
 
@@ -114,6 +114,8 @@ Add shortcuts section to welcome screen:
 ---
 
 ## Feature 3: First-Run Onboarding (P2)
+
+> UNSURE HOW TO TEST PLEASE PROVIDE TEST CASES
 
 ### Concept
 
@@ -159,16 +161,19 @@ One-time overlay on first launch:
 
 ## Feature 4: ⌘/ Guide Improvements (P1)
 
+> NOT DONE ?? PLEASE IMPLEMENT
+
 ### Changes
 
 Group shortcuts by task (no filtering):
 
 **Sections:**
-1. **Most Used** — ⌘E, ⌘N, ⌘W, ⌘/
+1. **Most Used** — ⌘E, ⌘N, ⌘W, ⌘/, New from clipboard
 2. **Navigation** — Tab switching, sidebar
 3. **Editing** — Bold, italic, link, code
-4. **Files** — Open, save, close
-5. **View** — Toggle modes, find
+4. **View** — Toggle modes, find
+5. **Files** — Open, save, close
+
 
 ### Implementation
 
@@ -178,6 +183,8 @@ Group shortcuts by task (no filtering):
 ---
 
 ## Feature 5: Help Anchor (P2)
+
+> NOT DONE!!!!!
 
 ### Concept
 
@@ -201,31 +208,6 @@ Subtle persistent "⌘/" hint in bottom-right:
 
 **Modified files:**
 - `ContentView.swift` — Add to overlay
-
----
-
-## Implementation Phases
-
-### Phase 1: MVP (3-4 hrs)
-- ShortcutHintToast component
-- ShortcutHintService with basic suppression
-- Toast trigger for ⌘E (mode toggle)
-- Toast overlay in ContentView
-
-### Phase 2: Empty State (2 hrs)
-- QuickStartSection component
-- Integration into WelcomeView
-
-### Phase 3: Extended Hints (3 hrs)
-- Toast triggers for ⌘W, tab switch, sidebar
-- HelpAnchor component
-- ⌘/ guide grouping
-
-### Phase 4: First-Run (2 hrs)
-- FirstRunOnboarding overlay
-- hasSeenOnboarding persistence
-
-**Total estimate:** 10-11 hours
 
 ---
 

@@ -19,14 +19,16 @@ Native macOS app for reading and editing Markdown and JSON files.
 - ✅ Performance optimizations (async parsing, view caching)
 
 **Recent changes (Jan 28):**
-- Pivoted sidebar from NSOutlineView tree to recents-based model
-- Fixed critical tab-switch document mismatch bug
-- Fixed silent save failures
-- Added filechange monitoring to update content if it is externally changed
-- Added one-click copy + keyboard shortcut for filename
-> TODO: The UI needs work of the 'copied' it does not match the rest of the app. Should be dark and more subtle
+- Filechange monitor to handle externally changed files
+- Pivoted sidebar from file browser to recents
+- UI Improvements
+- Four features have been shipped initial versions and are in testing. Each of these has a FINAL_PLAN.md with details and testing reports/comments
+	1. Sidebar improvements: create new folder, file, pinning, UI improvements
+	2. CMD+K file search across recents and open tabs
+	3. Handling many tabs 
+	4. Keyboard shortcuts guidance: superhuman style contextual guidance, updated CMD+? menu, empty state guidance
 
-
+After testing it appears like implementation has been very incomplete with most things not done
 
 **Active backlog:** See `FEATURE_IDEAS.md` and `BUGS-AND-FINISHES.md`
 
