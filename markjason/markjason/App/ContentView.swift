@@ -7,7 +7,6 @@ struct ContentView: View {
     @State private var showMarkdownGuide = false
     @State private var showKeyboardShortcutsGuide = false
     @State private var searchOverlayViewModel = SearchOverlayViewModel()
-    @State private var shortcutHintService = ShortcutHintService.shared
     @State private var showFirstRunOnboarding = !AppSettings.shared.hasSeenOnboarding
 
     // External file change detection state
@@ -126,7 +125,7 @@ struct ContentView: View {
             }
 
             // Shortcut hint toasts
-            ShortcutHintOverlay(service: shortcutHintService)
+            ShortcutHintOverlay()
 
             // First-run onboarding overlay
             if showFirstRunOnboarding {

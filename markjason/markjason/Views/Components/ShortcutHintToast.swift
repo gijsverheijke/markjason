@@ -34,14 +34,17 @@ struct ShortcutHintToast: View {
 
 /// Overlay container for the toast - positioned in bottom-right
 struct ShortcutHintOverlay: View {
-    @Bindable var service: ShortcutHintService
+    // Access singleton directly - reading @Observable properties in body creates observation
+    private var currentHint: ShortcutHint? {
+        ShortcutHintService.shared.currentHint
+    }
     
     var body: some View {
         VStack {
             Spacer()
             HStack {
                 Spacer()
-                if let hint = service.currentHint {
+                if let hint = currentHint {
                     ShortcutHintToast(hint: hint)
                         .transition(.opacity.combined(with: .move(edge: .trailing)))
                 }
@@ -49,7 +52,7 @@ struct ShortcutHintOverlay: View {
             .padding(.trailing, 16)
             .padding(.bottom, 48) // Above the help anchor
         }
-        .animation(.easeInOut(duration: 0.15), value: service.currentHint)
+        .animation(.easeInOut(duration: 0.15), value: currentHint)
     }
 }
 
