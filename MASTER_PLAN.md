@@ -9,7 +9,7 @@ Native macOS app for reading and editing Markdown and JSON files.
 **Shipped:**
 - ✅ Core app with markdown + JSON + .env support
 - ✅ Syntax highlighting (Highlightr)
-- ✅ Raw/Read mode toggle for markdown, JSON, env
+- ✅ Raw/Read mode/Users/gijsmini/projects/markjason/BRAND.md toggle for markdow/Users/gijsmini/projects/markjason/LEARNINGS.mdn, JSON, env
 - ✅ JSON validation with error location + click-to-jump
 - ✅ JSON Read mode (collapsible tree view)
 - ✅ Sidebar with recents model (folders + files, no tree)

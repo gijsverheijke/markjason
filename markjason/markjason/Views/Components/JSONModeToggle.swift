@@ -7,7 +7,7 @@ struct JSONModeToggle: View {
         HStack(spacing: 8) {
             // Pill toggle
             HStack(spacing: 0) {
-                togglePill(title: "Raw", isSelected: !isReadMode) {
+                togglePill(title: "Edit", isSelected: !isReadMode) {
                     withAnimation(Theme.quickAnimation) {
                         isReadMode = false
                         AppSettings.shared.jsonReadMode = false

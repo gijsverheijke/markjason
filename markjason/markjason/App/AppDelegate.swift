@@ -47,10 +47,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.styleMask.insert(.fullSizeContentView)
         window.isMovableByWindowBackground = true  // Easier window dragging
 
-        // Maximize to fill screen
-        if let screen = window.screen ?? NSScreen.main {
-            window.setFrame(screen.visibleFrame, display: true, animate: false)
-        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -14,7 +14,7 @@ struct ModeToggle: View {
             // Pill toggle
             HStack(spacing: 0) {
                 togglePill(
-                    title: "Raw",
+                    title: "Edit",
                     isSelected: !isRenderMode,
                     accessibilityId: "rawModeButton"
                 ) {
