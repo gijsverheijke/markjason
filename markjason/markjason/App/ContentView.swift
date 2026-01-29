@@ -408,6 +408,9 @@ struct DocumentEditorView: View {
                                             .font(.system(size: 10, weight: .medium))
                                         Text("Copied!")
                                             .font(Theme.uiFont)
+                                        Text("⌃⌘C")
+                                            .font(.system(size: 11, weight: .regular, design: .rounded))
+                                            .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
                                     }
                                     .foregroundColor(Theme.secondaryTextColor)
                                     .padding(.horizontal, 8)
@@ -914,28 +917,34 @@ struct QuickStartShortcut: View {
 struct HelpAnchor: View {
     let onTap: () -> Void
     @State private var isHovering = false
-    
+
     var body: some View {
         VStack {
             Spacer()
             HStack {
                 Spacer()
-                Button(action: onTap) {
-                    Text("⌘/")
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .foregroundColor(isHovering ? Theme.accentColor : Theme.tertiaryTextColor.opacity(0.6))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                .fill(isHovering ? Theme.secondaryBackgroundColor : Color.clear)
-                        )
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("⇧⌘M")
+                        .font(.system(size: 11, weight: .regular, design: .rounded))
+                        .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
+
+                    Button(action: onTap) {
+                        Text("⌘/")
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundColor(isHovering ? Theme.accentColor : Theme.tertiaryTextColor.opacity(0.6))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(
+                                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                    .fill(isHovering ? Theme.secondaryBackgroundColor : Color.clear)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { hovering in
+                        isHovering = hovering
+                    }
+                    .help("Keyboard shortcuts")
                 }
-                .buttonStyle(.plain)
-                .onHover { hovering in
-                    isHovering = hovering
-                }
-                .help("Keyboard shortcuts")
             }
             .padding(.trailing, 16)
             .padding(.bottom, 16)

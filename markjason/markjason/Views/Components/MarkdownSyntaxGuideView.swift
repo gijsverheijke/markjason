@@ -103,6 +103,25 @@ struct MarkdownSyntaxGuideView: View {
                             SyntaxItem(syntax: "---", rendered: "───────────────", style: .rule),
                         ]
                     )
+                    
+                    // Keyboard Shortcuts section
+                    VStack(alignment: .leading, spacing: Theme.mediumPadding) {
+                        Text("Formatting Shortcuts")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.secondaryTextColor)
+                            .textCase(.uppercase)
+                            .tracking(0.5)
+                        
+                        VStack(spacing: Theme.smallPadding) {
+                            shortcutRow(keys: "⌘B", description: "Bold")
+                            shortcutRow(keys: "⌘I", description: "Italic")
+                            shortcutRow(keys: "⌘U", description: "Underline")
+                            shortcutRow(keys: "⇧⌘X", description: "Strikethrough")
+                            shortcutRow(keys: "⌘L", description: "Link")
+                            shortcutRow(keys: "⇧⌘C", description: "Inline code")
+                            shortcutRow(keys: "⌥⇧⌘C", description: "Code block")
+                        }
+                    }
                 }
                 .padding(Theme.largePadding)
             }
@@ -186,6 +205,32 @@ struct MarkdownSyntaxGuideView: View {
                         .fill(Theme.backgroundColor)
                 )
         }
+    }
+    
+    private func shortcutRow(keys: String, description: String) -> some View {
+        HStack {
+            Text(description)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.primaryTextColor)
+            
+            Spacer()
+            
+            Text(keys)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundColor(Theme.accentColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Theme.tertiaryBackgroundColor)
+                )
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, Theme.mediumPadding)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .fill(Theme.backgroundColor)
+        )
     }
     
     @ViewBuilder

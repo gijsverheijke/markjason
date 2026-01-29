@@ -128,7 +128,7 @@ struct FileBrowserView: View {
 
     private var pinnedSection: some View {
         Group {
-            sectionHeader("Pinned")
+            sectionHeader("Pinned", shortcutHint: "⌘D")
             ForEach(store.pins) { entry in
                 PinnedItemRow(
                     entry: entry,
@@ -187,12 +187,19 @@ struct FileBrowserView: View {
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
+    private func sectionHeader(_ title: String, shortcutHint: String? = nil) -> some View {
         HStack {
             Text(title.uppercased())
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(Theme.tertiaryTextColor)
                 .tracking(1.2)
+
+            if let hint = shortcutHint {
+                Text(hint)
+                    .font(.system(size: 11, weight: .regular, design: .rounded))
+                    .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
+            }
+
             Spacer()
         }
         .padding(.top, Theme.smallPadding)

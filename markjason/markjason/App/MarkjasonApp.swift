@@ -121,7 +121,7 @@ struct MarkjasonApp: App {
                         NotificationCenter.default.post(name: .jumpToJSONError, object: doc.id)
                     }
                 }
-                .keyboardShortcut("j", modifiers: [.command, .shift])
+                .keyboardShortcut("j", modifiers: [.command, .option])
                 .disabled(documentManager.selectedDocument?.documentType != .json)
 
                 Button("Find...") {

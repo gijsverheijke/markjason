@@ -69,8 +69,12 @@ struct KeyboardShortcutsGuideView: View {
                         shortcuts: [
                             ShortcutItem(keys: "⌘B", description: "Bold (**text**)"),
                             ShortcutItem(keys: "⌘I", description: "Italic (*text*)"),
+                            ShortcutItem(keys: "⌘U", description: "Underline"),
+                            ShortcutItem(keys: "⇧⌘X", description: "Strikethrough"),
                             ShortcutItem(keys: "⌘L", description: "Insert link"),
-                            ShortcutItem(keys: "⌘`", description: "Inline code (`code`)"),
+                            ShortcutItem(keys: "⇧⌘C", description: "Inline code (`code`)"),
+                            ShortcutItem(keys: "⌥⇧⌘C", description: "Code block"),
+                            ShortcutItem(keys: "⌥⌘J", description: "Jump to JSON error"),
                         ]
                     )
                     

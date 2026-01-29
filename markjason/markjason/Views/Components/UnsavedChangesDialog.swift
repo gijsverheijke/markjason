@@ -60,7 +60,6 @@ struct UnsavedChangesDialog: View {
                     onDontSave()
                 }
                 .buttonStyle(DestructiveButtonStyle())
-                .keyboardShortcut("d", modifiers: .command)
                 
                 Button("Cancel") {
                     onCancel()

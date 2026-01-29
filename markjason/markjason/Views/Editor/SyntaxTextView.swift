@@ -565,15 +565,27 @@ class SyntaxHighlightingTextView: NSTextView {
             return true
         }
 
-        // Cmd+Shift+K → Inline Code (`code`)
-        if flags == [.command, .shift] && key == "k" {
+        // Cmd+Option+Shift+C → Code Block (```...```)
+        if flags == [.command, .option, .shift] && key == "c" {
+            insertCodeBlock()
+            return true
+        }
+
+        // Cmd+Shift+C → Inline Code (`code`)
+        if flags == [.command, .shift] && key == "c" {
             insertMarkdownSyntax(prefix: "`", suffix: "`")
             return true
         }
 
-        // Cmd+Shift+C → Code Block (```...```)
-        if flags == [.command, .shift] && key == "c" {
-            insertCodeBlock()
+        // Cmd+U → Underline (<u>text</u>)
+        if flags == .command && key == "u" {
+            insertMarkdownSyntax(prefix: "<u>", suffix: "</u>")
+            return true
+        }
+
+        // Cmd+Shift+X → Strikethrough (~~text~~)
+        if flags == [.command, .shift] && key == "x" {
+            insertMarkdownSyntax(prefix: "~~", suffix: "~~")
             return true
         }
 

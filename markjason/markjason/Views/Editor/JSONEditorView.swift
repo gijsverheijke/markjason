@@ -33,10 +33,16 @@ struct JSONEditorView: View {
                 .foregroundColor(Theme.errorColor)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("JSON Error")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(Theme.primaryTextColor)
-                
+                HStack(spacing: 8) {
+                    Text("JSON Error")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(Theme.primaryTextColor)
+
+                    Text("⌥⌘J")
+                        .font(.system(size: 11, weight: .regular, design: .rounded))
+                        .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
+                }
+
                 Text(error.displayMessage)
                     .font(.system(size: 13))
                     .foregroundColor(Theme.secondaryTextColor)
