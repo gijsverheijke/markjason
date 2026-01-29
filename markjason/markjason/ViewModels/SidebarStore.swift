@@ -41,11 +41,11 @@ class SidebarStore {
     }
 
     private func persistRecents() {
-        saveEntries(recents, forKey: recentKey)
+        saveEntriesAsync(recents, forKey: recentKey)
     }
 
     private func persistPins() {
-        saveEntries(pins, forKey: pinnedKey)
+        saveEntriesAsync(pins, forKey: pinnedKey)
     }
 
     func addRecent(url: URL, isDirectory: Bool) {
@@ -77,10 +77,10 @@ class SidebarStore {
     }
 
     func togglePin(url: URL, isDirectory: Bool) {
-        let bookmarkData = makeBookmarkData(for: url)
         if let index = pins.firstIndex(where: { $0.path == url.path }) {
             pins.remove(at: index)
         } else {
+            let bookmarkData = makeBookmarkData(for: url)
             pins.insert(SidebarEntry(url: url, isDirectory: isDirectory, bookmarkData: bookmarkData), at: 0)
             if pins.count > maxPins {
                 pins = Array(pins.prefix(maxPins))
@@ -148,6 +148,15 @@ class SidebarStore {
     private func saveEntries(_ items: [SidebarEntry], forKey key: String) {
         if let data = try? JSONEncoder().encode(items) {
             UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+
+    private func saveEntriesAsync(_ items: [SidebarEntry], forKey key: String) {
+        let itemsToEncode = items
+        DispatchQueue.global(qos: .utility).async {
+            if let data = try? JSONEncoder().encode(itemsToEncode) {
+                UserDefaults.standard.set(data, forKey: key)
+            }
         }
     }
 

@@ -19,15 +19,13 @@ class FileTreeNode: NSObject {
     /// Stable identity for NSOutlineView persistence
     var persistentID: String { url.path }
 
-    init(url: URL) {
+    /// Initialize with pre-fetched isDirectory to avoid N+1 fileExists() calls
+    init(url: URL, isDirectory: Bool) {
         self.url = url
         self.name = url.lastPathComponent
+        self.isDirectory = isDirectory
 
-        var isDir: ObjCBool = false
-        FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
-        self.isDirectory = isDir.boolValue
-
-        if isDir.boolValue {
+        if isDirectory {
             self.fileType = nil
             self.isSupportedFile = false
         } else {
@@ -49,6 +47,13 @@ class FileTreeNode: NSObject {
         }
 
         super.init()
+    }
+
+    /// Convenience initializer that checks isDirectory via fileExists (for root nodes)
+    convenience init(url: URL) {
+        var isDir: ObjCBool = false
+        FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+        self.init(url: url, isDirectory: isDir.boolValue)
     }
 
     var hasChildren: Bool {
@@ -83,10 +88,11 @@ class FileTreeNode: NSObject {
             return
         }
 
-        // Filter and sort children
+        // Filter and sort children - use prefetched isDirectory from resourceValues
         let items = contents
             .compactMap { url -> FileTreeNode? in
-                let node = FileTreeNode(url: url)
+                let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
+                let node = FileTreeNode(url: url, isDirectory: isDir)
                 // Only include directories and supported files
                 if node.isDirectory || node.isSupportedFile {
                     return node
