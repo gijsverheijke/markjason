@@ -46,7 +46,7 @@ struct FileBrowserView: View {
     }
 
     private var headerView: some View {
-        HStack(spacing: Theme.smallPadding) {
+        HStack(spacing: 0) {
             if isHome {
                 Text("My Stuff")
                     .font(Theme.sidebarFont)
@@ -66,6 +66,8 @@ struct FileBrowserView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Back to Home")
+                
+                Spacer().frame(width: 12) // More space between back button and name
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(url.lastPathComponent)
@@ -81,16 +83,6 @@ struct FileBrowserView: View {
             }
 
             Spacer()
-
-            Button {
-                controller.openFolderPicker()
-            } label: {
-                Image(systemName: "folder")
-                    .foregroundColor(Theme.tertiaryTextColor)
-                    .font(.system(size: 11))
-            }
-            .buttonStyle(.plain)
-            .help("Open folder")
         }
         .padding(.horizontal, Theme.mediumPadding)
         .padding(.vertical, Theme.mediumPadding)
@@ -363,6 +355,17 @@ struct FileBrowserView: View {
             }
             
             Spacer()
+            
+            // Open folder button
+            Button {
+                controller.openFolderPicker()
+            } label: {
+                Image(systemName: "folder")
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .font(.system(size: 12))
+            }
+            .buttonStyle(.plain)
+            .help("Open folder")
             
             // New file/folder menu
             Menu {
