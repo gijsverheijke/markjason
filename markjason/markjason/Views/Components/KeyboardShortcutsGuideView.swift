@@ -35,65 +35,66 @@ struct KeyboardShortcutsGuideView: View {
             
             // Content
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.largePadding) {
+                VStack(alignment: .leading, spacing: 0) {
+                    // MARK: - Most Used
                     shortcutSection(
-                        title: "File",
+                        title: "Most Used",
                         shortcuts: [
+                            ShortcutItem(keys: "⌘E", description: "Toggle Preview/Raw mode"),
                             ShortcutItem(keys: "⌘N", description: "New file"),
                             ShortcutItem(keys: "⌘⇧N", description: "New from Clipboard"),
-                            ShortcutItem(keys: "⌘S", description: "Save"),
-                            ShortcutItem(keys: "⌘⇧S", description: "Save As..."),
                             ShortcutItem(keys: "⌘W", description: "Close tab"),
-                            ShortcutItem(keys: "⌘⌃C", description: "Copy filename"),
+                            ShortcutItem(keys: "⌘/", description: "Keyboard Shortcuts"),
                         ]
                     )
                     
+                    sectionDivider()
+                    
+                    // MARK: - Navigation
                     shortcutSection(
-                        title: "Tab Navigation",
+                        title: "Navigation",
                         shortcuts: [
-                            ShortcutItem(keys: "⌘⇧]", description: "Next tab"),
+                            ShortcutItem(keys: "⌘K", description: "Quick Open"),
                             ShortcutItem(keys: "⌘⇧[", description: "Previous tab"),
+                            ShortcutItem(keys: "⌘⇧]", description: "Next tab"),
                             ShortcutItem(keys: "⌘1-9", description: "Switch to tab 1-9"),
                         ]
                     )
                     
-                    shortcutSection(
-                        title: "View",
-                        shortcuts: [
-                            ShortcutItem(keys: "⌘E", description: "Toggle Preview/Raw mode (Markdown)"),
-                            ShortcutItem(keys: "⌘⌃S", description: "Toggle sidebar"),
-                            ShortcutItem(keys: "⌘⇧R", description: "Rename current file"),
-                        ]
-                    )
+                    sectionDivider()
                     
+                    // MARK: - Editing
                     shortcutSection(
                         title: "Editing",
                         shortcuts: [
-                            ShortcutItem(keys: "⌘Z", description: "Undo"),
-                            ShortcutItem(keys: "⌘⇧Z", description: "Redo"),
-                            ShortcutItem(keys: "⌘C", description: "Copy"),
-                            ShortcutItem(keys: "⌘X", description: "Cut"),
-                            ShortcutItem(keys: "⌘V", description: "Paste"),
-                            ShortcutItem(keys: "⌘A", description: "Select All"),
-                        ]
-                    )
-                    
-                    shortcutSection(
-                        title: "Markdown Editing",
-                        shortcuts: [
                             ShortcutItem(keys: "⌘B", description: "Bold (**text**)"),
                             ShortcutItem(keys: "⌘I", description: "Italic (*text*)"),
-                            ShortcutItem(keys: "⌘L", description: "Insert link ([text](url))"),
-                            ShortcutItem(keys: "⌘⇧K", description: "Inline code (`code`)"),
-                            ShortcutItem(keys: "⌘⇧C", description: "Code block (``` fences)"),
+                            ShortcutItem(keys: "⌘L", description: "Insert link"),
+                            ShortcutItem(keys: "⌘`", description: "Inline code (`code`)"),
                         ]
                     )
                     
+                    sectionDivider()
+                    
+                    // MARK: - View
                     shortcutSection(
-                        title: "Help",
+                        title: "View",
                         shortcuts: [
+                            ShortcutItem(keys: "⌘F", description: "Find in file"),
+                            ShortcutItem(keys: "⌘\\", description: "Toggle sidebar"),
                             ShortcutItem(keys: "⌘⇧M", description: "Markdown Syntax Guide"),
-                            ShortcutItem(keys: "⌘/", description: "Keyboard Shortcuts (this guide)"),
+                        ]
+                    )
+                    
+                    sectionDivider()
+                    
+                    // MARK: - Files
+                    shortcutSection(
+                        title: "Files",
+                        shortcuts: [
+                            ShortcutItem(keys: "⌘O", description: "Open file"),
+                            ShortcutItem(keys: "⌘S", description: "Save"),
+                            ShortcutItem(keys: "⌘⇧S", description: "Save As..."),
                         ]
                     )
                 }
@@ -136,12 +137,12 @@ struct KeyboardShortcutsGuideView: View {
     }
     
     private func shortcutSection(title: String, shortcuts: [ShortcutItem]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.mediumPadding) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(Theme.secondaryTextColor)
-                .textCase(.uppercase)
-                .tracking(0.5)
+        VStack(alignment: .leading, spacing: Theme.smallPadding) {
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(Theme.tertiaryTextColor)
+                .tracking(1.2)
+                .padding(.bottom, 4)
             
             VStack(spacing: 2) {
                 ForEach(shortcuts, id: \.keys) { shortcut in
@@ -149,6 +150,12 @@ struct KeyboardShortcutsGuideView: View {
                 }
             }
         }
+    }
+    
+    private func sectionDivider() -> some View {
+        Divider()
+            .background(Theme.dividerColor)
+            .padding(.vertical, Theme.mediumPadding)
     }
     
     private func shortcutRow(_ shortcut: ShortcutItem) -> some View {
