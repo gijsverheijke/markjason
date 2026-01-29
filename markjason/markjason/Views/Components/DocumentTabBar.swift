@@ -43,7 +43,7 @@ struct DocumentTabBar: View {
                     ? max(1, Int((adjustedWidth + tabSpacing) / (tabWidth + tabSpacing)))
                     : 0
                 let visibleTabLimit = min(totalTabs, maxVisibleTabs)
-                
+
                 HStack(spacing: 2) {
                     ForEach(Array(documentManager.openDocuments.prefix(visibleTabLimit))) { doc in
                         DocumentTab(
@@ -74,10 +74,11 @@ struct DocumentTabBar: View {
                             }
                         )
                     }
-
-                    Spacer()
                 }
                 .padding(.horizontal, Theme.smallPadding)
+                .padding(.trailing, 4) // Extra space so LED glow isn't clipped
+                .frame(width: geometry.size.width, alignment: .leading)
+                .clipped()
                 .onAppear {
                     visibleTabCount = visibleTabLimit
                 }
@@ -283,11 +284,13 @@ struct DocumentTab: View, Equatable {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
+        .frame(width: tabWidth)
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)
                 .fill(isSelected ? Theme.secondaryBackgroundColor : (isHovering ? Theme.secondaryBackgroundColor.opacity(0.5) : Color.clear))
         )
         .contentShape(Rectangle())
+        .help(document.displayName)
         .simultaneousGesture(
             TapGesture()
                 .onEnded { _ in
@@ -302,8 +305,6 @@ struct DocumentTab: View, Equatable {
             }
             isHovering = hovering
         }
-        .frame(width: tabWidth)
-        .help(document.displayName) // Tooltip with full filename on hover
         .contextMenu {
             if canRename {
                 Button("Rename...") {
