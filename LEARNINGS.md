@@ -49,3 +49,4 @@ ContentView.swift is at the edge of Swift type-checker limits (~1000 lines). Don
 - Copy-as-image feedback is now a toolbar LED next to the filename (DocumentToolbar), driven by `.showCopyFeedback`; keep it static text and don’t move it into MarkdownPreviewView.
 - DocumentToolbar is a separate `View` struct to create a new type-checking boundary; moving the toolbar out of `DocumentEditorView` avoids compiler limits while keeping the “row of lights” UX.
 - Copy-as-image capture now uses `bitmapImageRepForCachingDisplay` + `cacheDisplay` to preserve flipped coordinates (avoids upside-down output) and captures full `textView.bounds.width` instead of a fixed 860pt width.
+- Replaced deprecated NSView.canDraw checks with window visibility (isHiddenOrHasHiddenAncestor) in Markdown preview copy-as-image guard.

@@ -207,7 +207,7 @@ struct ContentView: View {
             // Stop watching old document
             FileWatcherService.shared.stopWatching()
 
-            if let newId = newId,
+            if newId != nil,
                let document = documentManager.selectedDocument {
                 // Check if file changed while inactive (when switching tabs)
                 if documentManager.checkFileChanged(document: document) {

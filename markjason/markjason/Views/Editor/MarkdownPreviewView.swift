@@ -426,7 +426,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private func copyAsImage() {
             guard let textView = textView,
                   let window = textView.window,
-                  textView.canDraw else {
+                  !textView.isHiddenOrHasHiddenAncestor else {
                 showFeedback("Preview not ready", isError: true)
                 return
             }

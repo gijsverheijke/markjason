@@ -1,9 +1,7 @@
 # markjason TODO
 
 ## Bugs
-- See `Tab bar` below
-
-> a quote
+- Hover tooltips do not show at all. Tab bar, mini shortcuts 
 ---
 
 ## Remaining Work
@@ -17,16 +15,9 @@
 
 ## Features in progress
 
-### Tab Bar
-- ⚠️ At some point, the +N element shows up, at the correct time, but if I add even more tabs then, it flows off the screen
-- ⚠️ DOES NOT WORK | Tooltip shows full filename on hover
-
 ---
 
 ## Backlog
-
-### Copy as Image from read mode (Export to WhatsApp)
-`Cmd+Shift+C` — Render markdown as styled image, copy to clipboard.
 
 ### Scratchpad Browser
 Sidebar section showing all files in scratchpad folder. Deferred.

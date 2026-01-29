@@ -18,7 +18,7 @@ Native macOS app for reading and editing Markdown and JSON files.
 - ✅ Scratchpad feature (Cmd+Shift+N paste from clipboard)
 - ✅ Performance optimizations (async parsing, view caching)
 
-**Recent changes (Jan 28):**
+**Recent changes (Jan 29):**
 - Filechange monitor to handle externally changed files
 - Pivoted sidebar from file browser to recents
 - UI Improvements
@@ -30,7 +30,22 @@ Native macOS app for reading and editing Markdown and JSON files.
 - Architecture change in autoSave to resolve a list of fundamental problems with failing silently
 
 **Current status - 29 Jan afternoon**
-Working on shortcut toasts, option to remove items from recent list, and bugs and finishing touches as they come up. 
+Completed all remaining features: 
+- Tab bar fixes, 
+- Shortcut guidance
+- Remove recents from sidebar
+- Create new folder/file fixes
+- UI improvements, Apollo stype indicators
+- Fixed Read mode block quotes
+- Fixed auto-save, refactored system to have one source of truth
+- Tab bar improvements, shrinking, counter
+- Copy as image from readview for markdown
+- Cleared build warnings
+
+Next steps: 
+1. Simplify and optimize code without changing any functionality or UI
+2. Improve performance of the app
+
 
 **Active backlog:** See `FEATURE_IDEAS.md` and `BUGS-AND-FINISHES.md`
 
