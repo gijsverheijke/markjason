@@ -3,7 +3,7 @@
 Date: 2026-01-27
 Audience: markjason contributors
 
-This spec translates the current discoverability plan and brand principles into concrete, buildable UX that feels native, calm, and fast. It is written to align with:
+This spec translates the current discoverability plan and brand principles /Users/gijspro/devprojects/test-3.envinto concrete, buildable UX that feels native, calm, and fast. It is written to align with:
 - Dark mode only
 - Performance-first UI
 - Typography-forward aesthetic

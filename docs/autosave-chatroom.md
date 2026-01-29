@@ -92,7 +92,7 @@ private func performSave() {
 **Problems:**
 1. `performSave()` doesn't know if `saveAction()` succeeded or failed
 2. State transitions to `.saved` after 0.2s regardless of actual save result
-3. The alert shows, but the indicator misleadingly shows "saved" (green checkmark)
+3. The alert shows (NO IT DOESN'T THERE IS NO ALERT WHEN BUG 1 HAPPENS), but the indicator misleadingly shows "saved" (green checkmark)
 
 **Missing feedback scenarios:**
 - Disk full → alert shows, but indicator shows ✓ saved
