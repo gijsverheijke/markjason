@@ -102,7 +102,7 @@ struct MarkjasonApp: App {
                 Button("Toggle Read Mode") {
                     if let doc = documentManager.selectedDocument {
                         if doc.documentType == .markdown {
-                            withAnimation(Theme.defaultAnimation) {
+                            withAnimation(Theme.quickAnimation) {
                                 doc.toggleRenderMode()
                             }
                         } else if doc.documentType == .json {

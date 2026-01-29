@@ -522,9 +522,6 @@ struct MarkdownRenderedText: NSViewRepresentable {
             renderTask?.cancel()
 
             renderTask = Task { [weak self] in
-                // Small yield to let tab switch complete first
-                try? await Task.sleep(nanoseconds: 10_000_000)  // 10ms
-                
                 guard !Task.isCancelled else { return }
                 
                 // Heavy rendering happens OFF main thread
@@ -563,7 +560,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 }
 
                 if anchor.sourceLine > 1 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                    DispatchQueue.main.async { [weak self] in
                         self?.scrollToAnchor(anchor)
                         self?.fadeInIfNeeded()
                     }
