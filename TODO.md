@@ -2,18 +2,12 @@
 
 ## Bugs
 - Hover tooltips do not show at all. Tab bar, mini shortcuts 
----
-
 ## Remaining Work
-
 ### SMALL IMPROVEMENTS
 - Hover on filename in Toolbar, filepath appears in animated manner
 
-
 ### UI
 - All good for now
-
----
 
 ## Backlog
 
@@ -28,15 +22,14 @@ For AI users using Markdown as prompts, it will be helpful to get a feel for how
 
 ---
 
-## Performance (deferred)
+## Performance
 
 ### How many recents and tabs should we allow?
 - There is a low cap for number of files in recents. This also affects CMD+K when many tabs are open. What is a realistic max? See performance....
 Should there be a limit on the number of open tabs? If so what should it be? 
 
 ### RAM use has sneakily inflated 
-Now ~150MB with just 1 tab open, max number of recents. 
-- Identify opportunities to save without impacting performance
+Has been improved from 220MB with 3 tabs to 100MB with 6 tabs
 
 ### JSONReadView Optimizations
 See `docs/archive/PERFORMANCE_SIMPLICITY_REVIEW.md`
