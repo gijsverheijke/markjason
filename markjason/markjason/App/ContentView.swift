@@ -167,6 +167,7 @@ struct ContentView: View {
             }
 
         }
+        .animation(Theme.quickAnimation, value: showFirstRunOnboarding)
         .animation(Theme.quickAnimation, value: showMarkdownGuide)
         .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
         .animation(Theme.quickAnimation, value: searchOverlayViewModel.isVisible)
