@@ -10,13 +10,15 @@
 ### Sidebar polish
 - UI is a little cramped when inside a folder view (see proposals below)
 
+### Keyboard shortcuts
+- Verify and list all existing shortcuts in the codebase
+
 ---
 
-## Completed ✅
 
 ### User Guidance & Onboarding
 - ✅ Help Anchor (⌘/ hint in bottom-right)
-- ✅ Welcome screen Quick Start shortcuts
+- ✅ Welcome screen Quick Start shortcuts -> Change to CMD+SHFT+V`
 - ✅ Shortcut Hint Toasts ("Next time, press ⌘E")
 - ✅ Keyboard shortcuts guide grouped by task (5 sections)
 - ✅ First-run onboarding overlay
@@ -44,19 +46,6 @@
 
 ## Sidebar UI Proposals (not yet implemented)
 
-**Problem:** Sidebar feels cramped in folder view.
-
-**Option A: Collapsible Density Toggle**
-Toggle between Compact (12px) and Comfortable (20px) row heights.
-
-**Option B: Responsive Spacing**
-Auto-adjust based on item count (<10 items = comfortable, >30 = compact).
-
-**Option C: Increase Base Padding (Recommended)**
-Just increase padding: row 6px→10px, section headers 8px→14px, icon gap 6px→8px.
-
-**Option D: Two-Line Rows for Folders**
-Show folder name + path/item count on second line.
 
 ---
 
