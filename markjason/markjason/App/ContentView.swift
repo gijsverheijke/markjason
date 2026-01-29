@@ -488,7 +488,7 @@ struct DocumentEditorView: View {
                     do {
                         try document.text.write(to: url, atomically: true, encoding: .utf8)
                         document.hasUnsavedChanges = false
-                        document.originalText = document.text
+                        document.originalHash = document.text.hashValue
                         DocumentManager.shared.updateFileTracking(for: document)
                         autoSaveService.savingComplete()
                     } catch {
@@ -604,7 +604,7 @@ struct DocumentEditorView: View {
                     try newText.write(to: url, atomically: true, encoding: .utf8)
                     // ONLY place that sets hasUnsavedChanges = false - AFTER confirmed disk write
                     document.hasUnsavedChanges = false
-                    document.originalText = newText
+                    document.originalHash = newText.hashValue
                     // Update file tracking after save to prevent false external change detection
                     DocumentManager.shared.updateFileTracking(for: document)
                     autoSaveService.savingComplete()

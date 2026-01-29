@@ -69,7 +69,7 @@ class DocumentManager {
                 guard document.loadToken == loadToken else { return }
                 if document.isLoading && !document.hasUnsavedChanges {
                     document.text = text
-                    document.originalText = text
+                    document.originalHash = text.hashValue
                 }
                 document.isLoading = false
 
@@ -168,7 +168,7 @@ class DocumentManager {
         )
         document.isRenderMode = false // Force RAW mode for new files
         document.hasUnsavedChanges = false
-        document.originalText = initialContent
+        document.originalHash = initialContent.hashValue
 
         openDocuments.append(document)
         selectedDocumentId = document.id
@@ -343,7 +343,7 @@ class DocumentManager {
             documentType: documentType
         )
         document.hasUnsavedChanges = !autoSaveEnabled  // Unsaved if no file
-        document.originalText = clipboardString
+        document.originalHash = clipboardString.hashValue
         document.needsRenamePrompt = autoSaveEnabled  // Only show badge if saved to disk
 
         // Check if markdown content looks like ENV (suggest but don't auto-apply)
@@ -539,7 +539,7 @@ class DocumentManager {
             do {
                 try document.text.write(to: url, atomically: true, encoding: .utf8)
                 document.hasUnsavedChanges = false
-                document.originalText = document.text
+                document.originalHash = document.text.hashValue
                 // Update file tracking after save to prevent false external change detection
                 updateFileTracking(for: document)
             } catch {
@@ -574,7 +574,7 @@ class DocumentManager {
                     try document.text.write(to: url, atomically: true, encoding: .utf8)
                     document.url = url
                     document.hasUnsavedChanges = false
-                    document.originalText = document.text
+                    document.originalHash = document.text.hashValue
                     // Update file tracking after save
                     self?.updateFileTracking(for: document)
                 } catch {
@@ -643,7 +643,7 @@ class DocumentManager {
                 NotificationCenter.default.post(name: .documentWillReload, object: id)
 
                 document.text = text
-                document.originalText = text
+                document.originalHash = text.hashValue
                 document.hasUnsavedChanges = false
                 document.reloadToken = UUID()
                 document.objectWillChange.send()
@@ -683,7 +683,7 @@ class OpenDocument: Identifiable, ObservableObject {
     var text: String
     var documentType: DocumentType
     var hasUnsavedChanges: Bool = false
-    var originalText: String
+    var originalHash: Int
     var isLoading: Bool = false
     var loadToken: UUID = UUID()
     var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
@@ -721,7 +721,7 @@ class OpenDocument: Identifiable, ObservableObject {
         self.url = url
         self.text = text
         self.documentType = documentType
-        self.originalText = text
+        self.originalHash = text.hashValue
     }
     
     deinit {
@@ -773,6 +773,6 @@ class OpenDocument: Identifiable, ObservableObject {
             isLoading = false
         }
         text = newText
-        hasUnsavedChanges = text != originalText
+        hasUnsavedChanges = text.hashValue != originalHash
     }
 }
