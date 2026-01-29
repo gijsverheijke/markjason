@@ -1,13 +1,9 @@
 import SwiftUI
 
 struct ModeToggle: View {
-    @Binding var isRenderMode: Bool
-    var documentId: UUID?
-
-    private var document: OpenDocument? {
-        guard let docId = documentId else { return nil }
-        return DocumentManager.shared.openDocuments.first(where: { $0.id == docId })
-    }
+    @Binding var isReadMode: Bool
+    var onToggle: ((Bool) -> Void)?
+    var accessibilityId: String = "modeToggle"
 
     var body: some View {
         HStack(spacing: 8) {
@@ -15,38 +11,39 @@ struct ModeToggle: View {
             HStack(spacing: 0) {
                 togglePill(
                     title: "Edit",
-                    isSelected: !isRenderMode,
-                    accessibilityId: "rawModeButton"
+                    isSelected: !isReadMode,
+                    accessibilityId: "editModeButton"
                 ) {
-                    toggleMode(toRenderMode: false)
+                    toggleMode(toReadMode: false)
                 }
 
                 togglePill(
                     title: "Read",
-                    isSelected: isRenderMode,
+                    isSelected: isReadMode,
                     accessibilityId: "readModeButton"
                 ) {
-                    toggleMode(toRenderMode: true)
+                    toggleMode(toReadMode: true)
                 }
             }
             .background(
                 RoundedRectangle(cornerRadius: 5)
                     .fill(Theme.tertiaryBackgroundColor.opacity(0.4))
             )
-            
+
             // Keyboard shortcut hint
             Text("⌘E")
                 .font(.system(size: 11, weight: .regular, design: .rounded))
                 .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
         }
-        .accessibilityIdentifier("modeToggle")
+        .accessibilityIdentifier(accessibilityId)
     }
 
-    private func toggleMode(toRenderMode: Bool) {
-        guard isRenderMode != toRenderMode else { return }
+    private func toggleMode(toReadMode: Bool) {
+        guard isReadMode != toReadMode else { return }
 
         withAnimation(Theme.quickAnimation) {
-            document?.toggleRenderMode()
+            isReadMode = toReadMode
+            onToggle?(toReadMode)
         }
     }
 
@@ -57,12 +54,12 @@ struct ModeToggle: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text(title.uppercased())  // Apollo uppercase style
+            Text(title.uppercased())
                 .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
                 .foregroundColor(
                     isSelected
-                        ? Theme.backgroundColor  // Dark text when lit
-                        : Theme.tertiaryTextColor       // Muted when off
+                        ? Theme.backgroundColor
+                        : Theme.tertiaryTextColor
                 )
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -73,14 +70,15 @@ struct ModeToggle: View {
                 .apolloGlow(isLit: isSelected)
         }
         .buttonStyle(.plain)
+        .contentShape(Rectangle())
         .accessibilityIdentifier(accessibilityId)
     }
 }
 
 #Preview {
     VStack(spacing: 20) {
-        ModeToggle(isRenderMode: .constant(false), documentId: nil)
-        ModeToggle(isRenderMode: .constant(true), documentId: nil)
+        ModeToggle(isReadMode: .constant(false))
+        ModeToggle(isReadMode: .constant(true))
     }
     .padding()
     .background(Theme.secondaryBackgroundColor)

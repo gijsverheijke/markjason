@@ -64,18 +64,16 @@
 		AAA00001072 /* MarkdownSyntaxGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002072 /* MarkdownSyntaxGuideView.swift */; };
 		AAA00001073 /* KeyboardShortcutsGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002073 /* KeyboardShortcutsGuideView.swift */; };
 		AAA00001100 /* UnsavedChangesDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002100 /* UnsavedChangesDialog.swift */; };
-		AAAFRONB001 /* FirstRunOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFRONB002 /* FirstRunOnboarding.swift */; };
 		AAA193B0A18103 /* JSONReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62102 /* JSONReadView.swift */; };
 		AAA193B0A18104 /* FindBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62103 /* FindBarView.swift */; };
 		AAA193B0A18105 /* EditorFindOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62104 /* EditorFindOverlay.swift */; };
-		AAAB404327A101 /* JSONModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAF23CEB51100 /* JSONModeToggle.swift */; };
+		AAABLKQLM001 /* BlockquoteLayoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAABLKQLM002 /* BlockquoteLayoutManager.swift */; };
 		AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAACURSOR002 /* ArrowCursorWrapper.swift */; };
 		AAAENV001 /* EnvReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENV002 /* EnvReadView.swift */; };
 		AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVSUG002 /* EnvSuggestionBanner.swift */; };
-		AAAENVTOG001 /* EnvModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVTOG002 /* EnvModeToggle.swift */; };
 		AAAEXTCHG001 /* ExternalChangeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAEXTCHG002 /* ExternalChangeBanner.swift */; };
 		AAAFILEWAT001 /* FileWatcherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFILEWAT002 /* FileWatcherService.swift */; };
-		AAABLKQLM001 /* BlockquoteLayoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAABLKQLM002 /* BlockquoteLayoutManager.swift */; };
+		AAAFRONB001 /* FirstRunOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFRONB002 /* FirstRunOnboarding.swift */; };
 		AAALOGO001 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAALOGO002 /* LogoView.swift */; };
 		AAASRCHOV001 /* SearchOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHOV002 /* SearchOverlayView.swift */; };
 		AAASRCHRW001 /* SearchResultRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHRW002 /* SearchResultRow.swift */; };
@@ -167,18 +165,16 @@
 		AAA00002072 /* MarkdownSyntaxGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownSyntaxGuideView.swift; sourceTree = "<group>"; };
 		AAA00002073 /* KeyboardShortcutsGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcutsGuideView.swift; sourceTree = "<group>"; };
 		AAA00002100 /* UnsavedChangesDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsavedChangesDialog.swift; sourceTree = "<group>"; };
-		AAAFRONB002 /* FirstRunOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunOnboarding.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62103 /* FindBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBarView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62104 /* EditorFindOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFindOverlay.swift; sourceTree = "<group>"; };
+		AAABLKQLM002 /* BlockquoteLayoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockquoteLayoutManager.swift; sourceTree = "<group>"; };
 		AAACURSOR002 /* ArrowCursorWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrowCursorWrapper.swift; sourceTree = "<group>"; };
 		AAAENV002 /* EnvReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvReadView.swift; sourceTree = "<group>"; };
 		AAAENVSUG002 /* EnvSuggestionBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvSuggestionBanner.swift; sourceTree = "<group>"; };
-		AAAENVTOG002 /* EnvModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvModeToggle.swift; sourceTree = "<group>"; };
 		AAAEXTCHG002 /* ExternalChangeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalChangeBanner.swift; sourceTree = "<group>"; };
-		AAAF23CEB51100 /* JSONModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONModeToggle.swift; sourceTree = "<group>"; };
 		AAAFILEWAT002 /* FileWatcherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcherService.swift; sourceTree = "<group>"; };
-		AAABLKQLM002 /* BlockquoteLayoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockquoteLayoutManager.swift; sourceTree = "<group>"; };
+		AAAFRONB002 /* FirstRunOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunOnboarding.swift; sourceTree = "<group>"; };
 		AAALOGO002 /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		AAASRCHOV002 /* SearchOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchOverlayView.swift; sourceTree = "<group>"; };
 		AAASRCHRW002 /* SearchResultRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultRow.swift; sourceTree = "<group>"; };
@@ -323,7 +319,6 @@
 		AAA00005007 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				AAA00005014 /* MainWindow */,
 				AAA00005015 /* Sidebar */,
 				AAA00005016 /* Editor */,
 				AAA00005017 /* Components */,
@@ -399,13 +394,6 @@
 			path = Settings;
 			sourceTree = "<group>";
 		};
-		AAA00005014 /* MainWindow */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = MainWindow;
-			sourceTree = "<group>";
-		};
 		AAA00005015 /* Sidebar */ = {
 			isa = PBXGroup;
 			children = (
@@ -437,8 +425,6 @@
 				AAACURSOR002 /* ArrowCursorWrapper.swift */,
 				AAA00002024 /* AutoSaveIndicator.swift */,
 				AAA00002025 /* JSONValidityBadge.swift */,
-				AAAF23CEB51100 /* JSONModeToggle.swift */,
-				AAAENVTOG002 /* EnvModeToggle.swift */,
 				AAAENVSUG002 /* EnvSuggestionBanner.swift */,
 				AAAEXTCHG002 /* ExternalChangeBanner.swift */,
 				AAA00002026 /* ModeToggle.swift */,
@@ -463,14 +449,6 @@
 			path = Onboarding;
 			sourceTree = "<group>";
 		};
-		AAA00005100 /* Overlays */ = {
-			isa = PBXGroup;
-			children = (
-				AAAFRONB002 /* FirstRunOnboarding.swift */,
-			);
-			path = Overlays;
-			sourceTree = "<group>";
-		};
 		AAA00005019 /* Extensions */ = {
 			isa = PBXGroup;
 			children = (
@@ -483,6 +461,14 @@
 			children = (
 			);
 			path = Themes;
+			sourceTree = "<group>";
+		};
+		AAA00005100 /* Overlays */ = {
+			isa = PBXGroup;
+			children = (
+				AAAFRONB002 /* FirstRunOnboarding.swift */,
+			);
+			path = Overlays;
 			sourceTree = "<group>";
 		};
 		BBB00005001 /* markjasonTests */ = {
@@ -675,8 +661,6 @@
 				AAA00001023 /* SyntaxTextView.swift in Sources */,
 				AAA00001024 /* AutoSaveIndicator.swift in Sources */,
 				AAA00001025 /* JSONValidityBadge.swift in Sources */,
-				AAAB404327A101 /* JSONModeToggle.swift in Sources */,
-				AAAENVTOG001 /* EnvModeToggle.swift in Sources */,
 				AAACURSOR001 /* ArrowCursorWrapper.swift in Sources */,
 				AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */,
 				7B2B9E142F28FF0C00A36D4C /* SidebarStore.swift in Sources */,

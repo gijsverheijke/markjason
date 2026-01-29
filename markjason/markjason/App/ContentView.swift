@@ -816,11 +816,10 @@ struct DocumentToolbar: View {
             // Mode toggle for Markdown - ALWAYS visible
             if document.documentType == .markdown {
                 ModeToggle(
-                    isRenderMode: Binding(
+                    isReadMode: Binding(
                         get: { document.isRenderMode },
                         set: { document.isRenderMode = $0 }
-                    ),
-                    documentId: document.id
+                    )
                 )
             }
 
@@ -828,14 +827,22 @@ struct DocumentToolbar: View {
             if document.documentType == .json {
                 // Only show toggle if JSON is valid (can't render invalid JSON)
                 if jsonValidationResult.isValid {
-                    JSONModeToggle(isReadMode: $isJSONReadMode)
+                    ModeToggle(
+                        isReadMode: $isJSONReadMode,
+                        onToggle: { AppSettings.shared.jsonReadMode = $0 },
+                        accessibilityId: "jsonModeToggle"
+                    )
                 }
                 JSONValidityBadge(result: jsonValidationResult)
             }
-            
+
             // Env mode toggle
             if document.documentType == .env {
-                EnvModeToggle(isReadMode: $isEnvReadMode)
+                ModeToggle(
+                    isReadMode: $isEnvReadMode,
+                    onToggle: { AppSettings.shared.envReadMode = $0 },
+                    accessibilityId: "envModeToggle"
+                )
             }
 
             // Auto-save indicator (shows on hover) - derives from document.hasUnsavedChanges (single source of truth)
