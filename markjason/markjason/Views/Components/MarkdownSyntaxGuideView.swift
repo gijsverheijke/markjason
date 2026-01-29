@@ -48,17 +48,18 @@ struct MarkdownSyntaxGuideView: View {
                     syntaxSection(
                         title: "Text Formatting",
                         items: [
-                            SyntaxItem(syntax: "**bold text**", rendered: "bold text", style: .bold),
-                            SyntaxItem(syntax: "*italic text*", rendered: "italic text", style: .italic),
-                            SyntaxItem(syntax: "~~strikethrough~~", rendered: "strikethrough", style: .strikethrough),
-                            SyntaxItem(syntax: "`inline code`", rendered: "inline code", style: .inlineCode),
+                            SyntaxItem(syntax: "**bold text**", rendered: "bold text", style: .bold, shortcut: "⌘B"),
+                            SyntaxItem(syntax: "*italic text*", rendered: "italic text", style: .italic, shortcut: "⌘I"),
+                            SyntaxItem(syntax: "<u>underline</u>", rendered: "underline", style: .bold, shortcut: "⌘U"),
+                            SyntaxItem(syntax: "~~strikethrough~~", rendered: "strikethrough", style: .strikethrough, shortcut: "⇧⌘X"),
+                            SyntaxItem(syntax: "`inline code`", rendered: "inline code", style: .inlineCode, shortcut: "⇧⌘C"),
                         ]
                     )
                     
                     syntaxSection(
                         title: "Links & Images",
                         items: [
-                            SyntaxItem(syntax: "[link text](url)", rendered: "link text", style: .link),
+                            SyntaxItem(syntax: "[link text](url)", rendered: "link text", style: .link, shortcut: "⌘L"),
                             SyntaxItem(syntax: "![alt text](image.png)", rendered: "🖼 alt text", style: .image),
                         ]
                     )
@@ -82,7 +83,7 @@ struct MarkdownSyntaxGuideView: View {
                     syntaxSection(
                         title: "Code Blocks",
                         items: [
-                            SyntaxItem(syntax: "```swift\\nlet x = 1\\n```", rendered: "let x = 1", style: .codeBlock),
+                            SyntaxItem(syntax: "```swift\\nlet x = 1\\n```", rendered: "let x = 1", style: .codeBlock, shortcut: "⌥⇧⌘C"),
                         ]
                     )
                     
@@ -103,25 +104,6 @@ struct MarkdownSyntaxGuideView: View {
                             SyntaxItem(syntax: "---", rendered: "───────────────", style: .rule),
                         ]
                     )
-                    
-                    // Keyboard Shortcuts section
-                    VStack(alignment: .leading, spacing: Theme.mediumPadding) {
-                        Text("Formatting Shortcuts")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Theme.secondaryTextColor)
-                            .textCase(.uppercase)
-                            .tracking(0.5)
-                        
-                        VStack(spacing: Theme.smallPadding) {
-                            shortcutRow(keys: "⌘B", description: "Bold")
-                            shortcutRow(keys: "⌘I", description: "Italic")
-                            shortcutRow(keys: "⌘U", description: "Underline")
-                            shortcutRow(keys: "⇧⌘X", description: "Strikethrough")
-                            shortcutRow(keys: "⌘L", description: "Link")
-                            shortcutRow(keys: "⇧⌘C", description: "Inline code")
-                            shortcutRow(keys: "⌥⇧⌘C", description: "Code block")
-                        }
-                    }
                 }
                 .padding(Theme.largePadding)
             }
@@ -204,33 +186,19 @@ struct MarkdownSyntaxGuideView: View {
                     RoundedRectangle(cornerRadius: Theme.smallRadius)
                         .fill(Theme.backgroundColor)
                 )
-        }
-    }
-    
-    private func shortcutRow(keys: String, description: String) -> some View {
-        HStack {
-            Text(description)
-                .font(.system(size: 13))
-                .foregroundColor(Theme.primaryTextColor)
             
-            Spacer()
-            
-            Text(keys)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(Theme.accentColor)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Theme.tertiaryBackgroundColor)
-                )
+            // Shortcut hint (if available)
+            if let shortcut = item.shortcut {
+                Text(shortcut)
+                    .font(.system(size: 11, weight: .regular, design: .rounded))
+                    .foregroundColor(Theme.tertiaryTextColor.opacity(0.7))
+                    .frame(width: 60, alignment: .trailing)
+                    .padding(.top, Theme.mediumPadding + 2)
+            } else {
+                Color.clear
+                    .frame(width: 60)
+            }
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, Theme.mediumPadding)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                .fill(Theme.backgroundColor)
-        )
     }
     
     @ViewBuilder
@@ -320,6 +288,7 @@ private struct SyntaxItem {
     let syntax: String
     let rendered: String
     let style: RenderedStyle
+    var shortcut: String? = nil
     
     enum RenderedStyle {
         case heading1, heading2, heading3
