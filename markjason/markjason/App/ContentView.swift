@@ -732,7 +732,7 @@ struct DocumentToolbar: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "checkmark")
                                     .font(.system(size: 10, weight: .medium))
-                                Text("Copied!")
+                                Text("Name copied")
                                     .font(Theme.uiFont)
                                 Text("⌃⌘C")
                                     .font(.system(size: 11, weight: .regular, design: .rounded))
@@ -774,10 +774,13 @@ struct DocumentToolbar: View {
                     // "Copied as image" feedback - Apollo-style backlit LED
                     if showImageCopiedFeedback {
                         HStack(spacing: 4) {
-                            Image(systemName: "photo")
+                            Image(systemName: "checkmark")
                                 .font(.system(size: 10, weight: .medium))
-                            Text("Copied as image")
+                            Text("Image copied")
                                 .font(Theme.uiFont)
+                            Text("⇧⌘C")
+                                .font(.system(size: 11, weight: .regular, design: .rounded))
+                                .opacity(0.6)
                         }
                         .foregroundColor(Theme.backgroundColor)
                         .padding(.horizontal, 8)
