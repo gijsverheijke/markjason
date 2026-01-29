@@ -5,56 +5,50 @@ final class AutoSaveServiceTests: XCTestCase {
 
     func testInitialState() {
         let service = AutoSaveService()
-
-        if service.isEnabled {
-            XCTAssertEqual(service.state, .saved)
-        } else {
-            XCTAssertEqual(service.state, .disabled)
-        }
+        XCTAssertFalse(service.isSaving)
     }
 
     func testDisabling() {
         let service = AutoSaveService()
         service.isEnabled = false
-
-        XCTAssertEqual(service.state, .disabled)
+        XCTAssertFalse(service.isEnabled)
     }
 
     func testEnabling() {
         let service = AutoSaveService()
         service.isEnabled = false
         service.isEnabled = true
-
-        XCTAssertEqual(service.state, .saved)
+        XCTAssertTrue(service.isEnabled)
     }
 
-    func testDocumentChangeTriggersUnsaved() {
+    func testDocumentChangeDoesNotSaveWhenDisabled() {
         let service = AutoSaveService()
-        service.isEnabled = true
+        service.isEnabled = false
 
-        let expectation = XCTestExpectation(description: "State changes to unsaved")
-
+        var saveCalled = false
         service.documentDidChange {
-            // Save action
+            saveCalled = true
         }
 
-        XCTAssertEqual(service.state, .unsaved)
-        expectation.fulfill()
-
-        wait(for: [expectation], timeout: 1.0)
+        // Should not trigger save when disabled
+        XCTAssertFalse(saveCalled)
+        XCTAssertFalse(service.isSaving)
     }
 
-    func testDisplayText() {
-        XCTAssertEqual(AutoSaveState.saved.displayText, "Saved")
-        XCTAssertEqual(AutoSaveState.saving.displayText, "Saving...")
-        XCTAssertEqual(AutoSaveState.unsaved.displayText, "Unsaved")
-        XCTAssertEqual(AutoSaveState.disabled.displayText, "Auto-save off")
+    func testSavingComplete() {
+        let service = AutoSaveService()
+        service.isSaving = true
+        XCTAssertTrue(service.isSaving)
+        
+        service.savingComplete()
+        XCTAssertFalse(service.isSaving)
     }
 
-    func testIconNames() {
-        XCTAssertEqual(AutoSaveState.saved.iconName, "checkmark.circle.fill")
-        XCTAssertEqual(AutoSaveState.saving.iconName, "arrow.triangle.2.circlepath")
-        XCTAssertEqual(AutoSaveState.unsaved.iconName, "circle")
-        XCTAssertEqual(AutoSaveState.disabled.iconName, "xmark.circle")
+    func testCancelPendingSaveWithReset() {
+        let service = AutoSaveService()
+        service.isSaving = true
+        
+        service.cancelPendingSave(resetState: true)
+        XCTAssertFalse(service.isSaving)
     }
 }
