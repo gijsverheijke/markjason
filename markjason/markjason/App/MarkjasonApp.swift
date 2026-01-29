@@ -40,7 +40,6 @@ struct MarkjasonApp: App {
                 Button("New Folder") {
                     NotificationCenter.default.post(name: .beginFolderCreation, object: nil)
                 }
-                .keyboardShortcut("n", modifiers: [.command, .option])
             }
 
             CommandGroup(replacing: .saveItem) {

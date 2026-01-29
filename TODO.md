@@ -1,7 +1,6 @@
 # markjason TODO
 One space for todos
 ## Bugs
-- The UI for 'FIND' and for 'File externally edited' has been changed for the worse. It has to be re-aligned with the design properly. It used to be good, review git commit ID for the correct code: `9456b138f8d197ba47561c37485e795ab6dc8415`
 - **VERIFY IF STILL BUG:** If auto-save is off, turning it on does not immediately save changes but the UI makes it look as if it did. Also, auto-save still fails silently
 
 ---
@@ -17,10 +16,7 @@ One space for todos
 **Plans and docs exist in markdown**
 - ✅ CMD+/ hint in bottom right (Help Anchor)
 - ✅ Welcome screen shows Quick Start shortcuts (⌘E, ⌘⇧N, ⌘K, ⌘/)
-- 🚧 Shortcut Hint Toasts (files created, need to add to Xcode project):
-  - Add `markjason/Services/ShortcutHintService.swift` to Xcode
-  - Add `markjason/Views/Components/ShortcutHintToast.swift` to Xcode
-  - Shows "Next time, press ⌘E" when clicking Raw/Read toggle
+- ✅ Shortcut Hint Toasts - "Next time, press ⌘E" when clicking Raw/Read toggle
 - TODO: Group shortcuts by task in ⌘/ guide
 
 ### Sidebar (recents-based model)
