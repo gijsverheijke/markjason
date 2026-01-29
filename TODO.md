@@ -1,7 +1,8 @@
 # markjason TODO
 
 ## Bugs
-- *Clear for now* 
+- See `Tab bar` below
+- There is a low cap for number of files in recents. This also affects CMD+K when many tabs are open. What is a realistic max? See performance....
 
 ---
 
@@ -13,48 +14,22 @@
 - Add a solution to remove items from `RECENTS` 
  - Plan in/docs/removerecent_plan.md
 
-### Keyboard shortcuts
-Full list in /shortcutslist.md
-TASKS: 
-- 
+### UI
+- The Raw/Read indicator is inspired by the buttons in the APOLLO space ship. The idea is that it has a slightly warmer, more vintage tint and a gradient glow as if it is a button like that (perhaps gradient radial that is whiter in the middle, as if there is a little LED below it?)
 
 ---
 
 ## Features in progress
 
-### User Guidance & Onboarding
-- ✅ Help Anchor (⌘/ hint in bottom-right)
-- ✅ Welcome screen Quick Start shortcuts 
-- ✅ Keyboard shortcuts guide grouped by task (5 sections)
-- ⚠️ First-run onboarding overlay -> Change new to CMD+SHFT+V as it is a more important feature`
-	- Add a debug button temporarily for me to test the onboarding overlay
-
-### Sidebar
-- ✅ CMD+K quick file search (pinned, open tabs, recents, folder contents)
-- ✅ CMD+L for markdown links
-- ✅ Sidebar updates immediately on pin/unpin
-- ✅ Folder/file creation
-- ✅ Pinning UI
-
 ### Tab Bar
-- ⚠️ BUG Tabs shrink adaptively (150px → 80px)
-> They start shrinking way too early. They should be as large as possible for as long as possible. PLS FIX
-
-- ⚠️ DOES NOT WORK Tooltip shows full filename on hover
-- ✅ Overflow badge (+N) opens CMD+K | COOL!
-
-### Dialogs
-- ✅ Unsaved changes warning (auto-save off)
-
-### File Creation
-- ✅ CMD+N new document
-- ✅ CMD+Shift+N from clipboard
+- ⚠️ At some point, the +N element shows up, at the correct time, but if I add even more tabs then, it flows off the screen
+- ⚠️ DOES NOT WORK | Tooltip shows full filename on hover
 
 ---
 
 ## Backlog
 
-### Copy as Image (Export to WhatsApp)
+### Copy as Image from read mode (Export to WhatsApp)
 `Cmd+Shift+C` — Render markdown as styled image, copy to clipboard.
 
 ### Scratchpad Browser
@@ -66,6 +41,10 @@ Help with markdown table limitations. Needs UX thought.
 ---
 
 ## Performance (deferred)
+
+### RAM use has sneakily inflated 
+Now ~150MB with just 1 tab open, max number of recents. 
+- Identify opportunities to save without impacting performance
 
 ### JSONReadView Optimizations
 See `docs/archive/PERFORMANCE_SIMPLICITY_REVIEW.md`

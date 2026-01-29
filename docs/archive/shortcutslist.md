@@ -36,7 +36,7 @@ There are some actions needed as well, and some changes e.g. code blocks
 - Action: Toggle sidebar | *Needs guidance next to button in interface (if possible since this is the native button, if not report back*
 
 *⌘E*
-* Action: Toggle preview/raw mode | **Top feature, used to have guidance but it's now gone. Bring it back**
+* Action: Toggle preview/raw mode | **Top feature**
 
 Bring back the guidance as it was, right there next to the button! 
 
