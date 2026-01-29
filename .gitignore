@@ -3,6 +3,7 @@
 *.xcuserdatad/
 xcuserdata/
 DerivedData/
+.derivedData/
 *.xccheckout
 *.moved-aside
 *.xcscheme
@@ -22,6 +23,7 @@ build/
 # Swift Package Manager
 .build/
 .swiftpm/
+.spm/
 Packages/
 Package.pins
 Package.resolved
