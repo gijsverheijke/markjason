@@ -49,7 +49,13 @@ class AutoSaveService {
                 state = .disabled
                 cancelPendingSave()
             } else {
-                state = .saved
+                // Bug 1 fix: If there's a pending save action (unsaved changes exist),
+                // save immediately when auto-save is turned ON
+                if saveAction != nil {
+                    saveImmediately()
+                } else {
+                    state = .saved
+                }
             }
         }
     }
@@ -84,6 +90,16 @@ class AutoSaveService {
         cancelPendingSave()
         performSave()
     }
+    
+    /// Mark save as successful - call from save closure on success
+    func markSaved() {
+        state = .saved
+    }
+    
+    /// Mark save as failed - call from save closure on failure
+    func markFailed() {
+        state = .unsaved
+    }
 
     /// Cancel any pending save work item.
     /// Use resetState when an external reload replaces the document contents.
@@ -92,6 +108,7 @@ class AutoSaveService {
         saveWorkItem = nil
         if resetState {
             state = isEnabled ? .saved : .disabled
+            saveAction = nil
         }
     }
 
@@ -100,15 +117,10 @@ class AutoSaveService {
 
         state = .saving
 
-        // Perform the save
+        // Perform the save - caller must call markSaved() or markFailed()
+        // Bug 2 fix: Removed blind 0.2s timer that set state to .saved
+        // regardless of whether save actually succeeded
         saveAction()
-
-        // Mark as saved after a brief moment
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-            if self?.state == .saving {
-                self?.state = .saved
-            }
-        }
     }
 
     private func cancelPendingSave() {

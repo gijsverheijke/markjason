@@ -727,7 +727,11 @@ struct DocumentEditorView: View {
                     document.originalText = newText
                     // Update file tracking after save to prevent false external change detection
                     DocumentManager.shared.updateFileTracking(for: document)
+                    // Bug 2 fix: Explicitly mark save as successful
+                    autoSaveService.markSaved()
                 } catch {
+                    // Bug 2 fix: Explicitly mark save as failed
+                    autoSaveService.markFailed()
                     // Show error to user - this is critical!
                     DispatchQueue.main.async {
                         self.saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
