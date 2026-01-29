@@ -795,12 +795,54 @@ struct WelcomeView: View {
                 .padding(.top, 8)
                 .accessibilityIdentifier("dropHint")
 
-            Spacer()
+            // Quick Start shortcuts section
+            VStack(spacing: 12) {
+                HStack {
+                    Rectangle()
+                        .fill(Theme.dividerColor)
+                        .frame(height: 1)
+                    Text("Quick Start")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(Theme.tertiaryTextColor)
+                        .textCase(.uppercase)
+                    Rectangle()
+                        .fill(Theme.dividerColor)
+                        .frame(height: 1)
+                }
+                .frame(width: 180)
+                
+                VStack(alignment: .leading, spacing: 8) {
+                    QuickStartShortcut(key: "⌘E", label: "Toggle preview")
+                    QuickStartShortcut(key: "⌘⇧N", label: "New from clipboard")
+                    QuickStartShortcut(key: "⌘K", label: "Quick file search")
+                    QuickStartShortcut(key: "⌘/", label: "All shortcuts")
+                }
+            }
+            .padding(.top, 24)
+
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.editorBackgroundColor)
         .accessibilityIdentifier("welcomeView")
+    }
+}
+
+struct QuickStartShortcut: View {
+    let key: String
+    let label: String
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(key)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundColor(Theme.accentColor)
+                .frame(width: 50, alignment: .trailing)
+            
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundColor(Theme.tertiaryTextColor)
+        }
     }
 }
 
