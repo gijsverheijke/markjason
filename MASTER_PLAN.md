@@ -27,15 +27,10 @@ Native macOS app for reading and editing Markdown and JSON files.
 	2. CMD+K file search across recents and open tabs
 	3. Handling many tabs 
 	4. Keyboard shortcuts guidance: superhuman style contextual guidance, updated CMD+? menu, empty state guidance
+- Architecture change in autoSave to resolve a list of fundamental problems with failing silently
 
-**Current status - 29 Jan morning**
-After testing it appears like implementation has been very incomplete with most things not done. Clawd was tasked with implementing all features fully, but only implemented some of 1 and 2. 
-
-Next step: Start working toward completion | COMMIT EACH STEP WHEN COMPLETED BUT KEEP GOING WITH THE NEXT STEP AFTER THAT!!!!
-1. Complete CMD+K to which files are open tabs and which are only in recents. Keep in mind the logic here can be simple because all open tabs are by definition also in recents so it's just and additional small state based on it being open. Make it clear ✅
-2. Debug and complete folder and file creation in the sidebar. Write TARGETED AND SMALL TESTS and complete it fully. DO NOT RUN ALL TESTS AT ONCE THERE ARE TOO MANY AND IT WILL CRASH.  ✅
-3. Implement tab handling improvements, overflow, shrinking, filename on hover, all that's in the plan. Wait with persistence.
-4. Implement the Keyboard shortcut guidance and onboarding. IMPLEMENT FULLY EVERYTHING IN THE PLAN. Use the dev skill
+**Current status - 29 Jan afternoon**
+Working on shortcut toasts, option to remove items from recent list, and bugs and finishing touches as they come up. 
 
 **Active backlog:** See `FEATURE_IDEAS.md` and `BUGS-AND-FINISHES.md`
 

@@ -1,8 +1,7 @@
 # markjason TODO
 
 ## Bugs
-- When toggling auto-save on with unsaved work, the isSaving animation (circle instead of check) doesn't show. Is it too quick? I don't think it can be because it normally shows for a bit. 
-
+- Clear for now
 
 ---
 
@@ -12,12 +11,15 @@
 
 ### Sidebar polish
 - Add a solution to remove items from `RECENTS` 
+ - Plan in/docs/removerecent_plan.md
 
 ### Keyboard shortcuts
-- Verify and list all existing shortcuts in the codebase
+Full list in /shortcutslist.md
+Tasks: TO FOLLOW
 
 ---
 
+## Features in progress
 
 ### User Guidance & Onboarding
 - ✅ Help Anchor (⌘/ hint in bottom-right)
