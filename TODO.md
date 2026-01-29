@@ -7,19 +7,19 @@
 
 ## Remaining Work
 
-### Warning on closing unsaved
-- With auto-save off, closing a doc with local changes just closes. Need a design-matching warning dialog.
-
-### User Guidance (minor)
-- Group shortcuts by task in ⌘/ guide
-- First-run onboarding overlay (one-time welcome)
-
 ### Sidebar polish
-- UI is a little cramped when inside a folder view
+- UI is a little cramped when inside a folder view (see proposals below)
 
 ---
 
 ## Completed ✅
+
+### User Guidance & Onboarding
+- ✅ Help Anchor (⌘/ hint in bottom-right)
+- ✅ Welcome screen Quick Start shortcuts
+- ✅ Shortcut Hint Toasts ("Next time, press ⌘E")
+- ✅ Keyboard shortcuts guide grouped by task (5 sections)
+- ✅ First-run onboarding overlay
 
 ### Sidebar
 - ✅ CMD+K quick file search (pinned, open tabs, recents, folder contents)
@@ -33,10 +33,8 @@
 - ✅ Tooltip shows full filename on hover
 - ✅ Overflow badge (+N) opens CMD+K
 
-### Discoverability
-- ✅ Help Anchor (⌘/ hint in bottom-right)
-- ✅ Welcome screen Quick Start shortcuts
-- ✅ Shortcut Hint Toasts ("Next time, press ⌘E")
+### Dialogs
+- ✅ Unsaved changes warning (auto-save off)
 
 ### File Creation
 - ✅ CMD+N new document
@@ -44,13 +42,31 @@
 
 ---
 
+## Sidebar UI Proposals (not yet implemented)
+
+**Problem:** Sidebar feels cramped in folder view.
+
+**Option A: Collapsible Density Toggle**
+Toggle between Compact (12px) and Comfortable (20px) row heights.
+
+**Option B: Responsive Spacing**
+Auto-adjust based on item count (<10 items = comfortable, >30 = compact).
+
+**Option C: Increase Base Padding (Recommended)**
+Just increase padding: row 6px→10px, section headers 8px→14px, icon gap 6px→8px.
+
+**Option D: Two-Line Rows for Folders**
+Show folder name + path/item count on second line.
+
+---
+
 ## Backlog
 
 ### Copy as Image (Export to WhatsApp)
-`Cmd+Shift+C` — Render markdown as styled image, copy to clipboard. One shortcut → paste to WhatsApp.
+`Cmd+Shift+C` — Render markdown as styled image, copy to clipboard.
 
 ### Scratchpad Browser
-Sidebar section showing all files in scratchpad folder. Deferred until needed.
+Sidebar section showing all files in scratchpad folder. Deferred.
 
 ### Tables with Local LLM
 Help with markdown table limitations. Needs UX thought.
@@ -61,12 +77,6 @@ Help with markdown table limitations. Needs UX thought.
 
 ### JSONReadView Optimizations
 See `docs/archive/PERFORMANCE_SIMPLICITY_REVIEW.md`
-
-1. Cache visible nodes
-2. Debounce search
-3. Cancel stale parses
-4. Index nodes by ID
-5. Reduce ancestor memory
 
 ---
 
