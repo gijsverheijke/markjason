@@ -53,7 +53,7 @@ struct AutoSaveIndicator: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            withAnimation(Theme.quickAnimation) {
+            withAnimation(.linear(duration: 0.1)) {
                 isHovering = hovering
             }
         }

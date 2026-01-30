@@ -46,7 +46,6 @@ struct FileBrowserView: View {
     }
 
     @State private var isBackButtonHovering = false
-    @State private var isPlusMenuHovering = false
     
     private var headerView: some View {
         HStack(spacing: 0) {
@@ -364,49 +363,29 @@ private var sidebarFooter: some View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(Theme.tertiaryTextColor)
             }
-            
-            Spacer()
-            
-            // Open folder button
-            Button {
-                controller.openFolderPicker()
-            } label: {
-                SidebarFooterIcon(systemName: "folder")
-            }
-            .buttonStyle(.plain)
-            .help("Open folder")
-            
-            // New file/folder menu
-            Menu {
-                Button {
-                    if let folder = controller.targetFolderForNewFile {
-                        DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
-                    }
-                } label: {
-                    Label("New File", systemImage: "doc.badge.plus")
-                }
 
-                Button {
-                    if controller.currentFolderURL != nil {
-                        controller.beginFolderCreation()
-                    } else {
-                        controller.openFolderPickerThenCreateFolder()
-                    }
-                } label: {
-                    Label("New Folder", systemImage: "folder.badge.plus")
-                }
-            } label: {
-                SidebarFooterIcon(systemName: "plus", isHovering: isPlusMenuHovering)
+            Spacer()
+
+            // Open folder
+            SidebarFooterButton(systemName: "folder", label: "Open") {
+                controller.openFolderPicker()
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .onHover { hovering in
-                withAnimation(Theme.quickAnimation) {
-                    isPlusMenuHovering = hovering
+
+            // New file
+            SidebarFooterButton(systemName: "plus", label: "New File") {
+                if let folder = controller.targetFolderForNewFile {
+                    DocumentManager.shared.startFileCreation(type: .markdown, folderURL: folder)
                 }
             }
-            .help("New file or folder")
+
+            // New folder
+            SidebarFooterButton(systemName: "folder.badge.plus", label: "New Folder") {
+                if controller.currentFolderURL != nil {
+                    controller.beginFolderCreation()
+                } else {
+                    controller.openFolderPickerThenCreateFolder()
+                }
+            }
         }
         .padding(.horizontal, Theme.mediumPadding)
         .padding(.vertical, Theme.smallPadding)
@@ -432,32 +411,41 @@ private var sidebarFooter: some View {
         .frame(width: 260, height: 500)
 }
 
-// MARK: - Sidebar Footer Icon (shared hover styling)
+// MARK: - Sidebar Footer Button (hover-reveal label)
 
-private struct SidebarFooterIcon: View {
+private struct SidebarFooterButton: View {
     let systemName: String
-    var isHovering: Bool = false  // External hover state (for Menu usage)
-    @State private var internalHovering = false  // Internal state (for Button usage)
-
-    private var effectiveHover: Bool {
-        isHovering || internalHovering
-    }
+    let label: String
+    let action: () -> Void
+    @State private var isHovering = false
 
     var body: some View {
-        Image(systemName: systemName)
-            .foregroundColor(effectiveHover ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
-            .font(.system(size: 12))
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: systemName)
+                    .font(.system(size: 12))
+
+                if isHovering {
+                    Text(label)
+                        .font(.system(size: 11))
+                        .transition(.opacity.combined(with: .move(edge: .leading)))
+                }
+            }
+            .foregroundColor(isHovering ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
             .padding(4)
             .background(
                 RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .fill(effectiveHover ? Theme.tertiaryBackgroundColor : Color.clear)
+                    .fill(isHovering ? Theme.tertiaryBackgroundColor : Color.clear)
             )
-            .contentShape(Rectangle())
-            .onHover { hovering in
-                withAnimation(Theme.quickAnimation) {
-                    internalHovering = hovering
-                }
+            .frame(minWidth: 24)  // Prevent layout thrashing
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.linear(duration: 0.1)) {
+                isHovering = hovering
             }
+        }
+        .contentShape(Rectangle())  // Consistent hit testing
     }
 }
 
