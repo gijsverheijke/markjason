@@ -724,42 +724,18 @@ struct DocumentToolbar: View {
             // Document name - click to copy, double-click to rename
             if let url = document.url {
                 HStack(spacing: 6) {
-                    // Filename with copied feedback overlay
-                    ZStack {
-                        HStack(spacing: 4) {
-                            Text(url.lastPathComponent)
-                                .font(Theme.uiFont)
-                                .foregroundColor(isFilenameHovered ? Theme.primaryTextColor : Theme.tertiaryTextColor)
-                            
-                            // Copy icon revealed on hover
-                            if isFilenameHovered && !showCopiedFeedback {
-                                Image(systemName: "doc.on.doc")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(Theme.tertiaryTextColor)
-                                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                            }
-                        }
-                        .opacity(showCopiedFeedback ? 0 : 1)
+                    // Filename
+                    HStack(spacing: 4) {
+                        Text(url.lastPathComponent)
+                            .font(Theme.uiFont)
+                            .foregroundColor(isFilenameHovered ? Theme.primaryTextColor : Theme.tertiaryTextColor)
 
-                        // "Copied!" feedback - Apollo-style backlit LED
-                        if showCopiedFeedback {
-                            HStack(spacing: 4) {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .medium))
-                                Text("Name copied")
-                                    .font(Theme.uiFont)
-                                Text("⌃⌘C")
-                                    .font(.system(size: 11, weight: .regular, design: .rounded))
-                                    .opacity(0.6)
-                            }
-                            .foregroundColor(Theme.backgroundColor)  // Dark text on lit surface
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(
-                                RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                    .fill(Theme.ledGradient(radius: 30))
-                            )
-                            .apolloGlow(outerRadius: 4)
+                        // Copy icon revealed on hover
+                        if isFilenameHovered {
+                            Image(systemName: "doc.on.doc")
+                                .font(.system(size: 10))
+                                .foregroundColor(Theme.tertiaryTextColor)
+                                .transition(.opacity.combined(with: .scale(scale: 0.8)))
                         }
                     }
                     .animation(Theme.quickAnimation, value: isFilenameHovered)
@@ -786,7 +762,28 @@ struct DocumentToolbar: View {
                         .help("Click to rename and move this file")
                     }
 
-                    // "Copied as image" feedback - Apollo-style backlit LED
+                    // "Name copied" feedback - Apollo-style backlit LED
+                    if showCopiedFeedback {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .medium))
+                            Text("Name copied")
+                                .font(Theme.uiFont)
+                            Text("⌃⌘C")
+                                .font(.system(size: 11, weight: .regular, design: .rounded))
+                                .opacity(0.6)
+                        }
+                        .foregroundColor(Theme.backgroundColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(
+                            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                .fill(Theme.ledGradient(radius: 30))
+                        )
+                        .apolloGlow(outerRadius: 4)
+                    }
+
+                    // "Image copied" feedback - Apollo-style backlit LED
                     if showImageCopiedFeedback {
                         HStack(spacing: 4) {
                             Image(systemName: "checkmark")
