@@ -418,15 +418,16 @@ struct FileBrowserView: View {
                         RoundedRectangle(cornerRadius: Theme.smallRadius)
                             .fill(isPlusMenuHovering ? Theme.tertiaryBackgroundColor : Color.clear)
                     )
+                    .contentShape(Rectangle())
+                    .onHover { hovering in
+                        withAnimation(Theme.quickAnimation) {
+                            isPlusMenuHovering = hovering
+                        }
+                    }
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .onHover { hovering in
-                withAnimation(Theme.quickAnimation) {
-                    isPlusMenuHovering = hovering
-                }
-            }
             .help("New file or folder")
         }
         .padding(.horizontal, Theme.mediumPadding)
