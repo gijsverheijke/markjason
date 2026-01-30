@@ -71,3 +71,9 @@ Parked for now. Need to think about whether this info is worth dedicated UI spac
 - Read-mode layout math (horizontal margins, top inset, border overlay) repeats across Markdown/JSON/Env read views and the editor overlay; a shared helper would reduce drift.
 - Banner/button styling repeats (Env/JSON error buttons, toolbar feedback pills, dimmed overlay backgrounds) and could be parameterized for consistency.
 - Protected areas: do not refactor `SyntaxTextView.performKeyEquivalent`, `MarkjasonApp` format-menu suppression, or anything that swaps `.id()` to use `reloadToken`.
+
+---
+
+## Cleanup (Jan 2026)
+
+- Removed unused `MarkdownEditorView.swift`; also removed its reference from `markjason.xcodeproj` to avoid missing build input errors.
