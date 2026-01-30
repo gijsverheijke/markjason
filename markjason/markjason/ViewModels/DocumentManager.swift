@@ -716,6 +716,10 @@ class OpenDocument: Identifiable, ObservableObject {
         }
     }
 
+    var estimatedTokenCount: Int {
+        TokenEstimator.estimate(text)
+    }
+
     init(url: URL?, text: String, documentType: DocumentType) {
         self.id = UUID()
         self.url = url

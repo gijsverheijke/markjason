@@ -733,6 +733,17 @@ struct DocumentToolbar: View {
             // Document name - click to copy, double-click to rename
             if let url = document.url {
                 HStack(spacing: 6) {
+                    // Info icon - toggle file path display
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 12))
+                        .foregroundColor(showFileInfo ? Theme.accentColor : Theme.tertiaryTextColor)
+                        .onTapGesture {
+                            withAnimation(Theme.quickAnimation) {
+                                showFileInfo.toggle()
+                            }
+                        }
+                        .help("Toggle file path (⇧⌘I)")
+
                     // Filename and optional path info
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
@@ -752,12 +763,18 @@ struct DocumentToolbar: View {
 
                         // Abbreviated path shown when file info is toggled
                         if showFileInfo {
-                            Text(abbreviatePath(url.deletingLastPathComponent().path))
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundColor(Theme.tertiaryTextColor)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .transition(.opacity.combined(with: .move(edge: .top)))
+                            HStack(spacing: 4) {
+                                Text(abbreviatePath(url.deletingLastPathComponent().path))
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+
+                                Text("·")
+
+                                Text("\(TokenEstimator.format(document.estimatedTokenCount)) tokens")
+                            }
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(Theme.tertiaryTextColor)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
                     .animation(Theme.quickAnimation, value: showFileInfo)
