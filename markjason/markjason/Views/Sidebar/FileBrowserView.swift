@@ -46,6 +46,7 @@ struct FileBrowserView: View {
     }
 
     @State private var isBackButtonHovering = false
+    @State private var isPlusMenuHovering = false
     
     private var headerView: some View {
         HStack(spacing: 0) {
@@ -395,11 +396,16 @@ private var sidebarFooter: some View {
                     Label("New Folder", systemImage: "folder.badge.plus")
                 }
             } label: {
-                SidebarFooterIcon(systemName: "plus")
+                SidebarFooterIcon(systemName: "plus", isHovering: isPlusMenuHovering)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
+            .onHover { hovering in
+                withAnimation(Theme.quickAnimation) {
+                    isPlusMenuHovering = hovering
+                }
+            }
             .help("New file or folder")
         }
         .padding(.horizontal, Theme.mediumPadding)
@@ -430,21 +436,26 @@ private var sidebarFooter: some View {
 
 private struct SidebarFooterIcon: View {
     let systemName: String
-    @State private var isHovering = false
-    
+    var isHovering: Bool = false  // External hover state (for Menu usage)
+    @State private var internalHovering = false  // Internal state (for Button usage)
+
+    private var effectiveHover: Bool {
+        isHovering || internalHovering
+    }
+
     var body: some View {
         Image(systemName: systemName)
-            .foregroundColor(isHovering ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
+            .foregroundColor(effectiveHover ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
             .font(.system(size: 12))
             .padding(4)
             .background(
                 RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .fill(isHovering ? Theme.tertiaryBackgroundColor : Color.clear)
+                    .fill(effectiveHover ? Theme.tertiaryBackgroundColor : Color.clear)
             )
             .contentShape(Rectangle())
             .onHover { hovering in
                 withAnimation(Theme.quickAnimation) {
-                    isHovering = hovering
+                    internalHovering = hovering
                 }
             }
     }

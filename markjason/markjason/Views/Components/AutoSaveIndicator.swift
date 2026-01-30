@@ -26,6 +26,13 @@ struct AutoSaveIndicator: View {
                     .font(.system(size: isAlert ? 11 : 10))
                     .rotationEffect(.degrees(isRotating ? 360 : 0))
 
+                // Reveal label on hover (non-alert state only, alert already shows text)
+                if isHovering && !isAlert {
+                    Text("Auto-save")
+                        .font(.system(size: 11))
+                        .transition(.opacity.combined(with: .move(edge: .leading)))
+                }
+
                 if isAlert {
                     Text("AUTO-SAVE OFF")
                         .font(.system(size: 10, weight: .semibold))
@@ -93,6 +100,8 @@ struct AutoSaveIndicator: View {
     private var indicatorColor: Color {
         if isAlert {
             return Theme.errorColor
+        } else if isHovering {
+            return Theme.primaryTextColor  // Brighten on hover
         } else {
             // LED dot handles its own color via gradient
             return Theme.tertiaryTextColor
