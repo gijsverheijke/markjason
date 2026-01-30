@@ -346,10 +346,7 @@ struct FileBrowserView: View {
         .frame(maxWidth: .infinity)
     }
 
-    @State private var isOpenFolderHovering = false
-    @State private var isPlusMenuHovering = false
-    
-    private var sidebarFooter: some View {
+private var sidebarFooter: some View {
         HStack {
             // Logo
             HStack(spacing: 4) {
@@ -373,21 +370,9 @@ struct FileBrowserView: View {
             Button {
                 controller.openFolderPicker()
             } label: {
-                Image(systemName: "folder")
-                    .foregroundColor(isOpenFolderHovering ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
-                    .font(.system(size: 12))
-                    .padding(4)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.smallRadius)
-                            .fill(isOpenFolderHovering ? Theme.tertiaryBackgroundColor : Color.clear)
-                    )
+                SidebarFooterIcon(systemName: "folder")
             }
             .buttonStyle(.plain)
-            .onHover { hovering in
-                withAnimation(Theme.quickAnimation) {
-                    isOpenFolderHovering = hovering
-                }
-            }
             .help("Open folder")
             
             // New file/folder menu
@@ -410,20 +395,7 @@ struct FileBrowserView: View {
                     Label("New Folder", systemImage: "folder.badge.plus")
                 }
             } label: {
-                Image(systemName: "plus")
-                    .foregroundColor(isPlusMenuHovering ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
-                    .font(.system(size: 12))
-                    .padding(4)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.smallRadius)
-                            .fill(isPlusMenuHovering ? Theme.tertiaryBackgroundColor : Color.clear)
-                    )
-                    .contentShape(Rectangle())
-                    .onHover { hovering in
-                        withAnimation(Theme.quickAnimation) {
-                            isPlusMenuHovering = hovering
-                        }
-                    }
+                SidebarFooterIcon(systemName: "plus")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -452,6 +424,30 @@ struct FileBrowserView: View {
 #Preview {
     FileBrowserView(controller: FileTreeController())
         .frame(width: 260, height: 500)
+}
+
+// MARK: - Sidebar Footer Icon (shared hover styling)
+
+private struct SidebarFooterIcon: View {
+    let systemName: String
+    @State private var isHovering = false
+    
+    var body: some View {
+        Image(systemName: systemName)
+            .foregroundColor(isHovering ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
+            .font(.system(size: 12))
+            .padding(4)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(isHovering ? Theme.tertiaryBackgroundColor : Color.clear)
+            )
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                withAnimation(Theme.quickAnimation) {
+                    isHovering = hovering
+                }
+            }
+    }
 }
 
 private struct RecentItemRow: View {
