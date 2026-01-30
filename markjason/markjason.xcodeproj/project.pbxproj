@@ -87,6 +87,7 @@
 		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
 		CCC00001001 /* MarkjasonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002001 /* MarkjasonUITests.swift */; };
 		CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002002 /* MarkjasonUITestsLaunchTests.swift */; };
+		F9C6AED32F2C8F8C00A1EDEA /* Credits.html in Resources */ = {isa = PBXBuildFile; fileRef = F9C6AED22F2C8F8C00A1EDEA /* Credits.html */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -188,6 +189,7 @@
 		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
 		CCC00002002 /* MarkjasonUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		CCC00002039 /* markjasonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F9C6AED22F2C8F8C00A1EDEA /* Credits.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Credits.html; sourceTree = "<group>"; };
 		NSFBFTC001 /* FileTreeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeController.swift; sourceTree = "<group>"; };
 		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -361,6 +363,7 @@
 		AAA00005010 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				F9C6AED22F2C8F8C00A1EDEA /* Credits.html */,
 				AAA00002036 /* Assets.xcassets */,
 				AAA00005020 /* Themes */,
 			);
@@ -607,6 +610,7 @@
 				AAA00001036 /* Assets.xcassets in Resources */,
 				7B2B9DFF2F24D91000A36D4C /* iAWriterMonoS-Italic.ttf in Resources */,
 				7B2B9E002F24D91000A36D4C /* iAWriterDuoS-Italic.ttf in Resources */,
+				F9C6AED32F2C8F8C00A1EDEA /* Credits.html in Resources */,
 				7B2B9E012F24D91000A36D4C /* iAWriterMonoS-Regular.ttf in Resources */,
 				7B2B9E022F24D91000A36D4C /* iAWriterMonoS-BoldItalic.ttf in Resources */,
 				7B2B9E032F24D91000A36D4C /* iAWriterQuattroS-BoldItalic.ttf in Resources */,
