@@ -567,11 +567,6 @@ class SyntaxHighlightingTextView: NSTextView {
     // See git commits 1f88d63 and 0944b77 for when these were fixed.
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        // Only handle shortcuts for markdown files
-        guard language == "markdown" else {
-            return super.performKeyEquivalent(with: event)
-        }
-        
         // CRITICAL: Only handle shortcuts if this view is the actual first responder
         // This prevents hidden/inactive editors from receiving keyboard events
         // when multiple document views are kept alive in a ZStack
@@ -581,8 +576,22 @@ class SyntaxHighlightingTextView: NSTextView {
 
         // Only check the modifiers we care about (ignore capsLock, numericPad, function, etc.)
         // This is critical - without this filter, shortcuts break when capsLock is on.
-        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        let allFlags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+
+        // Cmd+Shift+I → Toggle File Info (applies to all file types)
+        if allFlags == [.command, .shift] && key == "i" {
+            NotificationCenter.default.post(name: .toggleFileInfo, object: nil)
+            return true
+        }
+
+        // Only handle remaining shortcuts for markdown files
+        guard language == "markdown" else {
+            return super.performKeyEquivalent(with: event)
+        }
+
+        // Renamed to 'flags' for remaining markdown shortcuts
+        let flags = allFlags
 
         // ⚠️ CRITICAL: These keyboard shortcuts MUST be handled here.
         // Do not move them to SwiftUI .keyboardShortcut() - they won't work with NSTextView focus.

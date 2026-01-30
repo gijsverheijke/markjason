@@ -679,9 +679,18 @@ struct DocumentToolbar: View {
     @State private var isFilenameHovered = false
     @State private var showCopiedFeedback = false
     @State private var showImageCopiedFeedback = false
+    @State private var showFileInfo = false
 
     private var canRename: Bool {
         document.url != nil
+    }
+
+    private func abbreviatePath(_ path: String) -> String {
+        let realHome = "/Users/" + NSUserName()
+        if path.hasPrefix(realHome) {
+            return "~" + path.dropFirst(realHome.count)
+        }
+        return path
     }
 
     private func triggerRename() {
@@ -724,21 +733,34 @@ struct DocumentToolbar: View {
             // Document name - click to copy, double-click to rename
             if let url = document.url {
                 HStack(spacing: 6) {
-                    // Filename
-                    HStack(spacing: 4) {
-                        Text(url.lastPathComponent)
-                            .font(Theme.uiFont)
-                            .foregroundColor(isFilenameHovered ? Theme.primaryTextColor : Theme.tertiaryTextColor)
+                    // Filename and optional path info
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(url.lastPathComponent)
+                                .font(showFileInfo ? .system(size: 11, weight: .medium) : Theme.uiFont)
+                                .foregroundColor(isFilenameHovered ? Theme.primaryTextColor : Theme.tertiaryTextColor)
 
-                        // Copy icon revealed on hover
-                        if isFilenameHovered {
-                            Image(systemName: "doc.on.doc")
-                                .font(.system(size: 10))
+                            // Copy icon revealed on hover
+                            if isFilenameHovered {
+                                Image(systemName: "doc.on.doc")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(Theme.tertiaryTextColor)
+                                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                            }
+                        }
+                        .animation(Theme.quickAnimation, value: isFilenameHovered)
+
+                        // Abbreviated path shown when file info is toggled
+                        if showFileInfo {
+                            Text(abbreviatePath(url.deletingLastPathComponent().path))
+                                .font(.system(size: 10, weight: .medium))
                                 .foregroundColor(Theme.tertiaryTextColor)
-                                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
-                    .animation(Theme.quickAnimation, value: isFilenameHovered)
+                    .animation(Theme.quickAnimation, value: showFileInfo)
 
                     // "Rename me" badge for scratchpad files - prominent in editor header
                     if document.needsRenamePrompt {
@@ -889,6 +911,17 @@ struct DocumentToolbar: View {
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             if (notification.userInfo?["isError"] as? Bool) != true {
                 showImageCopiedFeedbackBriefly()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleFileInfo)) { notification in
+            // Handle both targeted (from menu with doc.id) and broadcast (from keyboard shortcut) notifications
+            if let docId = notification.object as? UUID {
+                guard docId == document.id else { return }
+            }
+            // Only toggle if document has a URL (saved file)
+            guard document.url != nil else { return }
+            withAnimation(Theme.quickAnimation) {
+                showFileInfo.toggle()
             }
         }
     }
@@ -1116,6 +1149,8 @@ extension Notification.Name {
     // Copy as Image
     static let copyPreviewAsImage = Notification.Name("copyPreviewAsImage")
     static let showCopyFeedback = Notification.Name("showCopyFeedback")
+    // File info toggle
+    static let toggleFileInfo = Notification.Name("toggleFileInfo")
 }
 
 #Preview {
