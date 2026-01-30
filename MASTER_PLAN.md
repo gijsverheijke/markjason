@@ -152,18 +152,120 @@ Decision: Stick with macOS 14 rather than bumping to 15. The app uses macOS 14 A
 ---
 ## Distribution
 
+**Landing page:** https://markjason.sh (GitHub Pages from `markjason-landing` repo)
+**Domains:** markjason.sh (main), markjason.app (redirects to .sh)
+
+### Prerequisites
+
+1. **Apple Developer Program** ($99/year)
+   - Enroll at https://developer.apple.com/programs/
+   - Required for: Developer ID certificate, notarization, distribution outside App Store
+   - Takes 24-48 hours for approval
+
+2. **Developer ID Certificate**
+   - In Xcode: Settings → Accounts → Manage Certificates → + → Developer ID Application
+   - Or via Apple Developer portal: Certificates, Identifiers & Profiles
+
+3. **App-specific password** (for notarization)
+   - Generate at https://appleid.apple.com → Security → App-Specific Passwords
+   - Store in Keychain: `xcrun notarytool store-credentials "markjason-notary" --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID`
+
+### Local Build & Sign (Manual)
+
 ```bash
-# Archive
-xcodebuild -scheme markjason -configuration Release archive
+# 1. Archive the app
+xcodebuild -project markjason/markjason.xcodeproj \
+  -scheme markjason \
+  -configuration Release \
+  -archivePath build/markjason.xcarchive \
+  archive
 
-# Create DMG
-hdiutil create -volname markjason -srcfolder app.app markjason.dmg
+# 2. Export the app
+xcodebuild -exportArchive \
+  -archivePath build/markjason.xcarchive \
+  -exportPath build/ \
+  -exportOptionsPlist ExportOptions.plist
 
-# Sign + Notarize
-codesign --sign "Developer ID Application: ..." markjason.dmg
-xcrun notarytool submit markjason.dmg --keychain-profile "..." --wait
-xcrun stapler staple markjason.dmg
+# 3. Create DMG
+hdiutil create -volname "markjason" \
+  -srcfolder build/markjason.app \
+  -ov -format UDZO \
+  build/markjason.dmg
+
+# 4. Sign the DMG
+codesign --sign "Developer ID Application: Your Name (TEAM_ID)" \
+  --options runtime \
+  build/markjason.dmg
+
+# 5. Notarize
+xcrun notarytool submit build/markjason.dmg \
+  --keychain-profile "markjason-notary" \
+  --wait
+
+# 6. Staple the ticket
+xcrun stapler staple build/markjason.dmg
 ```
+
+### ExportOptions.plist
+
+Create `ExportOptions.plist` in repo root:
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>developer-id</string>
+    <key>teamID</key>
+    <string>YOUR_TEAM_ID</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+</dict>
+</plist>
+```
+
+### GitHub Actions (Automated)
+
+Once local signing works, automate with GitHub Actions:
+
+1. **Add secrets to repo** (Settings → Secrets):
+   - `APPLE_CERTIFICATE_BASE64` — Developer ID cert exported as .p12, base64 encoded
+   - `APPLE_CERTIFICATE_PASSWORD` — password for the .p12
+   - `APPLE_ID` — your Apple ID email
+   - `APPLE_TEAM_ID` — 10-char team ID
+   - `APPLE_APP_PASSWORD` — app-specific password
+   - `KEYCHAIN_PASSWORD` — random password for temp keychain
+
+2. **Create workflow** `.github/workflows/release.yml`:
+   - Trigger on version tag push (`v*`)
+   - Build, sign, notarize, create DMG
+   - Upload to GitHub Release
+
+3. **Release flow**:
+   ```bash
+   # Bump version in Xcode, commit
+   git tag v1.0.0
+   git push origin v1.0.0
+   # → Actions builds DMG → Creates Release with DMG attached
+   ```
+
+### GitHub Releases
+
+- DMGs hosted via GitHub Releases (free, even on private repos)
+- Download URL pattern: `https://github.com/gijsverheijke/markjason/releases/latest/download/markjason.dmg`
+- Landing page download button points to this URL
+
+### Next Steps (TODO)
+
+- [ ] Enroll in Apple Developer Program
+- [ ] Generate Developer ID certificate
+- [ ] Create app-specific password and store in Keychain
+- [ ] Test local build + sign + notarize flow
+- [ ] Create ExportOptions.plist
+- [ ] Set up GitHub secrets
+- [ ] Create release workflow
+- [ ] Update landing page download button with release URL
+- [ ] Test end-to-end: tag push → DMG → download → install
 
 ---
 
