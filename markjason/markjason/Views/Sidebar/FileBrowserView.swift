@@ -45,6 +45,8 @@ struct FileBrowserView: View {
         }
     }
 
+    @State private var isBackButtonHovering = false
+    
     private var headerView: some View {
         HStack(spacing: 0) {
             if isHome {
@@ -56,15 +58,20 @@ struct FileBrowserView: View {
                     controller.closeFolder()
                 } label: {
                     Image(systemName: "chevron.left")
-                        .foregroundColor(Theme.secondaryTextColor)
+                        .foregroundColor(isBackButtonHovering ? Theme.primaryTextColor : Theme.secondaryTextColor)
                         .font(.system(size: 13, weight: .semibold))
                         .frame(width: 24, height: 24)
                         .background(
                             RoundedRectangle(cornerRadius: 6)
-                                .fill(Theme.secondaryBackgroundColor.opacity(0.8))
+                                .fill(isBackButtonHovering ? Theme.tertiaryBackgroundColor : Theme.secondaryBackgroundColor.opacity(0.8))
                         )
                 }
                 .buttonStyle(.plain)
+                .onHover { hovering in
+                    withAnimation(Theme.quickAnimation) {
+                        isBackButtonHovering = hovering
+                    }
+                }
                 .help("Back to Home")
                 
                 Spacer().frame(width: 12) // More space between back button and name
@@ -339,6 +346,9 @@ struct FileBrowserView: View {
         .frame(maxWidth: .infinity)
     }
 
+    @State private var isOpenFolderHovering = false
+    @State private var isPlusMenuHovering = false
+    
     private var sidebarFooter: some View {
         HStack {
             // Logo
@@ -364,10 +374,20 @@ struct FileBrowserView: View {
                 controller.openFolderPicker()
             } label: {
                 Image(systemName: "folder")
-                    .foregroundColor(Theme.tertiaryTextColor)
+                    .foregroundColor(isOpenFolderHovering ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
                     .font(.system(size: 12))
+                    .padding(4)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.smallRadius)
+                            .fill(isOpenFolderHovering ? Theme.tertiaryBackgroundColor : Color.clear)
+                    )
             }
             .buttonStyle(.plain)
+            .onHover { hovering in
+                withAnimation(Theme.quickAnimation) {
+                    isOpenFolderHovering = hovering
+                }
+            }
             .help("Open folder")
             
             // New file/folder menu
@@ -391,12 +411,22 @@ struct FileBrowserView: View {
                 }
             } label: {
                 Image(systemName: "plus")
-                    .foregroundColor(Theme.tertiaryTextColor)
+                    .foregroundColor(isPlusMenuHovering ? Theme.primaryTextColor : Theme.tertiaryTextColor.opacity(0.6))
                     .font(.system(size: 12))
+                    .padding(4)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.smallRadius)
+                            .fill(isPlusMenuHovering ? Theme.tertiaryBackgroundColor : Color.clear)
+                    )
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
+            .onHover { hovering in
+                withAnimation(Theme.quickAnimation) {
+                    isPlusMenuHovering = hovering
+                }
+            }
             .help("New file or folder")
         }
         .padding(.horizontal, Theme.mediumPadding)
@@ -466,16 +496,17 @@ private struct RecentItemRow: View {
         .padding(.horizontal, Theme.smallPadding)
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)
-                .fill(Theme.sidebarBackgroundColor.opacity(0.001))
+                .fill(isHovering ? Theme.sidebarHoverColor : Theme.sidebarBackgroundColor.opacity(0.001))
         )
         .contentShape(Rectangle())
         .onTapGesture {
             onTap()
         }
         .onHover { hovering in
-            isHovering = hovering
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
+            }
         }
-        .animation(Theme.quickAnimation, value: isHovering)
         .contextMenu {
             Button("Remove from Recents") {
                 onRemove()

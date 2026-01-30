@@ -4,7 +4,7 @@
 - Hover tooltips do not show at all. Tab bar, mini shortcuts 
 ## Remaining Work
 ### SMALL IMPROVEMENTS
-- Somewhere around filename in Toolbar, filepath and token count appears in animated manner. Include a shortcut (CMD+I for info?) to also achieve the same. But where?
+- Somewhere around filename in Toolbar, filepath and token count appears in animated manner. Include a shortcut (CMD+I for info?) to also achieve the same. But where? See LEARNINGS.md
 
 ### UI
 - The hover effect on the CMD+M and CMD+? buttons in the main content area bottom right are not the same as the hover effects on similar components in the rest of the app, e.g. Filename, Autosave toggle. The hover effect in the pinned section of sidebar is different yet again, and the Recents section does not seem to have a hover effect at all. This all needs to be straightened out and set up properly in a DRY way in the codebase.

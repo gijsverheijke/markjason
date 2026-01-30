@@ -239,11 +239,6 @@ struct DocumentTab: View, Equatable {
 
     var body: some View {
         HStack(spacing: 6) {
-            // File type indicator dot (prominent)
-            Circle()
-                .fill(fileTypeColor.opacity(isSelected ? 1.0 : 0.7))
-                .frame(width: 6, height: 6)
-
             // Document name with colored extension
             HStack(spacing: 0) {
                 let parts = fileNameParts
@@ -271,15 +266,7 @@ struct DocumentTab: View, Equatable {
                     .frame(width: 6, height: 6)
                     .apolloGlow(outerRadius: 4, innerRadius: 2, color: .error)
             } else if isHovering || isSelected {
-                Button {
-                    onClose()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .medium))
-                        .foregroundColor(Theme.tertiaryTextColor)
-                        .frame(width: 14, height: 14)
-                }
-                .buttonStyle(.plain)
+                TabCloseButton(onClose: onClose)
             }
         }
         .padding(.horizontal, 10)
@@ -316,6 +303,35 @@ struct DocumentTab: View, Equatable {
 
             Button("Close") {
                 onClose()
+            }
+        }
+    }
+}
+
+// MARK: - Tab Close Button with Hover Effect
+
+private struct TabCloseButton: View {
+    let onClose: () -> Void
+    
+    @State private var isHovering = false
+    
+    var body: some View {
+        Button {
+            onClose()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 8, weight: .medium))
+                .foregroundColor(isHovering ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
+                .frame(width: 14, height: 14)
+                .background(
+                    Circle()
+                        .fill(isHovering ? Theme.tertiaryBackgroundColor : Color.clear)
+                )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
             }
         }
     }

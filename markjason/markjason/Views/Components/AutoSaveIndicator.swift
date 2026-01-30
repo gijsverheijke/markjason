@@ -33,13 +33,11 @@ struct AutoSaveIndicator: View {
                 }
             }
             .foregroundColor(indicatorColor)
-            .padding(.horizontal, isAlert ? 8 : 4)
-            .padding(.vertical, isAlert ? 4 : 2)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
             .background(
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(isAlert
-                        ? Theme.errorColor.opacity(isHovering ? 0.25 : 0.15)
-                        : Color.clear)
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(backgroundFill)
             )
             .shadow(
                 color: isAlert ? Theme.errorColor.opacity(0.3) : .clear,
@@ -98,6 +96,17 @@ struct AutoSaveIndicator: View {
         } else {
             // LED dot handles its own color via gradient
             return Theme.tertiaryTextColor
+        }
+    }
+    
+    private var backgroundFill: Color {
+        if isAlert {
+            return Theme.errorColor.opacity(isHovering ? 0.25 : 0.15)
+        } else if isHovering {
+            // Subtle hover effect for normal (non-alert) state
+            return Theme.tertiaryBackgroundColor
+        } else {
+            return Color.clear
         }
     }
     

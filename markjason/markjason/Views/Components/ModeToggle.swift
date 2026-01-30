@@ -9,7 +9,7 @@ struct ModeToggle: View {
         HStack(spacing: 8) {
             // Pill toggle
             HStack(spacing: 0) {
-                togglePill(
+                TogglePillButton(
                     title: "Edit",
                     isSelected: !isReadMode,
                     accessibilityId: "editModeButton"
@@ -17,7 +17,7 @@ struct ModeToggle: View {
                     toggleMode(toReadMode: false)
                 }
 
-                togglePill(
+                TogglePillButton(
                     title: "Read",
                     isSelected: isReadMode,
                     accessibilityId: "readModeButton"
@@ -46,32 +46,59 @@ struct ModeToggle: View {
             onToggle?(toReadMode)
         }
     }
+}
 
-    private func togglePill(
-        title: String,
-        isSelected: Bool,
-        accessibilityId: String,
-        action: @escaping () -> Void
-    ) -> some View {
+// MARK: - Toggle Pill Button (extracted to hold @State for hover)
+
+private struct TogglePillButton: View {
+    let title: String
+    let isSelected: Bool
+    let accessibilityId: String
+    let action: () -> Void
+    
+    @State private var isHovering = false
+    
+    var body: some View {
         Button(action: action) {
             Text(title.uppercased())
                 .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
-                .foregroundColor(
-                    isSelected
-                        ? Theme.backgroundColor
-                        : Theme.tertiaryTextColor
-                )
+                .foregroundColor(textColor)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(isSelected ? AnyShapeStyle(Theme.ledGradient()) : AnyShapeStyle(Color.clear))
+                        .fill(backgroundColor)
                 )
                 .apolloGlow(isLit: isSelected)
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
+        .onHover { hovering in
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
+            }
+        }
         .accessibilityIdentifier(accessibilityId)
+    }
+    
+    private var textColor: Color {
+        if isSelected {
+            return Theme.backgroundColor
+        } else if isHovering {
+            return Theme.primaryTextColor
+        } else {
+            return Theme.tertiaryTextColor
+        }
+    }
+    
+    private var backgroundColor: AnyShapeStyle {
+        if isSelected {
+            return AnyShapeStyle(Theme.ledGradient())
+        } else if isHovering {
+            return AnyShapeStyle(Theme.tertiaryBackgroundColor)
+        } else {
+            return AnyShapeStyle(Color.clear)
+        }
     }
 }
 

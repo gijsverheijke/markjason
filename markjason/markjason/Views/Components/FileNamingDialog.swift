@@ -179,24 +179,10 @@ struct FileNamingDialog: View {
                     }
 
                     // Choose folder button (available in both create and rename modes)
-                    Button {
-                        chooseFolder()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "folder")
-                                .font(.system(size: 10))
-                            Text(isCreateMode ? "Change..." : "Choose folder...")
-                                .font(.system(size: 11))
-                        }
-                        .foregroundColor(Theme.secondaryTextColor)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                                .fill(Theme.tertiaryBackgroundColor)
-                        )
-                    }
-                    .buttonStyle(.plain)
+                    ChooseFolderButton(
+                        label: isCreateMode ? "Change..." : "Choose folder...",
+                        action: chooseFolder
+                    )
                     .keyboardShortcut("g", modifiers: [.command, .shift])
 
                     Text("⌘⇧G")
@@ -228,11 +214,8 @@ struct FileNamingDialog: View {
 
             // Buttons
             HStack(spacing: Theme.mediumPadding) {
-                Button("Cancel") {
-                    onCancel()
-                }
-                .buttonStyle(SecondaryButtonStyle())
-                .keyboardShortcut(.escape, modifiers: [])
+                CancelButton(action: onCancel)
+                    .keyboardShortcut(.escape, modifiers: [])
 
                 Button(confirmButtonTitle) {
                     confirmAction()
@@ -271,9 +254,21 @@ struct FileNamingDialog: View {
 
     private var fileTypePicker: some View {
         HStack(spacing: 0) {
-            typeButton(type: .markdown, label: ".md")
-            typeButton(type: .json, label: ".json")
-            typeButton(type: .env, label: ".env")
+            TypePickerButton(type: .markdown, label: ".md", isSelected: selectedType == .markdown) {
+                withAnimation(Theme.quickAnimation) {
+                    selectedType = .markdown
+                }
+            }
+            TypePickerButton(type: .json, label: ".json", isSelected: selectedType == .json) {
+                withAnimation(Theme.quickAnimation) {
+                    selectedType = .json
+                }
+            }
+            TypePickerButton(type: .env, label: ".env", isSelected: selectedType == .env) {
+                withAnimation(Theme.quickAnimation) {
+                    selectedType = .env
+                }
+            }
         }
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)
@@ -283,25 +278,6 @@ struct FileNamingDialog: View {
             RoundedRectangle(cornerRadius: Theme.smallRadius)
                 .stroke(Theme.borderColor, lineWidth: 1)
         )
-    }
-
-    private func typeButton(type: DocumentType, label: String) -> some View {
-        Button {
-            withAnimation(Theme.quickAnimation) {
-                selectedType = type
-            }
-        } label: {
-            Text(label)
-                .font(.system(size: 12, weight: selectedType == type ? .semibold : .regular, design: .monospaced))
-                .foregroundColor(selectedType == type ? Theme.primaryTextColor : Theme.tertiaryTextColor)
-                .padding(.horizontal, Theme.mediumPadding)
-                .padding(.vertical, Theme.smallPadding)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.smallRadius - 1)
-                        .fill(selectedType == type ? Theme.tertiaryBackgroundColor : Color.clear)
-                )
-        }
-        .buttonStyle(.plain)
     }
 
     private func confirmAction() {
@@ -322,6 +298,123 @@ struct FileNamingDialog: View {
         if panel.runModal() == .OK, let url = panel.url {
             withAnimation(Theme.quickAnimation) {
                 state.targetFolderURL = url
+            }
+        }
+    }
+}
+
+// MARK: - Cancel Button with Hover Effect
+
+private struct CancelButton: View {
+    let action: () -> Void
+    
+    @State private var isHovering = false
+    
+    var body: some View {
+        Button(action: action) {
+            Text("Cancel")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(isHovering ? Theme.primaryTextColor : Theme.secondaryTextColor)
+                .padding(.horizontal, Theme.largePadding)
+                .padding(.vertical, Theme.mediumPadding)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                        .fill(isHovering ? Theme.tertiaryBackgroundColor : Color.clear)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.smallRadius)
+                        .stroke(Theme.borderColor, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
+            }
+        }
+    }
+}
+
+// MARK: - Type Picker Button with Apollo Glow
+
+private struct TypePickerButton: View {
+    let type: DocumentType
+    let label: String
+    let isSelected: Bool
+    let action: () -> Void
+    
+    @State private var isHovering = false
+    
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(.system(size: 12, weight: isSelected ? .semibold : .regular, design: .monospaced))
+                .foregroundColor(textColor)
+                .padding(.horizontal, Theme.mediumPadding)
+                .padding(.vertical, Theme.smallPadding)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.smallRadius - 1)
+                        .fill(backgroundColor)
+                )
+                .apolloGlow(isLit: isSelected)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
+            }
+        }
+    }
+    
+    private var textColor: Color {
+        if isSelected {
+            return Theme.backgroundColor  // Dark text on LED gradient
+        } else if isHovering {
+            return Theme.secondaryTextColor
+        } else {
+            return Theme.tertiaryTextColor
+        }
+    }
+    
+    private var backgroundColor: AnyShapeStyle {
+        if isSelected {
+            return AnyShapeStyle(Theme.ledGradient())
+        } else if isHovering {
+            return AnyShapeStyle(Theme.tertiaryBackgroundColor)
+        } else {
+            return AnyShapeStyle(Color.clear)
+        }
+    }
+}
+
+// MARK: - Choose Folder Button with Hover Effect
+
+private struct ChooseFolderButton: View {
+    let label: String
+    let action: () -> Void
+    
+    @State private var isHovering = false
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: "folder")
+                    .font(.system(size: 10))
+                Text(label)
+                    .font(.system(size: 11))
+            }
+            .foregroundColor(isHovering ? Theme.primaryTextColor : Theme.secondaryTextColor)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(Theme.tertiaryBackgroundColor)
+            )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
             }
         }
     }

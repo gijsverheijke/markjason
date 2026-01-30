@@ -36,3 +36,12 @@ Parked for now. Need to think about whether this info is worth dedicated UI spac
 - DocumentToolbar is a separate `View` struct to create a new type-checking boundary; moving the toolbar out of `DocumentEditorView` avoids compiler limits while keeping the “row of lights” UX.
 - Copy-as-image capture now uses `bitmapImageRepForCachingDisplay` + `cacheDisplay` to preserve flipped coordinates (avoids upside-down output) and captures full `textView.bounds.width` instead of a fixed 860pt width.
 - Replaced deprecated NSView.canDraw checks with window visibility (isHiddenOrHasHiddenAncestor) in Markdown preview copy-as-image guard.
+
+---
+
+## Hover State Audit (Jan 2026)
+
+- Sidebar footer + menu, HelpAnchor buttons, filename hover, and AutoSaveIndicator all use local `.onHover` state; no parent hover modifiers alter visuals.
+- Hover fills consistently use `Theme.tertiaryBackgroundColor` (#252320) while non-hover backgrounds are `Color.clear`.
+- HelpAnchor and sidebar footer icons/text use `Theme.tertiaryTextColor` (#5c5852) at 60% opacity when idle, switching to `Theme.primaryTextColor` (#e8e4df) on hover.
+- AutoSaveIndicator hover affects background only; foreground color is `Theme.errorColor` (#d4847a) in alert mode or `Theme.tertiaryTextColor` (#5c5852) in normal mode.

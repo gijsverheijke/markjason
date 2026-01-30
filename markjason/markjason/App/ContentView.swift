@@ -671,7 +671,6 @@ struct DocumentToolbar: View {
     @Binding var isJSONReadMode: Bool
     @Binding var isEnvReadMode: Bool
 
-    @State private var isToolbarHovered = false
     @State private var isFilenameHovered = false
     @State private var showCopiedFeedback = false
     @State private var showImageCopiedFeedback = false
@@ -722,10 +721,20 @@ struct DocumentToolbar: View {
                 HStack(spacing: 6) {
                     // Filename with copied feedback overlay
                     ZStack {
-                        Text(url.lastPathComponent)
-                            .font(Theme.uiFont)
-                            .foregroundColor(isFilenameHovered ? Theme.secondaryTextColor : Theme.tertiaryTextColor)
-                            .opacity(showCopiedFeedback ? 0 : 1)
+                        HStack(spacing: 4) {
+                            Text(url.lastPathComponent)
+                                .font(Theme.uiFont)
+                                .foregroundColor(isFilenameHovered ? Theme.primaryTextColor : Theme.tertiaryTextColor)
+                            
+                            // Copy icon revealed on hover
+                            if isFilenameHovered && !showCopiedFeedback {
+                                Image(systemName: "doc.on.doc")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(Theme.tertiaryTextColor)
+                                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                            }
+                        }
+                        .opacity(showCopiedFeedback ? 0 : 1)
 
                         // "Copied!" feedback - Apollo-style backlit LED
                         if showCopiedFeedback {
@@ -748,6 +757,7 @@ struct DocumentToolbar: View {
                             .apolloGlow(outerRadius: 4)
                         }
                     }
+                    .animation(Theme.quickAnimation, value: isFilenameHovered)
 
                     // "Rename me" badge for scratchpad files - prominent in editor header
                     if document.needsRenamePrompt {
@@ -792,8 +802,8 @@ struct DocumentToolbar: View {
                         .apolloGlow(outerRadius: 4)
                     }
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
                 .background(
                     RoundedRectangle(cornerRadius: Theme.smallRadius)
                         .fill(isFilenameHovered ? Theme.tertiaryBackgroundColor : Color.clear)
@@ -845,13 +855,12 @@ struct DocumentToolbar: View {
                 )
             }
 
-            // Auto-save indicator (shows on hover) - derives from document.hasUnsavedChanges (single source of truth)
+            // Auto-save indicator - derives from document.hasUnsavedChanges (single source of truth)
             AutoSaveIndicator(
                 hasUnsavedChanges: document.hasUnsavedChanges,
                 isSaving: autoSaveService.isSaving,
                 isEnabled: $bindableAutoSave.isEnabled
             )
-            .opacity(isToolbarHovered ? 1 : 0.4)
         }
         .padding(.horizontal, Theme.largePadding)
         .padding(.vertical, Theme.mediumPadding)
@@ -870,9 +879,6 @@ struct DocumentToolbar: View {
             alignment: .bottom
         )
         .contentShape(Rectangle())
-        .onHover { hovering in
-            isToolbarHovered = hovering
-        }
         .onReceive(NotificationCenter.default.publisher(for: .copyFilename)) { notification in
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             copyFilename()
@@ -1031,7 +1037,9 @@ struct HelpAnchor: View {
                     }
                     .buttonStyle(.plain)
                     .onHover { hovering in
-                        isHoveringMarkdown = hovering
+                        withAnimation(Theme.quickAnimation) {
+                            isHoveringMarkdown = hovering
+                        }
                     }
                     .help("Markdown help")
 
@@ -1049,7 +1057,9 @@ struct HelpAnchor: View {
                     }
                     .buttonStyle(.plain)
                     .onHover { hovering in
-                        isHoveringKeyboard = hovering
+                        withAnimation(Theme.quickAnimation) {
+                            isHoveringKeyboard = hovering
+                        }
                     }
                     .help("Keyboard shortcuts")
                 }
