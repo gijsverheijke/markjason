@@ -61,3 +61,13 @@ Parked for now. Need to think about whether this info is worth dedicated UI spac
 - Hover fills consistently use `Theme.tertiaryBackgroundColor` (#252320) while non-hover backgrounds are `Color.clear`.
 - HelpAnchor and sidebar footer icons/text use `Theme.tertiaryTextColor` (#5c5852) at 60% opacity when idle, switching to `Theme.primaryTextColor` (#e8e4df) on hover.
 - AutoSaveIndicator hover affects background only; foreground color is `Theme.errorColor` (#d4847a) in alert mode or `Theme.tertiaryTextColor` (#5c5852) in normal mode.
+
+---
+
+## DRY and Simplification Audit (Jan 2026)
+
+### Notes
+- Find/search logic is duplicated between `EditorFindOverlay` and `MarkdownPreviewView` (range finding, select match, highlight posting). If refactoring, keep the NotificationCenter flow intact.
+- Read-mode layout math (horizontal margins, top inset, border overlay) repeats across Markdown/JSON/Env read views and the editor overlay; a shared helper would reduce drift.
+- Banner/button styling repeats (Env/JSON error buttons, toolbar feedback pills, dimmed overlay backgrounds) and could be parameterized for consistency.
+- Protected areas: do not refactor `SyntaxTextView.performKeyEquivalent`, `MarkjasonApp` format-menu suppression, or anything that swaps `.id()` to use `reloadToken`.
