@@ -1,0 +1,3 @@
+- Added AppDelegate open handlers for open URLs/openFile/openFiles and a shared filter to catch `.env` dotfiles.
+- Registered `.env` as a custom UTI in `Info.plist` and set it as a default handler via `DefaultAppService`.
+- Build may fail in this sandbox due to Xcode DerivedData permission restrictions (Sparkle package artifacts).

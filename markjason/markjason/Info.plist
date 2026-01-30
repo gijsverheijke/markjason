@@ -25,7 +25,7 @@
 	
 	<!-- Sparkle Auto-Update Configuration -->
 	<key>SUFeedURL</key>
-	<string>https://github.com/gijsverheijke/markjason/releases/latest/download/appcast.xml</string>
+	<string>https://github.com/gijsverheijke/markjason-landing/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>6JESuSI2I/YSDEDYTuHtNM3/3pjQfNl5psihUZSe8hk=</string>
 	<key>SUEnableAutomaticChecks</key>
@@ -70,6 +70,22 @@
 				<string>json</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Environment File</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>sh.markjason.env</string>
+			</array>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>env</string>
+			</array>
+		</dict>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
@@ -88,6 +104,23 @@
 				<array>
 					<string>md</string>
 					<string>markdown</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Environment File</string>
+			<key>UTTypeIdentifier</key>
+			<string>sh.markjason.env</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>env</string>
 				</array>
 			</dict>
 		</dict>

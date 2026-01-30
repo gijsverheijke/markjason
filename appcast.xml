@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <channel>
+        <title>markjason</title>
+        <link>https://markjason.sh</link>
+        <description>markjason updates</description>
+        <language>en</language>
+        <item>
+            <title>Version 0.1</title>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>0.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <pubDate>Thu, 30 Jan 2026 08:00:00 +0000</pubDate>
+            <enclosure 
+                url="https://github.com/gijsverheijke/markjason-landing/releases/download/v0.1/markjason-0.1.dmg"
+                sparkle:edSignature="Zt5kaMkj11DOjMVt+RN537Whv9hL2miejkDfsV7m1VVuzVlT+wB85s5MlozLtia74fBwCsrVObYUdOZM/QShAA=="
+                length="3655328"
+                type="application/octet-stream" />
+        </item>
+    </channel>
+</rss>

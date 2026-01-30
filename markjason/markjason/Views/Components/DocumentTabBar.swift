@@ -258,6 +258,8 @@ struct DocumentTab: View, Equatable {
                 }
             }
 
+            Spacer(minLength: 4)
+
             // Unsaved indicator or close button
             if document.hasUnsavedChanges && !isHovering {
                 // Red Apollo LED for unsaved changes
@@ -271,7 +273,7 @@ struct DocumentTab: View, Equatable {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .frame(width: tabWidth)
+        .frame(width: tabWidth, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)
                 .fill(isSelected ? Theme.secondaryBackgroundColor : (isHovering ? Theme.secondaryBackgroundColor.opacity(0.5) : Color.clear))

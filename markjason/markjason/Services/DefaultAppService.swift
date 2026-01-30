@@ -25,6 +25,15 @@ class DefaultAppService {
             .all,
             bundleIdentifier as CFString
         )
+
+        // Set as default for Env files
+        if let envUTI = UTType(filenameExtension: "env") {
+            LSSetDefaultRoleHandlerForContentType(
+                envUTI.identifier as CFString,
+                .all,
+                bundleIdentifier as CFString
+            )
+        }
     }
 
     func isDefaultAppForMarkdown() -> Bool {

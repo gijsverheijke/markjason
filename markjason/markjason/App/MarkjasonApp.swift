@@ -1,21 +1,29 @@
 import SwiftUI
 import Sparkle
+import os.log
+
+private let appLogger = Logger(subsystem: "sh.markjason", category: "MarkjasonApp")
 
 @main
 struct MarkjasonApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var documentManager = DocumentManager.shared
-    
+
     // Sparkle updater for auto-updates
     private let updaterController = UpdaterController()
 
     var body: some Scene {
-        WindowGroup {
+        Window("markjason", id: "main") {
             ContentView()
                 .frame(minWidth: 800, minHeight: 500)
                 .preferredColorScheme(.dark)
+                .onOpenURL { url in
+                    appLogger.info("📂 onOpenURL received: \(url.path)")
+                    NotificationCenter.default.post(name: .openDocument, object: url)
+                }
         }
         .defaultSize(width: 1200, height: 800)
+        .handlesExternalEvents(matching: ["file"])
         .commands {
             // ⚠️ CRITICAL: Do not remove this! It disables the default Format menu.
             // Without this, macOS intercepts Cmd+B/I/K for text formatting before our

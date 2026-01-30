@@ -1,4 +1,7 @@
 import SwiftUI
+import os.log
+
+private let logger = Logger(subsystem: "sh.markjason", category: "ContentView")
 
 struct ContentView: View {
     @State private var documentManager = DocumentManager.shared
@@ -227,8 +230,12 @@ struct ContentView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
+            logger.info("📥 ContentView received .openDocument notification")
             if let url = notification.object as? URL {
+                logger.info("📄 Opening document at: \(url.path)")
                 documentManager.openDocument(at: url)
+            } else {
+                logger.error("❌ .openDocument notification had no URL object")
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleMarkdownGuide)) { _ in
