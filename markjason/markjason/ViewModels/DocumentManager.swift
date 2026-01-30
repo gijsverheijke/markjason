@@ -741,7 +741,7 @@ class OpenDocument: Identifiable, ObservableObject {
             object: id,
             userInfo: ["captureMode": isRenderMode ? "read" : "raw"]
         )
-        
+
         // Store anchor before toggle (capture is synchronous)
         let capturedAnchor = scrollAnchor
         let capturedPercentage = scrollPercentage
@@ -764,6 +764,11 @@ class OpenDocument: Identifiable, ObservableObject {
                         "scrollPercentage": capturedPercentage
                     ]
                 )
+
+                // Reset scroll anchor after mode switch to prevent re-hiding on subsequent view updates
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                    self?.scrollAnchor = (sourceLine: 1, offsetWithinLine: 0)
+                }
             }
         }
     }

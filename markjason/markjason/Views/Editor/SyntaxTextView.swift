@@ -8,14 +8,18 @@ struct SyntaxTextView: NSViewRepresentable {
     let isEditable: Bool
     var documentId: UUID?
     var additionalTopInset: CGFloat = 0
+    var initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil
+    var initialScrollPercentage: CGFloat? = nil
 
-    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0) {
+    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0, initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil, initialScrollPercentage: CGFloat? = nil) {
         self._text = text
         self.language = language
         self.reloadToken = reloadToken
         self.isEditable = isEditable
         self.documentId = documentId
         self.additionalTopInset = additionalTopInset
+        self.initialScrollAnchor = initialScrollAnchor
+        self.initialScrollPercentage = initialScrollPercentage
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -89,13 +93,22 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.setTextWithoutNotification(text)
 
         scrollView.documentView = textView
-        
+
         // Defer syntax highlighting to allow UI to render first
         DispatchQueue.main.async {
             textView.applyHighlighting()
         }
         context.coordinator.textView = textView
         context.coordinator.scrollView = scrollView
+
+        // Hide scrollView if we need to restore scroll position (prevents flash)
+        let needsScrollRestore = initialScrollAnchor != nil
+        if needsScrollRestore {
+            scrollView.alphaValue = 0
+        }
+        context.coordinator.needsInitialFadeIn = needsScrollRestore
+        context.coordinator.initialScrollAnchor = initialScrollAnchor
+        context.coordinator.initialScrollPercentage = initialScrollPercentage
 
         return scrollView
     }
@@ -144,6 +157,12 @@ struct SyntaxTextView: NSViewRepresentable {
         /// Set to true when an external reload is happening - allows text update even if isEditing
         var forceNextUpdate = false
         var lastReloadToken: UUID = UUID()
+        /// Flag to trigger fade-in after scroll restoration (prevents flash when switching from Read to Edit)
+        var needsInitialFadeIn: Bool = false
+        /// Scroll anchor passed from ContentView for scroll restoration
+        var initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil
+        /// Scroll percentage fallback for scroll restoration
+        var initialScrollPercentage: CGFloat? = nil
         private var focusObserver: NSObjectProtocol?
         private var scrollCaptureObserver: NSObjectProtocol?
         private var newMarkdownObserver: NSObjectProtocol?
@@ -225,15 +244,28 @@ struct SyntaxTextView: NSViewRepresentable {
         
         func updateMarginsForWidth(_ width: CGFloat) {
             guard let textView = textView else { return }
-            
+
             // Calculate margins: 15% of width on each side, but ensure max content width of 700
             let targetContentWidth = min(Theme.maxContentWidth, width * 0.7)
             let horizontalMargin = max(60, (width - targetContentWidth) / 2)
             let verticalMargin: CGFloat = 60 + parent.additionalTopInset
-            
+
             let newInset = NSSize(width: horizontalMargin, height: verticalMargin)
             if textView.textContainerInset != newInset {
                 textView.textContainerInset = newInset
+            }
+        }
+
+        /// Fade in the scroll view after scroll position has been restored (prevents flash)
+        @MainActor
+        private func fadeInIfNeeded() {
+            guard needsInitialFadeIn, let scrollView = scrollView else { return }
+            needsInitialFadeIn = false
+
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.2
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                scrollView.animator().alphaValue = 1
             }
         }
 
@@ -331,26 +363,28 @@ struct SyntaxTextView: NSViewRepresentable {
                 let scrollPercentage = notification.userInfo?["scrollPercentage"] as? CGFloat ?? 0
                 let placeCursorAtVisibleStart = notification.userInfo?["placeCursorAtVisibleStart"] as? Bool ?? false
 
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [weak self] in
                     textView.window?.makeFirstResponder(textView)
 
-                    // Edge case 1: Document shorter than viewport - skip scroll restore
+                    // Edge case 1: Document shorter than viewport - skip scroll restore, just fade in
                     let contentHeight = textView.bounds.height
                     let viewportHeight = scrollView.documentVisibleRect.height
                     if contentHeight <= viewportHeight {
+                        self?.fadeInIfNeeded()
                         return
                     }
-                    
+
                     let maxScrollY = contentHeight - viewportHeight
 
                     // If source line capture failed (line 1 but we're not at top), use percentage fallback
                     if let targetLine = sourceLine, targetLine == 1, scrollPercentage > 0.05 {
                         let targetY = maxScrollY * min(1, scrollPercentage)
                         textView.scroll(NSPoint(x: 0, y: targetY))
+                        self?.fadeInIfNeeded()
                         return
                     }
 
-                    if let targetLine = sourceLine, targetLine > 0 {
+                    if let targetLine = sourceLine, targetLine > 1 {
                         let text = textView.string
                         let lines = text.components(separatedBy: "\n")
 
@@ -359,6 +393,7 @@ struct SyntaxTextView: NSViewRepresentable {
                             let percentage = CGFloat(targetLine) / CGFloat(max(1, lines.count))
                             let targetY = maxScrollY * min(1, percentage)
                             textView.scroll(NSPoint(x: 0, y: targetY))
+                            self?.fadeInIfNeeded()
                             return
                         }
 
@@ -389,7 +424,12 @@ struct SyntaxTextView: NSViewRepresentable {
                             if placeCursorAtVisibleStart {
                                 textView.setSelectedRange(NSRange(location: charPos, length: 0))
                             }
+
+                            self?.fadeInIfNeeded()
                         }
+                    } else {
+                        // No scroll restoration needed, just fade in
+                        self?.fadeInIfNeeded()
                     }
                 }
             }

@@ -573,7 +573,10 @@ struct DocumentEditorView: View {
     // 2. Enable keyboard shortcuts (Cmd+B/I/K) for markdown files only
     // The reloadToken parameter on SyntaxTextView handles external file reloads via updateNSView().
     private func syntaxEditor(language: String) -> some View {
-        EditorFindOverlay(
+        // Always hide/fade for markdown Read→Edit to prevent flash at any scroll position
+        let needsScrollRestore = language == "markdown"
+
+        return EditorFindOverlay(
             text: Binding(
                 get: { document.text },
                 set: { document.updateText($0) }
@@ -588,7 +591,9 @@ struct DocumentEditorView: View {
                 language: language,
                 reloadToken: document.reloadToken,
                 documentId: document.id,
-                additionalTopInset: topInset
+                additionalTopInset: topInset,
+                initialScrollAnchor: needsScrollRestore ? document.scrollAnchor : nil,
+                initialScrollPercentage: needsScrollRestore ? document.scrollPercentage : nil
             )
             .background(Theme.editorBackgroundColor)
         }
@@ -1062,6 +1067,22 @@ struct HelpAnchor: View {
                         }
                     }
                     .help("Keyboard shortcuts")
+
+                    // Logo branding
+                    HStack(spacing: 4) {
+                        HStack(spacing: 0) {
+                            Text("#")
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .foregroundColor(Color(hex: "3b82f6"))
+                            Text("{}")
+                                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                .foregroundColor(Color(hex: "f59e0b"))
+                        }
+                        Text("markjason")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(Theme.tertiaryTextColor.opacity(0.6))
+                    }
+                    .padding(.top, 4)
                 }
             }
             .padding(.trailing, 16)

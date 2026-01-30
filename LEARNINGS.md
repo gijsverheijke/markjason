@@ -1,5 +1,21 @@
 # AGENT LEARNINGS
 
+## macOS Deployment Target Decision (Jan 2026)
+
+### Decision
+Keep macOS 14.0 (Sonoma) as deployment target. Do not bump to 15.
+
+### Rationale
+- App already uses macOS 14 APIs: `@Bindable`, two-parameter `onChange(of:) { old, new in }`, Observation framework
+- No macOS 15-specific APIs are needed
+- macOS 14 gives ~2 years of user coverage vs ~1 year for 15
+- Universal binary (Intel + Apple Silicon) works with both
+
+### Rule of Thumb
+Target one or two versions back from current. Only bump when you need a specific API from the newer OS. Don't exclude users for no functional benefit.
+
+---
+
 ## File Info Display (Jan 2026) - EXPLORATION PARKED
 
 ### Goal

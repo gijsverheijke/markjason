@@ -348,22 +348,6 @@ struct FileBrowserView: View {
 
 private var sidebarFooter: some View {
         HStack {
-            // Logo
-            HStack(spacing: 4) {
-                HStack(spacing: 0) {
-                    Text("#")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .foregroundColor(Color(hex: "3b82f6"))
-                    Text("{}")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .foregroundColor(Color(hex: "f59e0b"))
-                }
-
-                Text("markjason")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(Theme.tertiaryTextColor)
-            }
-
             Spacer()
 
             // Open folder

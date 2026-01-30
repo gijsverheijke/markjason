@@ -1,7 +1,10 @@
 # markjason TODO
 
 ## Bugs
-- Hover tooltips do not show at all. Tab bar, mini shortcuts 
+- When switching from Read to Edit mode, the scroll position preservation is visible. It's fast, but it's jarring to see the content flash to the top of the page and then move. We need to resolve this. 
+	- First let's investigate the code and the order of operations, if we handle the scroll part first, perhaps it will be done before the content shows? 
+	- If that doesn't work, we might need to think of a way to delay the content being displayed via an isScrolling statevar (or simply isLoading), so the user doesn't see it
+
 ## Remaining Work
 ### SMALL IMPROVEMENTS
 - Somewhere around filename in Toolbar, filepath and token count appears in animated manner. Include a shortcut (CMD+I for info?) to also achieve the same. But where? See LEARNINGS.md

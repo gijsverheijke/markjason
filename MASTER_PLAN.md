@@ -133,6 +133,15 @@ markjason/
 
 ---
 
+## Platform
+
+**Deployment Target:** macOS 14.0 (Sonoma)
+**Architectures:** Universal (Intel + Apple Silicon)
+
+Decision: Stick with macOS 14 rather than bumping to 15. The app uses macOS 14 APIs (`@Bindable`, two-parameter `onChange`, Observation framework) but nothing 15-specific. Broader compatibility with no functional tradeoff.
+
+---
+
 ## Dependencies
 
 **Swift Package Manager:**
