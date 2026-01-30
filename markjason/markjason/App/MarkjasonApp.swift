@@ -183,6 +183,20 @@ struct MarkjasonApp: App {
                     NotificationCenter.default.post(name: .toggleKeyboardShortcutsGuide, object: nil)
                 }
                 .keyboardShortcut("/", modifiers: .command)
+                
+                Divider()
+                
+                Button("Send Feedback...") {
+                    if let url = URL(string: "https://github.com/gijsverheijke/markjason-landing/issues") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                
+                Button("Visit Website") {
+                    if let url = URL(string: "https://markjason.sh") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
             }
             
             // Check for Updates menu item (appears in app menu)
