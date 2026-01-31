@@ -7,8 +7,7 @@ struct ContentView: View {
     @State private var documentManager = DocumentManager.shared
     @State private var fileTreeController = FileTreeController()
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
-    @State private var showMarkdownGuide = false
-    @State private var showKeyboardShortcutsGuide = false
+    @State private var activeHelpPanel: HelpPanelContent? = nil
     @State private var searchOverlayViewModel = SearchOverlayViewModel()
     @State private var showFirstRunOnboarding = !AppSettings.shared.hasSeenOnboarding
 
@@ -21,99 +20,84 @@ struct ContentView: View {
         @Bindable var bindableManager = documentManager
 
         ZStack {
-            // Main content
-            VStack(spacing: 0) {
-                // Tab bar - always visible at top
-                DocumentTabBar(documentManager: documentManager)
+            // Main content wrapped in HStack for sidepanel layout
+            HStack(spacing: 0) {
+                // Left: Main content (sidebar + editor)
+                VStack(spacing: 0) {
+                    // Tab bar - always visible at top
+                    DocumentTabBar(documentManager: documentManager)
 
-                // Main content with sidebar
-                NavigationSplitView(columnVisibility: $columnVisibility) {
-                    FileBrowserView(
-                        controller: fileTreeController
-                    )
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
-                } detail: {
-                    // Cache all open document views - just toggle visibility for instant switching
-                    GeometryReader { detailGeometry in
-                        let horizontalMargin = max(60, (detailGeometry.size.width - Theme.maxContentWidth) / 2)
-                        
-                        VStack(spacing: 0) {
-                            // External change banner - shown when auto-save OFF + unsaved local edits + external change
-                            if showExternalChangeBanner, let conflictId = conflictDocumentId {
-                                ExternalChangeBanner(
-                                    onReload: {
-                                        pendingReloadWorkItem?.cancel()
-                                        pendingReloadWorkItem = nil
-                                        documentManager.reloadDocumentFromDisk(id: conflictId)
-                                        showExternalChangeBanner = false
-                                        conflictDocumentId = nil
-                                    },
-                                    onKeepLocal: {
-                                        // Keep local changes, update file tracking to avoid re-prompting
-                                        if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
-                                            documentManager.updateFileTracking(for: doc)
+                    // Main content with sidebar
+                    NavigationSplitView(columnVisibility: $columnVisibility) {
+                        FileBrowserView(
+                            controller: fileTreeController
+                        )
+                        .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
+                    } detail: {
+                        // Cache all open document views - just toggle visibility for instant switching
+                        GeometryReader { detailGeometry in
+                            let horizontalMargin = max(60, (detailGeometry.size.width - Theme.maxContentWidth) / 2)
+
+                            VStack(spacing: 0) {
+                                // External change banner - shown when auto-save OFF + unsaved local edits + external change
+                                if showExternalChangeBanner, let conflictId = conflictDocumentId {
+                                    ExternalChangeBanner(
+                                        onReload: {
+                                            pendingReloadWorkItem?.cancel()
+                                            pendingReloadWorkItem = nil
+                                            documentManager.reloadDocumentFromDisk(id: conflictId)
+                                            showExternalChangeBanner = false
+                                            conflictDocumentId = nil
+                                        },
+                                        onKeepLocal: {
+                                            // Keep local changes, update file tracking to avoid re-prompting
+                                            if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
+                                                documentManager.updateFileTracking(for: doc)
+                                            }
+                                            pendingReloadWorkItem?.cancel()
+                                            pendingReloadWorkItem = nil
+                                            showExternalChangeBanner = false
+                                            conflictDocumentId = nil
                                         }
-                                        pendingReloadWorkItem?.cancel()
-                                        pendingReloadWorkItem = nil
-                                        showExternalChangeBanner = false
-                                        conflictDocumentId = nil
+                                    )
+                                    .padding(.top, Theme.mediumPadding)
+                                    .padding(.horizontal, horizontalMargin)
+                                    .transition(.move(edge: .top).combined(with: .opacity))
+                                }
+
+                                ZStack {
+                                    // Keep ALL document views alive in the stack
+                                    ForEach(documentManager.openDocuments) { document in
+                                        DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
+                                            // NOTE: .equatable() removed - it breaks onChange(of: document.text)
+                                            // because Equatable compares reference type properties that are always equal
+                                            .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                            .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                                            .allowsHitTesting(document.id == documentManager.selectedDocumentId)
                                     }
-                                )
-                                .padding(.top, Theme.mediumPadding)
-                                .padding(.horizontal, horizontalMargin)
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                            }
 
-                            ZStack {
-                                // Keep ALL document views alive in the stack
-                                ForEach(documentManager.openDocuments) { document in
-                                    DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
-                                        // NOTE: .equatable() removed - it breaks onChange(of: document.text)
-                                        // because Equatable compares reference type properties that are always equal
-                                        .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                        .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                        .allowsHitTesting(document.id == documentManager.selectedDocumentId)
-                                }
-
-                                // Welcome view when no documents
-                                if documentManager.openDocuments.isEmpty {
-                                    WelcomeView(onOpenFolder: {
-                                        fileTreeController.openFolderPicker()
-                                    }, onNewDocument: {
-                                        documentManager.newDocument()
-                                    }, onShowOnboarding: {
-                                        showFirstRunOnboarding = true
-                                    })
+                                    // Welcome view when no documents
+                                    if documentManager.openDocuments.isEmpty {
+                                        WelcomeView(onOpenFolder: {
+                                            fileTreeController.openFolderPicker()
+                                        }, onNewDocument: {
+                                            documentManager.newDocument()
+                                        }, onShowOnboarding: {
+                                            showFirstRunOnboarding = true
+                                        })
+                                    }
                                 }
                             }
-                        }
-                        .animation(Theme.quickAnimation, value: showExternalChangeBanner)
-                    } // GeometryReader
+                            .animation(Theme.quickAnimation, value: showExternalChangeBanner)
+                        } // GeometryReader
+                    }
                 }
-            }
 
-            // Markdown syntax guide overlay
-            if showMarkdownGuide {
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
-                    .onTapGesture {
-                        showMarkdownGuide = false
-                    }
-
-                MarkdownSyntaxGuideView(isPresented: $showMarkdownGuide)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
-            }
-
-            // Keyboard shortcuts guide overlay
-            if showKeyboardShortcutsGuide {
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
-                    .onTapGesture {
-                        showKeyboardShortcutsGuide = false
-                    }
-
-                KeyboardShortcutsGuideView(isPresented: $showKeyboardShortcutsGuide)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                // Right: Help sidepanel (pushes content)
+                if activeHelpPanel != nil {
+                    HelpSidepanelView(activePanel: $activeHelpPanel)
+                        .transition(.move(edge: .trailing))
+                }
             }
 
             // CMD+K Search overlay
@@ -122,14 +106,18 @@ struct ContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
-            // Help anchor (⌘/ and ⇧⌘M hints) in bottom-right
-            if !showKeyboardShortcutsGuide && !showMarkdownGuide && !searchOverlayViewModel.isVisible {
+            // Help anchor (⌘/ and ⇧⌘M hints) in bottom-right - hidden when panel is open
+            if activeHelpPanel == nil && !searchOverlayViewModel.isVisible {
                 HelpAnchor(
                     onKeyboardShortcuts: {
-                        showKeyboardShortcutsGuide = true
+                        withAnimation(Theme.quickAnimation) {
+                            activeHelpPanel = .keyboardShortcuts
+                        }
                     },
                     onMarkdownHelp: {
-                        showMarkdownGuide = true
+                        withAnimation(Theme.quickAnimation) {
+                            activeHelpPanel = .markdownSyntax
+                        }
                     }
                 )
             }
@@ -174,8 +162,7 @@ struct ContentView: View {
 
         }
         .animation(Theme.quickAnimation, value: showFirstRunOnboarding)
-        .animation(Theme.quickAnimation, value: showMarkdownGuide)
-        .animation(Theme.quickAnimation, value: showKeyboardShortcutsGuide)
+        .animation(Theme.quickAnimation, value: activeHelpPanel)
         .animation(Theme.quickAnimation, value: searchOverlayViewModel.isVisible)
         .animation(Theme.quickAnimation, value: documentManager.unsavedChangesState.isPresented)
         .background(Theme.backgroundColor)
@@ -239,10 +226,22 @@ struct ContentView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleMarkdownGuide)) { _ in
-            showMarkdownGuide.toggle()
+            withAnimation(Theme.quickAnimation) {
+                if activeHelpPanel == .markdownSyntax {
+                    activeHelpPanel = nil
+                } else {
+                    activeHelpPanel = .markdownSyntax
+                }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleKeyboardShortcutsGuide)) { _ in
-            showKeyboardShortcutsGuide.toggle()
+            withAnimation(Theme.quickAnimation) {
+                if activeHelpPanel == .keyboardShortcuts {
+                    activeHelpPanel = nil
+                } else {
+                    activeHelpPanel = .keyboardShortcuts
+                }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .toggleSearchOverlay)) { _ in
             if searchOverlayViewModel.isVisible {
