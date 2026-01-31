@@ -183,6 +183,48 @@ final class AttributedStringBuilder {
         append(pool.thematicBreak + "\n", attributes: attrs)
     }
 
+    /// Appends YAML frontmatter with subtle styling.
+    /// Renders top border, YAML key:value pairs with key highlighting, and bottom border.
+    func appendFrontmatter(_ content: String, sourceLine: Int = 0) {
+        var borderAttrs = pool.frontmatterBorderAttributes
+        borderAttrs[.sourceLineNumber] = sourceLine
+
+        // Top border line
+        append(pool.frontmatterLine + "\n", attributes: borderAttrs)
+
+        // Parse and render YAML lines
+        let lines = content.components(separatedBy: "\n")
+        var currentLine = sourceLine + 1  // +1 for the opening ---
+        for line in lines {
+            var lineAttrs = pool.frontmatterAttributes
+            lineAttrs[.sourceLineNumber] = currentLine
+
+            // Check if line contains a key: value pattern
+            if let colonRange = line.range(of: ":") {
+                let key = String(line[..<colonRange.lowerBound])
+                let rest = String(line[colonRange.lowerBound...])
+
+                // Render key with brighter color
+                var keyAttrs = pool.frontmatterKeyAttributes
+                keyAttrs[.sourceLineNumber] = currentLine
+                append(key, attributes: keyAttrs)
+
+                // Render the rest (colon + value) with regular frontmatter color
+                append(rest, attributes: lineAttrs)
+            } else {
+                // No colon - render entire line as-is
+                append(line, attributes: lineAttrs)
+            }
+            append("\n", attributes: lineAttrs)
+            currentLine += 1
+        }
+
+        // Bottom border line (use closing --- source line)
+        var bottomBorderAttrs = pool.frontmatterBorderAttributes
+        bottomBorderAttrs[.sourceLineNumber] = currentLine
+        append(pool.frontmatterLine + "\n", attributes: bottomBorderAttrs)
+    }
+
     // MARK: - Inline Element Helpers
 
     /// Appends inline code.

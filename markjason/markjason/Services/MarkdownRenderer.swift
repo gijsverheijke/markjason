@@ -21,6 +21,54 @@ final class MarkdownRenderer {
 
     private init() {}
 
+    // MARK: - Frontmatter Extraction
+
+    /// Represents extracted frontmatter from a markdown document.
+    private struct FrontmatterResult {
+        let content: String        // The YAML content (without the --- delimiters)
+        let remainingMarkdown: String
+        let lineOffset: Int        // Number of lines the frontmatter occupies
+    }
+
+    /// Extracts YAML frontmatter from the beginning of markdown.
+    /// Frontmatter must start at line 1 with `---` and end with `---`.
+    private func extractFrontmatter(from markdown: String) -> FrontmatterResult? {
+        // Must start with ---
+        guard markdown.hasPrefix("---") else { return nil }
+
+        // Find the closing ---
+        let lines = markdown.components(separatedBy: "\n")
+        guard lines.count >= 2 else { return nil }
+
+        // Find the closing --- (must be on a line by itself)
+        var closingIndex: Int?
+        for i in 1..<lines.count {
+            if lines[i].trimmingCharacters(in: .whitespaces) == "---" {
+                closingIndex = i
+                break
+            }
+        }
+
+        guard let endIndex = closingIndex else { return nil }
+
+        // Extract frontmatter content (lines between the --- delimiters)
+        let frontmatterLines = Array(lines[1..<endIndex])
+        let content = frontmatterLines.joined(separator: "\n")
+
+        // Calculate remaining markdown (after the closing ---)
+        let remainingLines = Array(lines[(endIndex + 1)...])
+        let remainingMarkdown = remainingLines.joined(separator: "\n")
+
+        // Line offset: opening --- (1) + content lines + closing --- (1)
+        let lineOffset = endIndex + 1
+
+        return FrontmatterResult(
+            content: content,
+            remainingMarkdown: remainingMarkdown,
+            lineOffset: lineOffset
+        )
+    }
+
     // MARK: - Public API
 
     /// Renders markdown text to NSAttributedString.
@@ -33,11 +81,23 @@ final class MarkdownRenderer {
             return cached
         }
 
-        // Parse with swift-markdown (cmark under the hood - microsecond parsing)
-        let document = Document(parsing: markdown)
+        let builder = AttributedStringBuilder()
+
+        // Check for frontmatter and extract if present
+        var markdownToParse = markdown
+        var sourceLineOffset = 0
+
+        if let frontmatter = extractFrontmatter(from: markdown) {
+            builder.appendFrontmatter(frontmatter.content, sourceLine: 1)
+            markdownToParse = frontmatter.remainingMarkdown
+            sourceLineOffset = frontmatter.lineOffset
+        }
+
+        // Parse remaining markdown with swift-markdown (cmark under the hood - microsecond parsing)
+        let document = Document(parsing: markdownToParse)
 
         // Walk AST and build attributed string
-        var walker = MarkdownWalker()
+        var walker = MarkdownWalker(builder: builder, sourceLineOffset: sourceLineOffset)
         walker.visit(document)
         let result = walker.copyResult()
 
@@ -63,10 +123,16 @@ final class MarkdownRenderer {
 /// Walks the Markdown AST and builds an NSAttributedString with proper styling.
 private struct MarkdownWalker: MarkupWalker {
     private let pool = ResourcePool.shared
-    private let builder = AttributedStringBuilder()
+    private let builder: AttributedStringBuilder
+    private let sourceLineOffset: Int
     private var listDepth = 0
     private var orderedListCounter = 0
     private var isInBlockquote = false
+
+    init(builder: AttributedStringBuilder = AttributedStringBuilder(), sourceLineOffset: Int = 0) {
+        self.builder = builder
+        self.sourceLineOffset = sourceLineOffset
+    }
 
     // MARK: - Result
 
@@ -74,11 +140,16 @@ private struct MarkdownWalker: MarkupWalker {
         builder.copyResult()
     }
 
+    /// Calculates the actual source line accounting for frontmatter offset.
+    private func adjustedLine(_ line: Int) -> Int {
+        line + sourceLineOffset
+    }
+
     // MARK: - Block Elements
 
     mutating func visitHeading(_ heading: Heading) -> () {
         let level = min(heading.level, 6)
-        let sourceLine = heading.range?.lowerBound.line ?? 0
+        let sourceLine = adjustedLine(heading.range?.lowerBound.line ?? 0)
 
         builder.ensureNewline()
 
@@ -92,7 +163,7 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitParagraph(_ paragraph: Paragraph) -> () {
-        let sourceLine = paragraph.range?.lowerBound.line ?? 0
+        let sourceLine = adjustedLine(paragraph.range?.lowerBound.line ?? 0)
 
         // Don't add leading newline inside blockquotes - the indicator is already there
         if !isInBlockquote {
@@ -127,7 +198,7 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitCodeBlock(_ codeBlock: CodeBlock) -> () {
-        let sourceLine = codeBlock.range?.lowerBound.line ?? 0
+        let sourceLine = adjustedLine(codeBlock.range?.lowerBound.line ?? 0)
 
         builder.ensureNewline()
 
@@ -164,7 +235,7 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     private mutating func visitListItem(_ item: ListItem, ordered: Bool, index: Int) {
-        let sourceLine = item.range?.lowerBound.line ?? 0
+        let sourceLine = adjustedLine(item.range?.lowerBound.line ?? 0)
         builder.appendListMarker(ordered: ordered, index: index, depth: listDepth, sourceLine: sourceLine)
 
         // Use listItemAttributes for proper list spacing (listItemParagraphStyle)
@@ -189,14 +260,14 @@ private struct MarkdownWalker: MarkupWalker {
     }
 
     mutating func visitThematicBreak(_ thematicBreak: ThematicBreak) -> () {
-        let sourceLine = thematicBreak.range?.lowerBound.line ?? 0
+        let sourceLine = adjustedLine(thematicBreak.range?.lowerBound.line ?? 0)
         builder.appendThematicBreak(sourceLine: sourceLine)
     }
 
     // MARK: - Table Elements
 
     mutating func visitTable(_ table: Table) -> () {
-        let sourceLine = table.range?.lowerBound.line ?? 0
+        let sourceLine = adjustedLine(table.range?.lowerBound.line ?? 0)
 
         builder.ensureNewline()
 

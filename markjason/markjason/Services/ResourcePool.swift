@@ -29,6 +29,7 @@ final class ResourcePool {
     let listItemParagraphStyle: NSParagraphStyle
     let thematicBreakParagraphStyle: NSParagraphStyle
     let tableParagraphStyle: NSParagraphStyle
+    let frontmatterParagraphStyle: NSParagraphStyle
 
     // MARK: - Attribute Dictionaries
 
@@ -45,6 +46,9 @@ final class ResourcePool {
     let tableBorderAttributes: [NSAttributedString.Key: Any]
     let tableCellAttributes: [NSAttributedString.Key: Any]
     let tableHeaderCellAttributes: [NSAttributedString.Key: Any]
+    let frontmatterAttributes: [NSAttributedString.Key: Any]
+    let frontmatterKeyAttributes: [NSAttributedString.Key: Any]
+    let frontmatterBorderAttributes: [NSAttributedString.Key: Any]
 
     // MARK: - Pre-allocated Strings
 
@@ -53,6 +57,7 @@ final class ResourcePool {
     let bullet = "• "
     let thematicBreak = "· · ·"  // Subtle divider
     let blockquoteIndicator = "│ "
+    let frontmatterLine = "───────────────────────"  // Box-drawing horizontal line
 
     // MARK: - Table Box Characters
 
@@ -104,6 +109,11 @@ final class ResourcePool {
         static let type = NSColor(red: 0.65, green: 0.78, blue: 0.65, alpha: 1)
         static let function = NSColor(red: 0.60, green: 0.70, blue: 0.82, alpha: 1)
         static let property = NSColor(red: 0.72, green: 0.62, blue: 0.80, alpha: 1)
+
+        // Frontmatter - subtle warm purple-gray
+        static let frontmatter = NSColor(red: 0.55, green: 0.53, blue: 0.58, alpha: 1)      // Soft warm purple-gray
+        static let frontmatterBorder = NSColor(red: 0.35, green: 0.33, blue: 0.38, alpha: 1) // Subtle border
+        static let frontmatterKey = NSColor(red: 0.60, green: 0.55, blue: 0.65, alpha: 1)    // Brighter for keys
     }
 
     // MARK: - Initialization
@@ -162,6 +172,8 @@ final class ResourcePool {
         // Thematic breaks: clear section divider
         thematicBreakParagraphStyle = makeStyle(paragraphSpacing: 32, spacingBefore: 32)
         tableParagraphStyle = makeStyle(lineHeightMultiple: 1.5)
+        // Frontmatter: compact line spacing for metadata
+        frontmatterParagraphStyle = makeStyle(lineHeightMultiple: 1.4, paragraphSpacing: 4)
 
         // Heading styles - more space before than after (heading belongs to what follows)
         // Proportional to heading importance
@@ -206,6 +218,11 @@ final class ResourcePool {
         tableBorderAttributes = [.font: monoFont, .foregroundColor: Colors.tableBorder, .paragraphStyle: tableParagraphStyle]
         tableCellAttributes = [.font: monoFont, .foregroundColor: Colors.text, .paragraphStyle: tableParagraphStyle]
         tableHeaderCellAttributes = [.font: tableHeaderFont, .foregroundColor: Colors.text, .backgroundColor: Colors.tableHeaderBackground, .paragraphStyle: tableParagraphStyle]
+
+        // Frontmatter attributes - mono font, muted color
+        frontmatterAttributes = [.font: monoFont, .foregroundColor: Colors.frontmatter, .paragraphStyle: frontmatterParagraphStyle]
+        frontmatterKeyAttributes = [.font: monoFont, .foregroundColor: Colors.frontmatterKey, .paragraphStyle: frontmatterParagraphStyle]
+        frontmatterBorderAttributes = [.font: monoFont, .foregroundColor: Colors.frontmatterBorder, .paragraphStyle: frontmatterParagraphStyle]
 
         newline = NSAttributedString(string: "\n", attributes: baseAttributes)
         space = NSAttributedString(string: " ", attributes: baseAttributes)

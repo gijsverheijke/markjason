@@ -1,14 +1,13 @@
 # markjason TODO
 
 ## Bugs
+- It happened once that I was switching around a lot between files and there was a scratchpad file involved, the content disappeared. That should not happen, obviously.
 
-
-## Remaining Work
-### SMALL IMPROVEMENTS
-- Somewhere around filename in Toolbar, filepath and token count appears in animated manner. Include a shortcut (CMD+I for info?) to also achieve the same. But where? See LEARNINGS.md
+### ENHANCEMENTS
+- What if the shortcuts guide and markdown guide didn't show up as a popover, but as an inset on the rigth side of the screen to enable the user to have it open while editing
 
 ### UI
-
+- In the Markdown and Shotcuts help menus, there is both a close X and a close button, neither of them have the proper hover effect
 
 ## Backlog
 
@@ -17,9 +16,6 @@ Sidebar section showing all files in scratchpad folder. Deferred.
 
 ### Tables with Local LLM
 Help with markdown table limitations. Needs UX thought.
-
-### Show estimate token count for markdown
-For AI users using Markdown as prompts, it will be helpful to get a feel for how many tokens a file will take up
 
 ---
 
