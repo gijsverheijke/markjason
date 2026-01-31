@@ -4,7 +4,7 @@
 - It happened once that I was switching around a lot between files and there was a scratchpad file involved, the content disappeared. That should not happen, obviously.
 
 ### ENHANCEMENTS
-- What if the shortcuts guide and markdown guide didn't show up as a popover, but as an inset on the rigth side of the screen to enable the user to have it open while editing
+- ✅ ~~What if the shortcuts guide and markdown guide didn't show up as a popover, but as an inset on the right side of the screen to enable the user to have it open while editing~~ (shipped in v0.1)
 
 ### UI
 - In the Markdown and Shotcuts help menus, there is both a close X and a close button, neither of them have the proper hover effect
