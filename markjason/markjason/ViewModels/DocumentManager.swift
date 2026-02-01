@@ -7,14 +7,30 @@ import UniformTypeIdentifiers
 class DocumentManager {
     static let shared = DocumentManager()
 
-    var openDocuments: [OpenDocument] = []
+    var openDocuments: [OpenDocument] = [] {
+        didSet {
+            rebuildDocumentIndex()
+        }
+    }
     var selectedDocumentId: UUID?
     var fileNamingState = FileNamingDialogState()
     var unsavedChangesState = UnsavedChangesDialogState()
 
+    /// O(1) lookup index for documents by ID
+    private var documentsById: [UUID: OpenDocument] = [:]
+
     var selectedDocument: OpenDocument? {
         guard let id = selectedDocumentId else { return nil }
-        return openDocuments.first { $0.id == id }
+        return documentsById[id]
+    }
+
+    /// Get a document by ID with O(1) lookup
+    func document(byId id: UUID) -> OpenDocument? {
+        documentsById[id]
+    }
+
+    private func rebuildDocumentIndex() {
+        documentsById = Dictionary(uniqueKeysWithValues: openDocuments.map { ($0.id, $0) })
     }
 
     private init() {}
@@ -194,7 +210,7 @@ class DocumentManager {
     /// Confirm rename - validates and renames/moves the file on disk
     func confirmRename(newFilename: String) {
         guard case .rename(let documentId, _) = fileNamingState.mode,
-              let document = openDocuments.first(where: { $0.id == documentId }),
+              let document = document(byId: documentId),
               let oldURL = document.url else { return }
 
         // Validate filename
@@ -398,7 +414,7 @@ class DocumentManager {
 
     /// Close a document - ALWAYS checks document.hasUnsavedChanges as single source of truth
     func closeDocument(id: UUID) {
-        guard let document = openDocuments.first(where: { $0.id == id }) else { return }
+        guard let document = document(byId: id) else { return }
 
         if document.hasUnsavedChanges {
             // Try immediate save if auto-save is on and document has a file path
@@ -530,7 +546,7 @@ class DocumentManager {
 
     /// Save the specified document
     func saveDocument(id: UUID) {
-        guard let document = openDocuments.first(where: { $0.id == id }) else { return }
+        guard let document = document(byId: id) else { return }
 
         if let url = document.url {
             // Save to existing URL
@@ -554,7 +570,7 @@ class DocumentManager {
 
     /// Save the document with a new name
     func saveDocumentAs(id: UUID) {
-        guard let document = openDocuments.first(where: { $0.id == id }) else { return }
+        guard let document = document(byId: id) else { return }
 
         let panel = NSSavePanel()
         if document.documentType == .markdown {
@@ -623,7 +639,7 @@ class DocumentManager {
     /// Returns true if reload was successful.
     @discardableResult
     func reloadDocumentFromDisk(id: UUID, preserveScroll: Bool = true) -> Bool {
-        guard let document = openDocuments.first(where: { $0.id == id }),
+        guard let document = document(byId: id),
               let url = document.url else { return false }
 
         // Save scroll position if needed
@@ -716,8 +732,19 @@ class OpenDocument: Identifiable, ObservableObject {
         }
     }
 
+    // Memoized token estimation - invalidated on text change
+    private var _cachedTokenCount: Int?
+    private var _tokenCountTextHash: Int?
+
     var estimatedTokenCount: Int {
-        TokenEstimator.estimate(text)
+        let currentHash = text.hashValue
+        if let cached = _cachedTokenCount, _tokenCountTextHash == currentHash {
+            return cached
+        }
+        let count = TokenEstimator.estimate(text)
+        _cachedTokenCount = count
+        _tokenCountTextHash = currentHash
+        return count
     }
 
     init(url: URL?, text: String, documentType: DocumentType) {

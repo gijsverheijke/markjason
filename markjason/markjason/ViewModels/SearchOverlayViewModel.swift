@@ -44,21 +44,33 @@ class SearchOverlayViewModel {
             scheduleSearch()
         }
     }
-    
+
     var results: [SearchResult] = []
     var selectedIndex: Int = 0
     var isVisible: Bool = false
-    
+
     private var searchWorkItem: DispatchWorkItem?
     private let debounceInterval: TimeInterval = 0.1 // 100ms
     private let maxResults = 20
+
+    // Cached sets for O(1) lookups - rebuilt when overlay is shown
+    private var cachedPinnedPaths: Set<String> = []
+    private var cachedOpenTabPaths: Set<String> = []
     
     /// Show the search overlay
     func show() {
         searchText = ""
         selectedIndex = 0
+        rebuildCaches() // Rebuild caches when overlay opens
         performSearch() // Show initial results (pinned + recents)
         isVisible = true
+    }
+
+    /// Rebuild cached sets for efficient lookups
+    private func rebuildCaches() {
+        let store = SidebarStore.shared
+        cachedPinnedPaths = Set(store.pins.map { $0.path })
+        cachedOpenTabPaths = Set(DocumentManager.shared.openDocuments.compactMap { $0.url?.path })
     }
     
     /// Hide the search overlay
@@ -132,9 +144,9 @@ class SearchOverlayViewModel {
     private func performSearch() {
         let query = searchText.trimmingCharacters(in: .whitespaces).lowercased()
         var allResults: [SearchResult] = []
-        
+
         let store = SidebarStore.shared
-        
+
         // 1. Pinned items (files only)
         let pinnedResults = store.pins
             .filter { !$0.isDirectory }
@@ -149,16 +161,12 @@ class SearchOverlayViewModel {
                 )
             }
         allResults.append(contentsOf: pinnedResults)
-        
-        // Collect pinned paths to avoid duplicates
-        let pinnedPaths = Set(store.pins.map { $0.path })
-        
-        // 2. Open tabs (exclude pinned)
-        let openTabPaths = Set(DocumentManager.shared.openDocuments.compactMap { $0.url?.path })
+
+        // 2. Open tabs (exclude pinned) - use cached sets for O(1) lookups
         let openTabResults = DocumentManager.shared.openDocuments
             .compactMap { doc -> SearchResult? in
                 guard let url = doc.url else { return nil }
-                guard !pinnedPaths.contains(url.path) else { return nil }
+                guard !cachedPinnedPaths.contains(url.path) else { return nil }
                 guard matchesQuery(url.lastPathComponent, query: query) else { return nil }
                 return SearchResult(
                     url: url,
@@ -169,10 +177,10 @@ class SearchOverlayViewModel {
                 )
             }
         allResults.append(contentsOf: openTabResults)
-        
-        // 3. Recent files (exclude pinned AND open tabs) - files only, no folders
+
+        // 3. Recent files (exclude pinned AND open tabs) - use cached sets
         let recentFiles = store.recents
-            .filter { !$0.isDirectory && !pinnedPaths.contains($0.path) && !openTabPaths.contains($0.path) }
+            .filter { !$0.isDirectory && !cachedPinnedPaths.contains($0.path) && !cachedOpenTabPaths.contains($0.path) }
             .compactMap { entry -> SearchResult? in
                 guard matchesQuery(entry.url.lastPathComponent, query: query) else { return nil }
                 return SearchResult(
@@ -184,10 +192,10 @@ class SearchOverlayViewModel {
                 )
             }
         allResults.append(contentsOf: recentFiles)
-        
+
         // Limit results
         results = Array(allResults.prefix(maxResults))
-        
+
         // Reset selection if out of bounds
         if selectedIndex >= results.count {
             selectedIndex = max(0, results.count - 1)

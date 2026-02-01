@@ -5,13 +5,11 @@ import Foundation
 class FileWatcherService {
     static let shared = FileWatcherService()
 
-    private let pollQueue = DispatchQueue(label: "com.markjason.filewatcher.poll")
     private var activeSource: DispatchSourceFileSystemObject?
     private var activeFileDescriptor: Int32 = -1
     private var activeDocumentId: UUID?
     private var debounceWorkItem: DispatchWorkItem?
-    private var pollSource: DispatchSourceTimer?
-    
+
     /// Documents currently being saved internally - skip change detection for these
     private var savingDocuments: Set<UUID> = []
 
@@ -37,7 +35,6 @@ class FileWatcherService {
         stopWatching()
 
         activeDocumentId = document.id
-        startPolling()
 
         let fd = open(url.path, O_EVTONLY)
         guard fd >= 0 else { return }
@@ -73,8 +70,6 @@ class FileWatcherService {
         activeSource?.cancel()
         activeSource = nil
         activeDocumentId = nil
-        pollSource?.cancel()
-        pollSource = nil
     }
 
     /// Handle file system events with debouncing for rapid writes (e.g., AI streaming).
@@ -102,34 +97,13 @@ class FileWatcherService {
         guard !savingDocuments.contains(documentId) else {
             return
         }
-        
+
         // Check if the file actually changed compared to what we know
-        guard let document = DocumentManager.shared.openDocuments.first(where: { $0.id == documentId }),
+        guard let document = DocumentManager.shared.document(byId: documentId),
               DocumentManager.shared.checkFileChanged(document: document) else {
             return
         }
         scheduleChange(documentId: documentId)
-    }
-
-    private func startPolling() {
-        pollSource?.cancel()
-        let timer = DispatchSource.makeTimerSource(queue: pollQueue)
-        timer.schedule(deadline: .now() + 0.5, repeating: 0.5, leeway: .milliseconds(200))
-        timer.setEventHandler { [weak self] in
-            self?.pollForChanges()
-        }
-        pollSource = timer
-        timer.resume()
-    }
-
-    private func pollForChanges() {
-        guard let documentId = activeDocumentId,
-              let document = DocumentManager.shared.openDocuments.first(where: { $0.id == documentId }),
-              DocumentManager.shared.checkFileChanged(document: document) else { return }
-
-        DispatchQueue.main.async { [weak self] in
-            self?.scheduleChange(documentId: documentId)
-        }
     }
 
     private func scheduleChange(documentId: UUID) {
@@ -179,9 +153,5 @@ class FileWatcherService {
 
         activeSource = source
         source.resume()
-
-        if pollSource == nil {
-            startPolling()
-        }
     }
 }

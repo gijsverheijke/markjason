@@ -50,6 +50,8 @@
 		AAA00001034 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002034 /* Constants.swift */; };
 		AAA00001035 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002035 /* Theme.swift */; };
 		AAA00001036B /* HoverStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002036B /* HoverStyles.swift */; };
+		AAA0000F001 /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA0000F002 /* ButtonStyles.swift */; };
+		AAA0000G001 /* FileTypeHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA0000G002 /* FileTypeHelper.swift */; };
 		AAA00001036 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AAA00002036 /* Assets.xcassets */; };
 		AAA00001040 /* DocumentManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002040 /* DocumentManager.swift */; };
 		AAA00001041 /* DocumentTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002041 /* DocumentTabBar.swift */; };
@@ -153,6 +155,8 @@
 		AAA00002034 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		AAA00002035 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		AAA00002036B /* HoverStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverStyles.swift; sourceTree = "<group>"; };
+		AAA0000F002 /* ButtonStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonStyles.swift; sourceTree = "<group>"; };
+		AAA0000G002 /* FileTypeHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeHelper.swift; sourceTree = "<group>"; };
 		AAA00002036 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AAA00002037 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AAA00002038 /* markjason.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = markjason.entitlements; sourceTree = "<group>"; };
@@ -358,9 +362,11 @@
 		AAA00005009 /* Utilities */ = {
 			isa = PBXGroup;
 			children = (
+				AAA0000F002 /* ButtonStyles.swift */,
 				AAA00002034 /* Constants.swift */,
-				AAA00002035 /* Theme.swift */,
+				AAA0000G002 /* FileTypeHelper.swift */,
 				AAA00002036B /* HoverStyles.swift */,
+				AAA00002035 /* Theme.swift */,
 				AAA00005019 /* Extensions */,
 			);
 			path = Utilities;
@@ -690,6 +696,8 @@
 				AAA00001034 /* Constants.swift in Sources */,
 				AAA00001035 /* Theme.swift in Sources */,
 				AAA00001036B /* HoverStyles.swift in Sources */,
+				AAA0000F001 /* ButtonStyles.swift in Sources */,
+				AAA0000G001 /* FileTypeHelper.swift in Sources */,
 				AAA00001040 /* DocumentManager.swift in Sources */,
 				AAA00001041 /* DocumentTabBar.swift in Sources */,
 				AAA00001060 /* ResourcePool.swift in Sources */,

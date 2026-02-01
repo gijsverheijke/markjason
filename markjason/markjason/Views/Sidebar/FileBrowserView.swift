@@ -300,23 +300,11 @@ struct FileBrowserView: View {
     }
 
     private func iconName(isDirectory: Bool, url: URL) -> String {
-        if isDirectory { return "folder" }
-        let ext = url.pathExtension.lowercased()
-        let filename = url.lastPathComponent.lowercased()
-        if ext == "md" || ext == "markdown" { return "doc.text" }
-        if ext == "json" { return "curlybraces" }
-        if ext == "env" || filename.hasPrefix(".env") { return "key.fill" }
-        return "doc"
+        FileTypeHelper.iconName(for: url, isDirectory: isDirectory)
     }
 
     private func iconColor(isDirectory: Bool, url: URL) -> Color {
-        if isDirectory { return Theme.tertiaryTextColor }
-        let ext = url.pathExtension.lowercased()
-        let filename = url.lastPathComponent.lowercased()
-        if ext == "md" || ext == "markdown" { return Theme.markdownColor.opacity(0.7) }
-        if ext == "json" { return Theme.jsonColor.opacity(0.7) }
-        if ext == "env" || filename.hasPrefix(".env") { return Theme.envColor.opacity(0.7) }
-        return Theme.tertiaryTextColor
+        FileTypeHelper.iconColor(for: url, isDirectory: isDirectory, opacity: 0.7)
     }
 
     private var loadingView: some View {
@@ -499,22 +487,10 @@ private struct RecentItemRow: View {
     }
 
     private var iconName: String {
-        if entry.isDirectory { return "folder" }
-        let ext = entry.url.pathExtension.lowercased()
-        let filename = entry.url.lastPathComponent.lowercased()
-        if ext == "md" || ext == "markdown" { return "doc.text" }
-        if ext == "json" { return "curlybraces" }
-        if ext == "env" || filename.hasPrefix(".env") { return "key.fill" }
-        return "doc"
+        FileTypeHelper.iconName(for: entry.url, isDirectory: entry.isDirectory)
     }
 
     private var iconColor: Color {
-        if entry.isDirectory { return Theme.tertiaryTextColor }
-        let ext = entry.url.pathExtension.lowercased()
-        let filename = entry.url.lastPathComponent.lowercased()
-        if ext == "md" || ext == "markdown" { return Theme.markdownColor.opacity(0.7) }
-        if ext == "json" { return Theme.jsonColor.opacity(0.7) }
-        if ext == "env" || filename.hasPrefix(".env") { return Theme.envColor.opacity(0.7) }
-        return Theme.tertiaryTextColor
+        FileTypeHelper.iconColor(for: entry.url, isDirectory: entry.isDirectory, opacity: 0.7)
     }
 }

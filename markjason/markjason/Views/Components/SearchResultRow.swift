@@ -63,26 +63,9 @@ struct SearchResultRow: View {
     
     @ViewBuilder
     private var fileIcon: some View {
-        let ext = result.url.pathExtension.lowercased()
-        let filename = result.url.lastPathComponent.lowercased()
-        
-        if ext == "md" || ext == "markdown" {
-            Image(systemName: "doc.text.fill")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(Theme.markdownColor)
-        } else if ext == "json" {
-            Image(systemName: "curlybraces")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(Theme.jsonColor)
-        } else if ext == "env" || filename.hasPrefix(".env") {
-            Image(systemName: "key.fill")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(Theme.envColor)
-        } else {
-            Image(systemName: "doc.fill")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(Theme.secondaryTextColor)
-        }
+        Image(systemName: FileTypeHelper.iconNameFilled(for: result.url, isDirectory: false))
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(FileTypeHelper.iconColor(for: result.url, isDirectory: false))
     }
 }
 

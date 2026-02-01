@@ -116,44 +116,63 @@ enum Theme {
     static let dskyGreenBrightColor = Color(hex: "88ee99")   // Brighter for active states
     static let dskyGreenGlowColor = Color(hex: "55bb66")     // Glow shadow color
 
+    /// LED color variants for Apollo-style backlit effects
+    enum LEDColor {
+        case warm      // Default warm white
+        case error     // Red
+        case success   // Green
+        case warning   // Amber
+
+        var centerColor: Color {
+            switch self {
+            case .warm: return ledCenterColor
+            case .error: return ledErrorCenterColor
+            case .success: return ledSuccessCenterColor
+            case .warning: return ledWarningCenterColor
+            }
+        }
+
+        var edgeColor: Color {
+            switch self {
+            case .warm: return ledEdgeColor
+            case .error: return ledErrorEdgeColor
+            case .success: return ledSuccessEdgeColor
+            case .warning: return ledWarningEdgeColor
+            }
+        }
+    }
+
     /// Radial gradient for Apollo-style backlit LED effect
-    static func ledGradient(radius: CGFloat = 20) -> RadialGradient {
+    /// - Parameters:
+    ///   - color: LED color variant (default: .warm)
+    ///   - radius: Gradient radius (default: 20)
+    static func ledGradient(color: LEDColor = .warm, radius: CGFloat = 20) -> RadialGradient {
         RadialGradient(
-            colors: [ledCenterColor, ledEdgeColor],
+            colors: [color.centerColor, color.edgeColor],
             center: .center,
             startRadius: 0,
             endRadius: radius
         )
     }
 
+    // MARK: - Legacy Gradient Functions (Deprecated - use ledGradient(color:radius:) instead)
+
     /// Radial gradient for red/error Apollo LED
+    @available(*, deprecated, message: "Use ledGradient(color: .error) instead")
     static func ledErrorGradient(radius: CGFloat = 20) -> RadialGradient {
-        RadialGradient(
-            colors: [ledErrorCenterColor, ledErrorEdgeColor],
-            center: .center,
-            startRadius: 0,
-            endRadius: radius
-        )
+        ledGradient(color: .error, radius: radius)
     }
 
     /// Radial gradient for green/success Apollo LED
+    @available(*, deprecated, message: "Use ledGradient(color: .success) instead")
     static func ledSuccessGradient(radius: CGFloat = 20) -> RadialGradient {
-        RadialGradient(
-            colors: [ledSuccessCenterColor, ledSuccessEdgeColor],
-            center: .center,
-            startRadius: 0,
-            endRadius: radius
-        )
+        ledGradient(color: .success, radius: radius)
     }
 
     /// Radial gradient for amber/warning Apollo LED
+    @available(*, deprecated, message: "Use ledGradient(color: .warning) instead")
     static func ledWarningGradient(radius: CGFloat = 20) -> RadialGradient {
-        RadialGradient(
-            colors: [ledWarningCenterColor, ledWarningEdgeColor],
-            center: .center,
-            startRadius: 0,
-            endRadius: radius
-        )
+        ledGradient(color: .warning, radius: radius)
     }
 }
 
@@ -205,6 +224,42 @@ extension View {
     /// Applies Apollo-style LED glow effect with specified color
     func apolloGlow(isLit: Bool = true, outerRadius: CGFloat = 8, innerRadius: CGFloat = 3, color: ApolloGlow.GlowColor) -> some View {
         modifier(ApolloGlow(isLit: isLit, outerRadius: outerRadius, innerRadius: innerRadius, color: color))
+    }
+
+    /// Applies a standard card background with rounded corners and optional border
+    /// - Parameters:
+    ///   - fill: The fill style for the background (color, gradient, etc.)
+    ///   - stroke: The border color (default: Theme.borderColor)
+    ///   - cornerRadius: Corner radius (default: Theme.smallRadius)
+    ///   - lineWidth: Border line width (default: 1)
+    func cardBackground<S: ShapeStyle>(
+        fill: S,
+        stroke: Color = Theme.borderColor,
+        cornerRadius: CGFloat = Theme.smallRadius,
+        lineWidth: CGFloat = 1
+    ) -> some View {
+        self.background(
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(fill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .stroke(stroke, lineWidth: lineWidth)
+        )
+    }
+
+    /// Applies a standard card background without border
+    /// - Parameters:
+    ///   - fill: The fill style for the background
+    ///   - cornerRadius: Corner radius (default: Theme.smallRadius)
+    func cardBackground<S: ShapeStyle>(
+        fill: S,
+        cornerRadius: CGFloat = Theme.smallRadius
+    ) -> some View {
+        self.background(
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(fill)
+        )
     }
 }
 

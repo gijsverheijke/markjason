@@ -80,21 +80,7 @@ struct UnsavedChangesDialog: View {
     }
 }
 
-/// Destructive button style - for "Don't Save" action
-struct DestructiveButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: .medium))
-            .foregroundColor(Theme.errorColor)
-            .padding(.horizontal, Theme.largePadding)
-            .padding(.vertical, Theme.mediumPadding)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .stroke(Theme.errorColor.opacity(0.5), lineWidth: 1)
-            )
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
+// Note: DestructiveButtonStyle moved to Utilities/ButtonStyles.swift
 
 #Preview {
     ZStack {
