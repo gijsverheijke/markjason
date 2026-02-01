@@ -174,7 +174,7 @@ struct KeyboardShortcutsGuideView: View {
             
             Text(shortcut.keys)
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(Theme.accentColor)
+                .foregroundColor(Theme.shortcutAccentColor)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(

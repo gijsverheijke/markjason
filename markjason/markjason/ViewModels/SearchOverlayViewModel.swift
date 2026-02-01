@@ -8,11 +8,13 @@ struct SearchResult: Identifiable, Equatable {
     let isDirectory: Bool
     let isPinned: Bool
     let category: SearchResultCategory
-    
+    /// Reference to sidebar entry for bookmark resolution (nil for open tabs)
+    let sidebarEntry: SidebarEntry?
+
     var name: String {
         url.lastPathComponent
     }
-    
+
     var displayPath: String {
         let path = url.deletingLastPathComponent().path
         if let homeDir = FileManager.default.homeDirectoryForCurrentUser.path as String? {
@@ -22,7 +24,7 @@ struct SearchResult: Identifiable, Equatable {
         }
         return path
     }
-    
+
     static func == (lhs: SearchResult, rhs: SearchResult) -> Bool {
         lhs.url == rhs.url && lhs.isPinned == rhs.isPinned && lhs.category == rhs.category
     }
@@ -95,9 +97,22 @@ class SearchOverlayViewModel {
     func openResult(_ result: SearchResult) {
         if result.isDirectory {
             FileTreeController.shared?.openFolder(result.url)
+            hide()
+            return
+        }
+
+        // For files with bookmark data (pinned/recent), resolve the bookmark first
+        // This ensures security-scoped access works properly
+        if let entry = result.sidebarEntry, let resolved = SidebarStore.shared.resolveURL(for: entry) {
+            if resolved.isStale {
+                SidebarStore.shared.refreshEntry(for: resolved.url, isDirectory: false, originalPath: entry.path)
+            }
+            NotificationCenter.default.post(name: .openDocument, object: resolved.url)
         } else {
+            // Open tabs don't need bookmark resolution
             NotificationCenter.default.post(name: .openDocument, object: result.url)
         }
+
         hide()
     }
     
@@ -129,7 +144,8 @@ class SearchOverlayViewModel {
                     url: entry.url,
                     isDirectory: false,
                     isPinned: true,
-                    category: .pinned
+                    category: .pinned,
+                    sidebarEntry: entry
                 )
             }
         allResults.append(contentsOf: pinnedResults)
@@ -148,7 +164,8 @@ class SearchOverlayViewModel {
                     url: url,
                     isDirectory: false,
                     isPinned: false,
-                    category: .openTabs
+                    category: .openTabs,
+                    sidebarEntry: nil  // No bookmark needed - file is already open
                 )
             }
         allResults.append(contentsOf: openTabResults)
@@ -162,7 +179,8 @@ class SearchOverlayViewModel {
                     url: entry.url,
                     isDirectory: false,
                     isPinned: false,
-                    category: .recentFiles
+                    category: .recentFiles,
+                    sidebarEntry: entry
                 )
             }
         allResults.append(contentsOf: recentFiles)

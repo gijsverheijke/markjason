@@ -93,7 +93,8 @@ struct SearchResultRow: View {
                 url: URL(fileURLWithPath: "/Users/test/projects/README.md"),
                 isDirectory: false,
                 isPinned: true,
-                category: .pinned
+                category: .pinned,
+                sidebarEntry: nil
             ),
             isSelected: true,
             onSelect: {}
@@ -103,7 +104,8 @@ struct SearchResultRow: View {
                 url: URL(fileURLWithPath: "/Users/test/Documents/notes.md"),
                 isDirectory: false,
                 isPinned: false,
-                category: .recentFiles
+                category: .recentFiles,
+                sidebarEntry: nil
             ),
             isSelected: false,
             onSelect: {}
@@ -113,7 +115,8 @@ struct SearchResultRow: View {
                 url: URL(fileURLWithPath: "/Users/test/projects/config.json"),
                 isDirectory: false,
                 isPinned: false,
-                category: .openTabs
+                category: .openTabs,
+                sidebarEntry: nil
             ),
             isSelected: false,
             onSelect: {}

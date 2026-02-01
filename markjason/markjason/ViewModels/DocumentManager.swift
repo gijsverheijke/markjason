@@ -757,7 +757,7 @@ class OpenDocument: Identifiable, ObservableObject {
         // 3. Focus editor if switching to Raw - pass scroll anchor for sub-line precision
         // Delay to allow SyntaxTextView to mount and lay out content
         if !isRenderMode {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
                 guard let self = self else { return }
                 NotificationCenter.default.post(
                     name: .focusEditor,
@@ -769,8 +769,8 @@ class OpenDocument: Identifiable, ObservableObject {
                     ]
                 )
 
-                // Reset scroll anchor after mode switch to prevent re-hiding on subsequent view updates
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                // Reset scroll anchor after mode switch completes (allow time for fade-in)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                     self?.scrollAnchor = (sourceLine: 1, offsetWithinLine: 0)
                 }
             }

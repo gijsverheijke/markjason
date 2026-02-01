@@ -56,7 +56,7 @@ struct FirstRunOnboarding: View {
         HStack {
             Text(key)
                 .font(.custom("iAWriterMonoS-Bold", size: 13))
-                .foregroundColor(Theme.accentColor)
+                .foregroundColor(Theme.shortcutAccentColor)
                 .frame(width: 54, alignment: .center)
                 .padding(.vertical, 6)
                 .padding(.horizontal, 8)

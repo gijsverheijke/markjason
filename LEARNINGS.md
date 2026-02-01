@@ -1,5 +1,82 @@
 # AGENT LEARNINGS
 
+## Fix: CMD+K Menu Files Not Loading Content (Feb 2026)
+
+### Problem
+When opening files from recents using the CMD+K search menu, content failed to load in both READ and EDIT modes. The view would show empty content with no loading indicator and no way to recover except closing and reopening the file.
+
+### Root Cause
+The SearchOverlayViewModel was creating plain `URL(fileURLWithPath: path)` objects instead of resolving security-scoped bookmarks. When files from recents were opened:
+
+1. SearchResult stored URL as `URL(fileURLWithPath: path)` - no security scope
+2. Notification posted with plain URL
+3. DocumentManager called `url.startAccessingSecurityScopedResource()` - returned false (not a bookmark)
+4. Background thread tried `Data(contentsOf: url)` - **failed silently** due to sandbox restrictions
+5. Document created with empty text, `isLoading` set to false
+6. User saw empty view with no error or recovery option
+
+### Solution Implemented
+Made SearchOverlayViewModel resolve security-scoped bookmarks before opening files, matching the pattern used in FileBrowserView:
+
+1. Added `sidebarEntry: SidebarEntry?` to SearchResult to store bookmark reference
+2. Updated performSearch() to pass SidebarEntry for pinned/recent files (nil for open tabs)
+3. Modified openResult() to call `SidebarStore.shared.resolveURL(for: entry)` before posting notification
+4. This provides proper security-scoped access for sandboxed file reads
+
+### Files Changed
+- `markjason/markjason/ViewModels/SearchOverlayViewModel.swift` - Bookmark resolution in openResult()
+- `markjason/markjason/Views/Components/SearchResultRow.swift` - Preview updates
+
+### Key Implementation Details
+- Pinned files: resolve bookmark before opening
+- Recent files: resolve bookmark before opening
+- Open tabs: no bookmark needed (file already open, no resolution required)
+- Stale bookmarks: automatically refreshed via SidebarStore
+
+### Verification
+Test by opening a file from outside the sandbox (e.g., ~/Documents) via CMD+K → should load content properly now.
+
+---
+
+## Fix: Read/Edit Mode Content Not Loading Race Condition (Feb 2026)
+
+### Problem
+When switching from Read mode to Edit mode in Markdown documents, content sometimes failed to appear (intermittent). The workaround was to switch back to Read mode and then to Edit mode again. This indicated a race condition in the view lifecycle.
+
+### Root Cause
+SwiftUI could recreate `SyntaxTextView` AFTER the `.focusEditor` notification had been processed. When this happened:
+- New coordinator was created with `needsInitialFadeIn = false` (because `initialScrollAnchor` was now nil after the 0.3s reset)
+- `fadeInIfNeeded()` would check the flag and return early without fading in
+- View remained stuck at `alphaValue = 0` forever
+- User saw "content not loaded"
+
+### Solution Implemented
+Replaced timing-based async choreography with a **deterministic, self-healing approach**:
+
+1. **Guaranteed Fade-In Timeout**: Added 0.5s timeout in `makeNSView()` that ensures view always becomes visible
+2. **Cancellable Operations**: Added `fadeInWorkItem: DispatchWorkItem?` property to cancel stale operations when view is recreated
+3. **Defensive Alpha Reset**: Added check in `updateNSView()` to catch views stuck at `alphaValue = 0`
+4. **Optimized Timing**: Reduced notification delay (0.15s → 0.05s), extended reset delay (0.3s → 0.6s)
+
+### Files Changed
+- `markjason/markjason/Views/Editor/SyntaxTextView.swift` - Added guaranteed fade-in mechanism
+- `markjason/markjason/ViewModels/DocumentManager.swift` - Optimized timing values
+
+### Key Implementation Details
+- Replaced `fadeInIfNeeded()` with `fadeInScrollView()` that always executes regardless of `needsInitialFadeIn` flag
+- Added cancellable `DispatchWorkItem` tracking in coordinator
+- Updated all 5 call sites to cancel pending operations before fading in
+- Added defensive check: if `alphaValue < 1.0` and not waiting for fade-in, immediately set to 1.0
+
+### How This Fixes The Bug
+**Before:** View created → hides → waits for notification → notification fires → fades in. If view recreated after notification: **stuck hidden forever**
+
+**After:** View created → hides → **guaranteed 0.5s timeout** → fades in regardless. Early fade-in if scroll restoration succeeds quickly. Defensive reset catches any views that slip through. Cancellable work items prevent stale operations.
+
+---
+
+# AGENT LEARNINGS
+
 ## macOS Deployment Target Decision (Jan 2026)
 
 ### Decision
@@ -20,6 +97,18 @@ Target one or two versions back from current. Only bump when you need a specific
 
 - Primary buttons should avoid pure white text; use `Theme.primaryTextColor` to stay consistent with dark-mode guidance.
 - A subtle warm fill (`Theme.secondaryBackgroundColor`) with a hover lift (`Theme.tertiaryBackgroundColor`) keeps CTAs distinct from secondary buttons without introducing a new accent color.
+
+---
+
+## Shortcut Accent Color (Feb 2026)
+
+- Shortcut glyphs use `Theme.shortcutAccentColor` (warm bone) so the blue accent stays associated with Markdown/file-type cues.
+
+---
+
+## Markdown Help Syntax Color (Feb 2026)
+
+- Markdown syntax examples in help panels use `Theme.primaryTextColor` to match editor body text instead of the file-type blue.
 
 ---
 

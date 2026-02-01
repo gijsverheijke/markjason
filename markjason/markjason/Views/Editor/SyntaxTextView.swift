@@ -105,10 +105,26 @@ struct SyntaxTextView: NSViewRepresentable {
         let needsScrollRestore = initialScrollAnchor != nil
         if needsScrollRestore {
             scrollView.alphaValue = 0
+            context.coordinator.needsInitialFadeIn = true
+            context.coordinator.initialScrollAnchor = initialScrollAnchor
+            context.coordinator.initialScrollPercentage = initialScrollPercentage
+
+            // Schedule guaranteed fade-in with safety timeout
+            // This ensures view becomes visible even if scroll restoration fails
+            let fadeInWork = DispatchWorkItem { [weak coordinator = context.coordinator] in
+                coordinator?.fadeInScrollView()
+            }
+            context.coordinator.fadeInWorkItem = fadeInWork
+
+            // 0.5s timeout: enough for layout + scroll restoration, short enough to avoid user confusion
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: fadeInWork)
+        } else {
+            // No scroll restore needed - view is immediately visible
+            scrollView.alphaValue = 1
+            context.coordinator.needsInitialFadeIn = false
+            context.coordinator.initialScrollAnchor = nil
+            context.coordinator.initialScrollPercentage = nil
         }
-        context.coordinator.needsInitialFadeIn = needsScrollRestore
-        context.coordinator.initialScrollAnchor = initialScrollAnchor
-        context.coordinator.initialScrollPercentage = initialScrollPercentage
 
         return scrollView
     }
@@ -142,7 +158,12 @@ struct SyntaxTextView: NSViewRepresentable {
         
         // Update margins based on current width for centered feel
         context.coordinator.updateMarginsForWidth(scrollView.frame.width)
-        
+
+        // Defensive: ensure view is visible if it should be
+        // This catches any race conditions where alphaValue got stuck at 0
+        if scrollView.alphaValue < 1.0 && !context.coordinator.needsInitialFadeIn {
+            scrollView.alphaValue = 1.0
+        }
     }
 
     func makeCoordinator() -> Coordinator {
@@ -163,6 +184,8 @@ struct SyntaxTextView: NSViewRepresentable {
         var initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil
         /// Scroll percentage fallback for scroll restoration
         var initialScrollPercentage: CGFloat? = nil
+        /// Cancellable fade-in operation (prevents stale operations if view is recreated)
+        var fadeInWorkItem: DispatchWorkItem?
         private var focusObserver: NSObjectProtocol?
         private var scrollCaptureObserver: NSObjectProtocol?
         private var newMarkdownObserver: NSObjectProtocol?
@@ -178,6 +201,9 @@ struct SyntaxTextView: NSViewRepresentable {
         }
 
         deinit {
+            // Cancel any pending fade-in to prevent operating on deallocated view
+            fadeInWorkItem?.cancel()
+
             if let observer = focusObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
@@ -256,16 +282,28 @@ struct SyntaxTextView: NSViewRepresentable {
             }
         }
 
-        /// Fade in the scroll view after scroll position has been restored (prevents flash)
+        /// Fade in the scroll view - guaranteed to execute even if needsInitialFadeIn is false
+        /// This provides self-healing in case of race conditions
         @MainActor
-        private func fadeInIfNeeded() {
-            guard needsInitialFadeIn, let scrollView = scrollView else { return }
-            needsInitialFadeIn = false
+        func fadeInScrollView() {
+            guard let scrollView = scrollView else { return }
 
+            // Cancel any pending fade-in operation
+            fadeInWorkItem?.cancel()
+
+            // Already visible - skip animation
+            if scrollView.alphaValue >= 1.0 {
+                needsInitialFadeIn = false
+                return
+            }
+
+            // Fade in with animation
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.2
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 scrollView.animator().alphaValue = 1
+            } completionHandler: { [weak self] in
+                self?.needsInitialFadeIn = false
             }
         }
 
@@ -370,7 +408,8 @@ struct SyntaxTextView: NSViewRepresentable {
                     let contentHeight = textView.bounds.height
                     let viewportHeight = scrollView.documentVisibleRect.height
                     if contentHeight <= viewportHeight {
-                        self?.fadeInIfNeeded()
+                        self?.fadeInWorkItem?.cancel()
+                        self?.fadeInScrollView()
                         return
                     }
 
@@ -380,7 +419,8 @@ struct SyntaxTextView: NSViewRepresentable {
                     if let targetLine = sourceLine, targetLine == 1, scrollPercentage > 0.05 {
                         let targetY = maxScrollY * min(1, scrollPercentage)
                         textView.scroll(NSPoint(x: 0, y: targetY))
-                        self?.fadeInIfNeeded()
+                        self?.fadeInWorkItem?.cancel()
+                        self?.fadeInScrollView()
                         return
                     }
 
@@ -393,7 +433,8 @@ struct SyntaxTextView: NSViewRepresentable {
                             let percentage = CGFloat(targetLine) / CGFloat(max(1, lines.count))
                             let targetY = maxScrollY * min(1, percentage)
                             textView.scroll(NSPoint(x: 0, y: targetY))
-                            self?.fadeInIfNeeded()
+                            self?.fadeInWorkItem?.cancel()
+                            self?.fadeInScrollView()
                             return
                         }
 
@@ -425,11 +466,13 @@ struct SyntaxTextView: NSViewRepresentable {
                                 textView.setSelectedRange(NSRange(location: charPos, length: 0))
                             }
 
-                            self?.fadeInIfNeeded()
+                            self?.fadeInWorkItem?.cancel()
+                            self?.fadeInScrollView()
                         }
                     } else {
                         // No scroll restoration needed, just fade in
-                        self?.fadeInIfNeeded()
+                        self?.fadeInWorkItem?.cancel()
+                        self?.fadeInScrollView()
                     }
                 }
             }

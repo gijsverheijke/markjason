@@ -253,13 +253,13 @@ struct MarkdownSyntaxContent: View {
         HStack(spacing: Theme.smallPadding) {
             Text(item.syntax.replacingOccurrences(of: "\\n", with: "\n"))
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(Theme.markdownColor)
+                .foregroundColor(Theme.primaryTextColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if let shortcut = item.shortcut {
                 Text(shortcut)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundColor(Theme.accentColor)
+                    .foregroundColor(Theme.shortcutAccentColor)
             }
         }
         .padding(Theme.smallPadding)
@@ -383,7 +383,7 @@ struct KeyboardShortcutsContent: View {
 
             Text(shortcut.keys)
                 .font(.system(size: 11, design: .monospaced))
-                .foregroundColor(Theme.accentColor)
+                .foregroundColor(Theme.shortcutAccentColor)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(

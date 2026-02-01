@@ -1036,7 +1036,7 @@ struct QuickStartShortcut: View {
         HStack(spacing: 12) {
             Text(key)
                 .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundColor(Theme.accentColor)
+                .foregroundColor(Theme.shortcutAccentColor)
                 .frame(width: 50, alignment: .trailing)
             
             Text(label)

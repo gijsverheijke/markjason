@@ -14,6 +14,7 @@ enum Theme {
 
     // MARK: - Accent Colors (muted)
     static let accentColor = Color(hex: "6b9fcc")   // Softer blue
+    static let shortcutAccentColor = Color(hex: "c7bead") // Warm bone for shortcut glyphs
     static let successColor = Color(hex: "7fb87f")  // Softer green
     static let errorColor = Color(hex: "d4847a")    // Softer red
     static let warningColor = Color(hex: "d4b57a")  // Softer yellow

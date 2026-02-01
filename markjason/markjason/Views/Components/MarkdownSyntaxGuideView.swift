@@ -142,14 +142,14 @@ struct MarkdownSyntaxGuideView: View {
             // Syntax
             Text(item.syntax.replacingOccurrences(of: "\\n", with: "\n"))
                 .font(.system(size: 13, design: .monospaced))
-                .foregroundColor(Theme.markdownColor)
+                .foregroundColor(Theme.primaryTextColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
             
             // Shortcut (if available)
             if let shortcut = item.shortcut {
                 Text(shortcut)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundColor(Theme.accentColor)
+                    .foregroundColor(Theme.shortcutAccentColor)
             }
         }
         .padding(Theme.mediumPadding)
