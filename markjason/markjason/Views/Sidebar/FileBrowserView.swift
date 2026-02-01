@@ -181,10 +181,23 @@ struct FileBrowserView: View {
                     loadingView
                 } else {
                     ForEach(controller.rootNode?.children ?? [], id: \.persistentID) { node in
-                        sidebarRowForURL(
+                        FolderItemRow(
                             title: node.name,
                             isDirectory: node.isDirectory,
-                            url: node.url
+                            url: node.url,
+                            onTap: {
+                                if node.isDirectory {
+                                    store.addRecent(url: node.url, isDirectory: true)
+                                    controller.openFolder(node.url)
+                                } else {
+                                    store.addRecent(url: node.url, isDirectory: false)
+                                    DocumentManager.shared.openDocument(at: node.url)
+                                }
+                            },
+                            onPinToggle: {
+                                store.togglePin(url: node.url, isDirectory: node.isDirectory)
+                            },
+                            isPinned: store.isPinned(url: node.url)
                         )
                     }
                 }
@@ -224,48 +237,6 @@ struct FileBrowserView: View {
         )
     }
 
-    private func sidebarRowForURL(title: String, isDirectory: Bool, url: URL) -> some View {
-        Button {
-            if isDirectory {
-                store.addRecent(url: url, isDirectory: true)
-                controller.openFolder(url)
-            } else {
-                store.addRecent(url: url, isDirectory: false)
-                DocumentManager.shared.openDocument(at: url)
-            }
-        } label: {
-            rowLabel(title: title, isDirectory: isDirectory, url: url)
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            Button(store.isPinned(url: url) ? "Unpin" : "Pin") {
-                store.togglePin(url: url, isDirectory: isDirectory)
-            }
-        }
-    }
-
-    private func rowLabel(title: String, isDirectory: Bool, url: URL) -> some View {
-        HStack(spacing: Theme.smallPadding) {
-            Image(systemName: iconName(isDirectory: isDirectory, url: url))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(iconColor(isDirectory: isDirectory, url: url))
-                .frame(width: 16)
-
-            Text(title)
-                .font(Theme.sidebarFont)
-                .foregroundColor(Theme.secondaryTextColor)
-                .lineLimit(1)
-
-            Spacer()
-        }
-        .padding(.vertical, 6)
-        .padding(.horizontal, Theme.smallPadding)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.smallRadius)
-                .fill(Theme.sidebarBackgroundColor.opacity(0.001))
-        )
-    }
-
     private func openSidebarEntry(_ entry: SidebarEntry) {
         if let resolved = store.resolveURL(for: entry) {
             if resolved.isStale {
@@ -297,14 +268,6 @@ struct FileBrowserView: View {
                 DocumentManager.shared.openDocument(at: url)
             }
         }
-    }
-
-    private func iconName(isDirectory: Bool, url: URL) -> String {
-        FileTypeHelper.iconName(for: url, isDirectory: isDirectory)
-    }
-
-    private func iconColor(isDirectory: Bool, url: URL) -> Color {
-        FileTypeHelper.iconColor(for: url, isDirectory: isDirectory, opacity: 0.7)
     }
 
     private var loadingView: some View {
@@ -492,5 +455,59 @@ private struct RecentItemRow: View {
 
     private var iconColor: Color {
         FileTypeHelper.iconColor(for: entry.url, isDirectory: entry.isDirectory, opacity: 0.7)
+    }
+}
+
+private struct FolderItemRow: View {
+    let title: String
+    let isDirectory: Bool
+    let url: URL
+    let onTap: () -> Void
+    let onPinToggle: () -> Void
+    let isPinned: Bool
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: Theme.smallPadding) {
+                Image(systemName: iconName)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(iconColor)
+                    .frame(width: 16)
+
+                Text(title)
+                    .font(Theme.sidebarFont)
+                    .foregroundColor(Theme.secondaryTextColor)
+                    .lineLimit(1)
+
+                Spacer()
+            }
+            .padding(.vertical, 6)
+            .padding(.horizontal, Theme.smallPadding)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(isHovering ? Theme.sidebarHoverColor : Theme.sidebarBackgroundColor.opacity(0.001))
+            )
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(Theme.quickAnimation) {
+                isHovering = hovering
+            }
+        }
+        .contextMenu {
+            Button(isPinned ? "Unpin" : "Pin") {
+                onPinToggle()
+            }
+        }
+    }
+
+    private var iconName: String {
+        FileTypeHelper.iconName(for: url, isDirectory: isDirectory)
+    }
+
+    private var iconColor: Color {
+        FileTypeHelper.iconColor(for: url, isDirectory: isDirectory, opacity: 0.7)
     }
 }
