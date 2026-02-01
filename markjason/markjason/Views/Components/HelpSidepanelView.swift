@@ -97,13 +97,15 @@ struct HelpSidepanelView: View {
                     .fill(isSelected ? Theme.secondaryBackgroundColor : Color.clear)
             )
             .overlay(
-                // Accent underline for selected tab
+                // DSKY phosphor green glowing underline for selected tab
                 VStack {
                     Spacer()
                     if isSelected {
                         Rectangle()
-                            .fill(Theme.accentColor)
+                            .fill(Theme.dskyGreenBrightColor)
                             .frame(height: 2)
+                            .shadow(color: Theme.dskyGreenGlowColor.opacity(0.8), radius: 4, x: 0, y: 0)
+                            .shadow(color: Theme.dskyGreenGlowColor.opacity(0.5), radius: 8, x: 0, y: 0)
                             .offset(y: 4)
                     }
                 }

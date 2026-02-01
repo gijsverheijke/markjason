@@ -109,6 +109,12 @@ enum Theme {
     static let ledWarningEdgeColor = Color(hex: "f0e0c0")    // Soft amber edge
     static let ledWarningGlowColor = Color(hex: "f5dcc0")    // Soft amber glow
 
+    // MARK: - DSKY Phosphor Green (Apollo numeric display aesthetic)
+    // The iconic green from Apollo guidance computer seven-segment displays
+    static let dskyGreenColor = Color(hex: "66cc77")         // Primary DSKY green
+    static let dskyGreenBrightColor = Color(hex: "88ee99")   // Brighter for active states
+    static let dskyGreenGlowColor = Color(hex: "55bb66")     // Glow shadow color
+
     /// Radial gradient for Apollo-style backlit LED effect
     static func ledGradient(radius: CGFloat = 20) -> RadialGradient {
         RadialGradient(
@@ -158,6 +164,7 @@ struct ApolloGlow: ViewModifier {
         case error     // Red
         case success   // Green
         case warning   // Amber
+        case dsky      // DSKY phosphor green (secondary indicators)
 
         var glowColor: Color {
             switch self {
@@ -165,6 +172,7 @@ struct ApolloGlow: ViewModifier {
             case .error: return Theme.ledErrorGlowColor
             case .success: return Theme.ledSuccessGlowColor
             case .warning: return Theme.ledWarningGlowColor
+            case .dsky: return Theme.dskyGreenGlowColor
             }
         }
     }
