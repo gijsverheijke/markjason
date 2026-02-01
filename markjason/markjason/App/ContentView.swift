@@ -82,8 +82,6 @@ struct ContentView: View {
                                             fileTreeController.openFolderPicker()
                                         }, onNewDocument: {
                                             documentManager.newDocument()
-                                        }, onShowOnboarding: {
-                                            showFirstRunOnboarding = true
                                         })
                                     }
                                 }
@@ -953,10 +951,9 @@ struct DocumentToolbar: View {
 struct WelcomeView: View {
     let onOpenFolder: () -> Void
     let onNewDocument: () -> Void
-    var onShowOnboarding: (() -> Void)? = nil
 
     var body: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: 24) {
             Spacer()
 
             // App logo
@@ -965,45 +962,38 @@ struct WelcomeView: View {
 
             VStack(spacing: 8) {
                 Text("markjason")
-                    .font(.system(size: 24, weight: .light))
+                    .font(.custom("iAWriterQuattroS-Regular", size: 22))
                     .foregroundColor(Theme.primaryTextColor)
                     .accessibilityIdentifier("welcomeTitle")
 
-                Text("Markdown & JSON, beautifully")
+                Text("The fastest way to read specs, edit prompts, and configs")
                     .font(Theme.uiFont)
                     .foregroundColor(Theme.secondaryTextColor)
                     .accessibilityIdentifier("welcomeSubtitle")
             }
 
-            VStack(spacing: 16) {
-                Button {
-                    onNewDocument()
-                } label: {
-                    Text("New Document")
-                        .font(Theme.uiFont)
-                        .frame(width: 140)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accentColor.opacity(0.8))
-                .accessibilityIdentifier("New Document")
-
+            VStack(spacing: 12) {
                 Button {
                     onOpenFolder()
                 } label: {
                     Text("Open Folder")
-                        .font(Theme.uiFont)
+                        .font(.system(size: 14, weight: .medium))
                         .frame(width: 140)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("Open Folder")
+
+                Button {
+                    onNewDocument()
+                } label: {
+                    Text("New Document")
+                        .font(.system(size: 14, weight: .medium))
+                        .frame(width: 140)
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityIdentifier("New Document")
             }
             .padding(.top, 8)
-
-            Text("or drag files here")
-                .font(.system(size: 12))
-                .foregroundColor(Theme.tertiaryTextColor)
-                .padding(.top, 8)
-                .accessibilityIdentifier("dropHint")
 
             // Quick Start shortcuts section
             VStack(spacing: 12) {
@@ -1031,19 +1021,6 @@ struct WelcomeView: View {
             .padding(.top, 24)
 
             Spacer()
-            
-            // Debug button for onboarding (temporary)
-            if let onShowOnboarding = onShowOnboarding {
-                Button {
-                    onShowOnboarding()
-                } label: {
-                    Text("Debug: Show Onboarding")
-                        .font(.system(size: 10))
-                        .foregroundColor(Theme.tertiaryTextColor.opacity(0.5))
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, 8)
-            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.editorBackgroundColor)

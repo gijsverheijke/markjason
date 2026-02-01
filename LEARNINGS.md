@@ -16,6 +16,13 @@ Target one or two versions back from current. Only bump when you need a specific
 
 ---
 
+## Primary Button Styling (Feb 2026)
+
+- Primary buttons should avoid pure white text; use `Theme.primaryTextColor` to stay consistent with dark-mode guidance.
+- A subtle warm fill (`Theme.secondaryBackgroundColor`) with a hover lift (`Theme.tertiaryBackgroundColor`) keeps CTAs distinct from secondary buttons without introducing a new accent color.
+
+---
+
 ## File Info Display (Jan 2026) - EXPLORATION PARKED
 
 ### Goal

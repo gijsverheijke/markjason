@@ -72,16 +72,42 @@ struct DefaultAppPromptView: View {
 
 struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        PrimaryButtonStyleView(
+            isPressed: configuration.isPressed,
+            label: configuration.label
+        )
+    }
+}
+
+private struct PrimaryButtonStyleView<Label: View>: View {
+    let isPressed: Bool
+    let label: Label
+
+    @State private var isHovering = false
+
+    var body: some View {
+        label
             .font(.system(size: 14, weight: .medium))
-            .foregroundColor(.white)
+            .foregroundColor(Theme.primaryTextColor)
             .padding(.horizontal, Theme.largePadding)
             .padding(.vertical, Theme.mediumPadding)
             .background(
                 RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .fill(Theme.accentColor)
+                    .fill(isHovering ? Theme.tertiaryBackgroundColor : Theme.secondaryBackgroundColor)
             )
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .stroke(
+                        isHovering ? Theme.primaryTextColor.opacity(0.08) : Theme.borderColor,
+                        lineWidth: 1
+                    )
+            )
+            .opacity(isPressed ? 0.85 : 1)
+            .onHover { hovering in
+                withAnimation(Theme.quickAnimation) {
+                    isHovering = hovering
+                }
+            }
     }
 }
 
@@ -89,10 +115,10 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 14, weight: .medium))
-            .foregroundColor(Theme.secondaryTextColor)
             .padding(.horizontal, Theme.largePadding)
             .padding(.vertical, Theme.mediumPadding)
-            .background(
+            .actionButtonHover()
+            .overlay(
                 RoundedRectangle(cornerRadius: Theme.smallRadius)
                     .stroke(Theme.borderColor, lineWidth: 1)
             )
