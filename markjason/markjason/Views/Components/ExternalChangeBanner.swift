@@ -10,7 +10,7 @@ struct ExternalChangeBanner: View {
         HStack(spacing: Theme.mediumPadding) {
             // Amber Apollo LED indicator
             Circle()
-                .fill(Theme.ledWarningGradient(radius: 5))
+                .fill(Theme.ledGradient(color: .warning, radius: 5))
                 .frame(width: 10, height: 10)
                 .apolloGlow(outerRadius: 6, innerRadius: 2, color: .warning)
 

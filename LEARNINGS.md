@@ -1,5 +1,10 @@
 # AGENT LEARNINGS
 
+## Swift 6 Warning Fixes (Feb 2026)
+
+- To silence the Swift 6 Sendable warning in `SyntaxTextView.Coordinator`, remove the extra `DispatchQueue.main.async` wrapper inside the `.focusEditor` observer and run the scroll/restore logic directly on the main queue callback.
+- Deprecated LED helpers were replaced with `Theme.ledGradient(color:radius:)` for error/success/warning indicators across UI components.
+
 ## Fix: CMD+K Menu Files Not Loading Content (Feb 2026)
 
 ### Problem

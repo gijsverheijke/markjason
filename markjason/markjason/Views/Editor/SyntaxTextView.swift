@@ -401,79 +401,77 @@ struct SyntaxTextView: NSViewRepresentable {
                 let scrollPercentage = notification.userInfo?["scrollPercentage"] as? CGFloat ?? 0
                 let placeCursorAtVisibleStart = notification.userInfo?["placeCursorAtVisibleStart"] as? Bool ?? false
 
-                DispatchQueue.main.async { [weak self] in
-                    textView.window?.makeFirstResponder(textView)
+                textView.window?.makeFirstResponder(textView)
 
-                    // Edge case 1: Document shorter than viewport - skip scroll restore, just fade in
-                    let contentHeight = textView.bounds.height
-                    let viewportHeight = scrollView.documentVisibleRect.height
-                    if contentHeight <= viewportHeight {
-                        self?.fadeInWorkItem?.cancel()
-                        self?.fadeInScrollView()
-                        return
-                    }
+                // Edge case 1: Document shorter than viewport - skip scroll restore, just fade in
+                let contentHeight = textView.bounds.height
+                let viewportHeight = scrollView.documentVisibleRect.height
+                if contentHeight <= viewportHeight {
+                    fadeInWorkItem?.cancel()
+                    fadeInScrollView()
+                    return
+                }
 
-                    let maxScrollY = contentHeight - viewportHeight
+                let maxScrollY = contentHeight - viewportHeight
 
-                    // If source line capture failed (line 1 but we're not at top), use percentage fallback
-                    if let targetLine = sourceLine, targetLine == 1, scrollPercentage > 0.05 {
-                        let targetY = maxScrollY * min(1, scrollPercentage)
+                // If source line capture failed (line 1 but we're not at top), use percentage fallback
+                if let targetLine = sourceLine, targetLine == 1, scrollPercentage > 0.05 {
+                    let targetY = maxScrollY * min(1, scrollPercentage)
+                    textView.scroll(NSPoint(x: 0, y: targetY))
+                    fadeInWorkItem?.cancel()
+                    fadeInScrollView()
+                    return
+                }
+
+                if let targetLine = sourceLine, targetLine > 1 {
+                    let text = textView.string
+                    let lines = text.components(separatedBy: "\n")
+
+                    // Edge case 2: Target line exceeds document lines - fall back to percentage
+                    if targetLine > lines.count {
+                        let percentage = CGFloat(targetLine) / CGFloat(max(1, lines.count))
+                        let targetY = maxScrollY * min(1, percentage)
                         textView.scroll(NSPoint(x: 0, y: targetY))
-                        self?.fadeInWorkItem?.cancel()
-                        self?.fadeInScrollView()
+                        fadeInWorkItem?.cancel()
+                        fadeInScrollView()
                         return
                     }
 
-                    if let targetLine = sourceLine, targetLine > 1 {
-                        let text = textView.string
-                        let lines = text.components(separatedBy: "\n")
-
-                        // Edge case 2: Target line exceeds document lines - fall back to percentage
-                        if targetLine > lines.count {
-                            let percentage = CGFloat(targetLine) / CGFloat(max(1, lines.count))
-                            let targetY = maxScrollY * min(1, percentage)
-                            textView.scroll(NSPoint(x: 0, y: targetY))
-                            self?.fadeInWorkItem?.cancel()
-                            self?.fadeInScrollView()
-                            return
-                        }
-
-                        var charPos = 0
-                        for i in 0..<min(targetLine - 1, lines.count) {
-                            charPos += lines[i].count + 1
-                        }
-
-                        // Get the line end for full line range
-                        let lineEndPos = charPos + (targetLine <= lines.count ? lines[targetLine - 1].count : 0)
-
-                        if let layoutManager = textView.layoutManager,
-                           let textContainer = textView.textContainer {
-                            let lineRange = NSRange(location: charPos, length: max(1, lineEndPos - charPos))
-                            let glyphRange = layoutManager.glyphRange(forCharacterRange: lineRange, actualCharacterRange: nil)
-
-                            // Ensure layout for just this range (performance optimization)
-                            layoutManager.ensureLayout(forGlyphRange: glyphRange)
-
-                            let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
-
-                            // Apply sub-line offset for pixel-accurate positioning
-                            // Convert from text container coords back to scroll coords (add inset)
-                            let inset = textView.textContainerInset
-                            let targetY = lineRect.origin.y + (lineRect.height * offsetWithinLine) + inset.height
-                            textView.scroll(NSPoint(x: 0, y: targetY))
-
-                            if placeCursorAtVisibleStart {
-                                textView.setSelectedRange(NSRange(location: charPos, length: 0))
-                            }
-
-                            self?.fadeInWorkItem?.cancel()
-                            self?.fadeInScrollView()
-                        }
-                    } else {
-                        // No scroll restoration needed, just fade in
-                        self?.fadeInWorkItem?.cancel()
-                        self?.fadeInScrollView()
+                    var charPos = 0
+                    for i in 0..<min(targetLine - 1, lines.count) {
+                        charPos += lines[i].count + 1
                     }
+
+                    // Get the line end for full line range
+                    let lineEndPos = charPos + (targetLine <= lines.count ? lines[targetLine - 1].count : 0)
+
+                    if let layoutManager = textView.layoutManager,
+                       let textContainer = textView.textContainer {
+                        let lineRange = NSRange(location: charPos, length: max(1, lineEndPos - charPos))
+                        let glyphRange = layoutManager.glyphRange(forCharacterRange: lineRange, actualCharacterRange: nil)
+
+                        // Ensure layout for just this range (performance optimization)
+                        layoutManager.ensureLayout(forGlyphRange: glyphRange)
+
+                        let lineRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+
+                        // Apply sub-line offset for pixel-accurate positioning
+                        // Convert from text container coords back to scroll coords (add inset)
+                        let inset = textView.textContainerInset
+                        let targetY = lineRect.origin.y + (lineRect.height * offsetWithinLine) + inset.height
+                        textView.scroll(NSPoint(x: 0, y: targetY))
+
+                        if placeCursorAtVisibleStart {
+                            textView.setSelectedRange(NSRange(location: charPos, length: 0))
+                        }
+
+                        fadeInWorkItem?.cancel()
+                        fadeInScrollView()
+                    }
+                } else {
+                    // No scroll restoration needed, just fade in
+                    fadeInWorkItem?.cancel()
+                    fadeInScrollView()
                 }
             }
 

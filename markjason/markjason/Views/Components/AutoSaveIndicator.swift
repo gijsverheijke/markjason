@@ -79,7 +79,7 @@ struct AutoSaveIndicator: View {
         if !isEnabled {
             // Disabled state - red Apollo LED dot
             Circle()
-                .fill(Theme.ledErrorGradient(radius: 5))
+                .fill(Theme.ledGradient(color: .error, radius: 5))
                 .frame(width: 8, height: 8)
                 .apolloGlow(outerRadius: 6, innerRadius: 2, color: .error)
         } else if isSaving {

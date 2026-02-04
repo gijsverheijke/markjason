@@ -264,7 +264,7 @@ struct DocumentTab: View, Equatable {
             if document.hasUnsavedChanges && !isHovering {
                 // Red Apollo LED for unsaved changes
                 Circle()
-                    .fill(Theme.ledErrorGradient(radius: 3))
+                    .fill(Theme.ledGradient(color: .error, radius: 3))
                     .frame(width: 6, height: 6)
                     .apolloGlow(outerRadius: 4, innerRadius: 2, color: .error)
             } else if isHovering || isSelected {
