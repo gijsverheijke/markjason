@@ -671,7 +671,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "APP_BUNDLE=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nSPARKLE_FRAMEWORK=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/Sparkle.framework\"\n\nif [ -d \"$APP_BUNDLE\" ]; then\n  xattr -cr \"$APP_BUNDLE\"\nfi\n\nif [ -d \"$SPARKLE_FRAMEWORK\" ]; then\n  xattr -cr \"$SPARKLE_FRAMEWORK\"\n\n  for autoupdate in \"$SPARKLE_FRAMEWORK\"/Versions/*/Autoupdate; do\n    if [ -f \"$autoupdate\" ]; then\n      codesign --force --timestamp --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \"$autoupdate\"\n    fi\n  done\n\n  for xpc in \"$SPARKLE_FRAMEWORK\"/Versions/*/XPCServices/*.xpc; do\n    if [ -d \"$xpc\" ]; then\n      codesign --force --timestamp --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \"$xpc\"\n    fi\n  done\n\n  for app in \"$SPARKLE_FRAMEWORK\"/Versions/*/*.app; do\n    if [ -d \"$app\" ]; then\n      codesign --force --timestamp --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \"$app\"\n    fi\n  done\n\n  codesign --force --timestamp --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \"$SPARKLE_FRAMEWORK\"\nfi\n\nif [ -d \"$APP_BUNDLE\" ]; then\n  xattr -cr \"$APP_BUNDLE\"\n  codesign --force --deep --timestamp --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY}\" \"$APP_BUNDLE\"\nfi\n";
+			shellScript = "APP_BUNDLE=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nSPARKLE_FRAMEWORK=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/Sparkle.framework\"\n\n# Skip for CI/unsigned builds\nif [ \"${CODE_SIGNING_ALLOWED}\" = \"NO\" ]; then\n  echo \"Code signing disabled, skipping Sparkle re-signing\"\n  exit 0\nfi\n\nSIGN_IDENTITY=\"Developer ID Application\"\n\necho \"Re-signing Sparkle with identity: $SIGN_IDENTITY\"\n\nif [ -d \"$APP_BUNDLE\" ]; then\n  xattr -cr \"$APP_BUNDLE\"\nfi\n\nif [ -d \"$SPARKLE_FRAMEWORK\" ]; then\n  xattr -cr \"$SPARKLE_FRAMEWORK\"\n\n  for autoupdate in \"$SPARKLE_FRAMEWORK\"/Versions/*/Autoupdate; do\n    if [ -f \"$autoupdate\" ]; then\n      echo \"Signing: $autoupdate\"\n      codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$autoupdate\"\n    fi\n  done\n\n  for xpc in \"$SPARKLE_FRAMEWORK\"/Versions/*/XPCServices/*.xpc; do\n    if [ -d \"$xpc\" ]; then\n      echo \"Signing: $xpc\"\n      codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$xpc\"\n    fi\n  done\n\n  for app in \"$SPARKLE_FRAMEWORK\"/Versions/*/*.app; do\n    if [ -d \"$app\" ]; then\n      echo \"Signing: $app\"\n      codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$app\"\n    fi\n  done\n\n  echo \"Signing: $SPARKLE_FRAMEWORK\"\n  codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$SPARKLE_FRAMEWORK\"\nfi\n\nif [ -d \"$APP_BUNDLE\" ]; then\n  xattr -cr \"$APP_BUNDLE\"\n  echo \"Signing app bundle: $APP_BUNDLE\"\n  codesign --force --deep --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$APP_BUNDLE\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -914,7 +914,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = "";
@@ -943,7 +943,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.25;
+				MARKETING_VERSION = 0.26;
 				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -963,7 +963,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = "";
@@ -992,7 +992,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.25;
+				MARKETING_VERSION = 0.26;
 				PRODUCT_BUNDLE_IDENTIFIER = com.markjason.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
