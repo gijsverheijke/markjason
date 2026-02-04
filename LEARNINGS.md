@@ -80,8 +80,6 @@ Replaced timing-based async choreography with a **deterministic, self-healing ap
 
 ---
 
-# AGENT LEARNINGS
-
 ## macOS Deployment Target Decision (Jan 2026)
 
 ### Decision
@@ -178,3 +176,17 @@ Parked for now. Need to think about whether this info is worth dedicated UI spac
 ## Cleanup (Jan 2026)
 
 - Removed unused `MarkdownEditorView.swift`; also removed its reference from `markjason.xcodeproj` to avoid missing build input errors.
+
+## Sparkle Re-signing Script Sandboxing (Feb 2026)
+
+- Xcode User Script Sandboxing blocks `find`/`codesign` from reading the built app during Archive, causing `Sandbox: deny` errors. Set `ENABLE_USER_SCRIPT_SANDBOXING = NO` for the app target when a signing script needs access to built products.
+- Avoid `find` in Run Script phases; use simple glob loops over known framework subpaths to reduce sandbox friction and keep scripts predictable.
+
+## Read/Edit Mode Toggle (Feb 2026)
+
+- Markdown read/edit scroll preservation only works when using `Document.toggleRenderMode()` because it captures/restores scroll via notifications. Directly setting `document.isRenderMode` bypasses that path and loses scroll state.
+
+## Sparkle Xattr Hygiene (Feb 2026)
+
+- Clearing xattrs (`xattr -cr`) on the app bundle and Sparkle framework inside the build step prevents notarization/signature issues from `com.apple.FinderInfo` metadata.
+- After clearing xattrs, re-sign the app bundle (and Sparkle components) because xattr changes invalidate signatures.

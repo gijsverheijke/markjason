@@ -873,7 +873,10 @@ struct DocumentToolbar: View {
                 ModeToggle(
                     isReadMode: Binding(
                         get: { document.isRenderMode },
-                        set: { document.isRenderMode = $0 }
+                        set: { newValue in
+                            guard newValue != document.isRenderMode else { return }
+                            document.toggleRenderMode()
+                        }
                     )
                 )
             }
