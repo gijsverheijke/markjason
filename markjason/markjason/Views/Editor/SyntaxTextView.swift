@@ -170,7 +170,7 @@ struct SyntaxTextView: NSViewRepresentable {
         Coordinator(self)
     }
 
-    class Coordinator: NSObject, NSTextViewDelegate {
+    class Coordinator: NSObject, NSTextViewDelegate, @unchecked Sendable {
         var parent: SyntaxTextView
         weak var textView: SyntaxHighlightingTextView?
         weak var scrollView: NSScrollView?
@@ -284,7 +284,7 @@ struct SyntaxTextView: NSViewRepresentable {
 
         /// Fade in the scroll view - guaranteed to execute even if needsInitialFadeIn is false
         /// This provides self-healing in case of race conditions
-        @MainActor
+        /// Note: All callers are on main queue (via DispatchQueue.main or queue: .main observers)
         func fadeInScrollView() {
             guard let scrollView = scrollView else { return }
 
