@@ -9,10 +9,12 @@ final class TableRenderer {
     private let pool = ResourcePool.shared
     
     /// Maximum width for a single column (in display units)
-    private let maxColumnWidth = 60
+    private let maxColumnWidth = 40
     
     /// Maximum total table width (in display units)
-    private let maxTableWidth = 180
+    /// Based on ~700px content width / ~8.4px per mono char ≈ 83 chars
+    /// Conservative to account for varying margins and font sizes
+    private let maxTableWidth = 80
 
     /// Column alignment extracted from markdown table.
     enum ColumnAlignment {
