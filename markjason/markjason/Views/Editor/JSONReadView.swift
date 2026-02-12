@@ -430,16 +430,15 @@ struct JSONRowView: View {
         }
     }
 
+    @ViewBuilder
     private var matchBackground: some View {
-        let opacity: Double
         if isCurrentMatch {
-            opacity = 0.35
+            Color(hex: "d4b57a").opacity(0.38)  // Same as markdown current match
         } else if isMatch {
-            opacity = 0.2
+            Color(hex: "d4b57a").opacity(0.22)  // Same as markdown base match
         } else {
-            opacity = 0
+            Color.clear
         }
-        return Theme.accentColor.opacity(opacity)
     }
 
     @ViewBuilder
