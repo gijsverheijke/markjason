@@ -101,3 +101,61 @@ Expected behavior:
 - Unicode East Asian Width: https://www.unicode.org/reports/tr11/
 - Swift Unicode.Scalar.Properties: https://developer.apple.com/documentation/swift/unicode/scalar/properties
 - Terminal width standards: Based on wcwidth() behavior in POSIX terminals
+
+## Sparkle Auto-Update in Sandboxed App - 2026-02-12
+
+### Problem
+Sparkle auto-update detected new versions but the installer always failed with:
+"An error occurred while launching the installer. Please try again later."
+
+Console logs showed:
+- `Sandbox denied authorizing right 'config.add.com.markjason.app.sparkle2-auth'`
+- `Failed to submit installer job`
+- `deny(1) mach-lookup com.markjason.app-spks`
+
+### Root Cause
+markjason is a **sandboxed app** (`com.apple.security.app-sandbox = true`). Sandboxed apps need explicit configuration for Sparkle's XPC services to communicate. Three things were missing/wrong:
+
+1. **Missing mach-lookup entitlements** — Sparkle uses XPC services (`-spks` and `-spki`) that the sandbox blocks by default
+2. **Missing `SUEnableInstallerLauncherService`** — required Info.plist key for sandboxed apps
+3. **`--deep` flag on codesign** — re-signs XPC services without their required entitlements
+
+### Fix
+
+**1. Entitlements (`markjason.entitlements`)**:
+```xml
+<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+<array>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)-spki</string>
+</array>
+```
+
+**2. Info.plist**:
+```xml
+<key>SUEnableInstallerLauncherService</key>
+<true/>
+```
+
+**3. Re-sign script (Build Phase "Re-sign Sparkle")**:
+Remove `--deep` from the final app bundle codesign. Sign components individually, then sign the app bundle WITHOUT `--deep`.
+
+### Key Facts
+- `sparkle:version` in appcast = `CFBundleVersion` (build number) — this is what Sparkle compares for update detection
+- `sparkle:shortVersionString` = `CFBundleShortVersionString` (marketing version) — display only
+- Build number must increment with each release (e.g., 5, 6, 7...)
+- Marketing version is independent (0.27, 0.28...)
+- The **running** app needs the entitlements, not just the downloaded update — so 0.26 users can't auto-update to 0.27
+
+### Important: This App Is Sandboxed
+The sandbox entitlements are applied by Xcode from project settings, not just the `.entitlements` file. The entitlements file may look incomplete but the built binary includes `com.apple.security.app-sandbox`, network.client, files.user-selected.read-write, files.downloads.read-write, and files.bookmarks.app-scope.
+
+### References
+- Sparkle sandboxing docs: https://sparkle-project.org/documentation/sandboxing/
+- Blog with same issue: https://steipete.me/posts/2025/code-signing-and-notarization-sparkle-and-tears
+- Sparkle publishing docs: https://sparkle-project.org/documentation/publishing/
+
+### Files Modified
+- `markjason/markjason.entitlements` — added mach-lookup exceptions
+- `markjason/Info.plist` — added `SUEnableInstallerLauncherService`
+- `markjason.xcodeproj/project.pbxproj` — removed `--deep` from re-sign script
