@@ -30,6 +30,8 @@
 	<string>6JESuSI2I/YSDEDYTuHtNM3/3pjQfNl5psihUZSe8hk=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>ATSApplicationFontsPath</key>
