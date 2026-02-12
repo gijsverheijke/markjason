@@ -35,13 +35,13 @@ struct JSONReadView: View {
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: 0) {
                                 ForEach(visibleNodesCache) { node in
-                                    JSONRowView(
+                                    EquatableView(content: JSONRowView(
                                         node: node,
                                         isCollapsed: collapsed.contains(node.id),
                                         isMatch: matchIdSet.contains(node.id),
                                         isCurrentMatch: node.id == currentMatchId,
                                         onToggle: { toggleNode(node.id) }
-                                    )
+                                    ))
                                     .id(node.id)
                                 }
                             }
@@ -260,14 +260,15 @@ struct JSONSkeletonView: View {
 
 // MARK: - Flat Node Model (optimized for rendering)
 
-struct FlatJSONNode: Identifiable {
+struct FlatJSONNode: Identifiable, Equatable {
+
     let id: Int
     let depth: Int
     let key: String?
     let display: Display
     let ancestorIds: [Int]  // Parent chain for collapse checking
 
-    enum Display {
+    enum Display: Equatable {
         case object(count: Int)
         case array(count: Int)
         case string(String)
@@ -388,12 +389,19 @@ extension FlatJSONNode {
 
 // MARK: - Row View (minimal, no state)
 
-struct JSONRowView: View {
+struct JSONRowView: View, Equatable {
     let node: FlatJSONNode
     let isCollapsed: Bool
     let isMatch: Bool
     let isCurrentMatch: Bool
     let onToggle: () -> Void
+
+    static func == (lhs: JSONRowView, rhs: JSONRowView) -> Bool {
+        lhs.node == rhs.node &&
+        lhs.isCollapsed == rhs.isCollapsed &&
+        lhs.isMatch == rhs.isMatch &&
+        lhs.isCurrentMatch == rhs.isCurrentMatch
+    }
 
     var body: some View {
         HStack(spacing: 6) {
