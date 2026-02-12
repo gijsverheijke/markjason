@@ -31,6 +31,7 @@ struct FindBarView: View {
                     .foregroundColor(Theme.primaryTextColor)
                     .focused($isSearchFocused)
                     .onSubmit { onSelectNext() }
+                    .accessibilityIdentifier("findSearchField")
 
                 if !searchQuery.isEmpty {
                     Button(action: { searchQuery = "" }) {
@@ -57,6 +58,7 @@ struct FindBarView: View {
                     .padding(.vertical, 3)
                     .background(Theme.tertiaryBackgroundColor)
                     .cornerRadius(6)
+                    .accessibilityIdentifier("findMatchCount")
             } else if showNoMatches {
                 Text("No matches")
                     .font(.system(size: 11, weight: .medium))

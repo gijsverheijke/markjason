@@ -1,5 +1,12 @@
 import SwiftUI
 
+// MARK: - Match State (Observable for LazyVStack reactivity)
+
+class JSONMatchState: ObservableObject {
+    @Published var matchIdSet: Set<Int> = []
+    @Published var currentMatchId: Int?
+}
+
 // MARK: - Optimized JSON Read View
 
 struct JSONReadView: View {
@@ -12,7 +19,7 @@ struct JSONReadView: View {
     @State private var isLoading = true
     @State private var searchQuery = ""
     @State private var matchIds: [Int] = []
-    @State private var matchIdSet: Set<Int> = []  // Cached for O(1) lookup
+    @StateObject private var matchState = JSONMatchState()  // Observable for LazyVStack reactivity
     @State private var visibleNodesCache: [FlatJSONNode] = []  // Cached visible nodes
     @State private var currentMatchIndex: Int = 0
     @State private var isFindVisible = false
@@ -35,13 +42,12 @@ struct JSONReadView: View {
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: 0) {
                                 ForEach(visibleNodesCache) { node in
-                                    EquatableView(content: JSONRowView(
+                                    JSONRowView(
                                         node: node,
                                         isCollapsed: collapsed.contains(node.id),
-                                        isMatch: matchIdSet.contains(node.id),
-                                        isCurrentMatch: node.id == currentMatchId,
+                                        matchState: matchState,
                                         onToggle: { toggleNode(node.id) }
-                                    ))
+                                    )
                                     .id(node.id)
                                 }
                             }
@@ -115,23 +121,25 @@ struct JSONReadView: View {
     private func scheduleSearch() {
         // Cancel pending search
         searchWorkItem?.cancel()
-        
+
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             matchIds = []
-            matchIdSet = []
+            matchState.matchIdSet = []
+            matchState.currentMatchId = nil
             currentMatchIndex = 0
             return
         }
-        
+
         // Debounce: 150ms delay before searching
         let workItem = DispatchWorkItem { [query] in
             let matches = nodes.compactMap { node in
                 node.matchesSearch(query) ? node.id : nil
             }
             matchIds = matches
-            matchIdSet = Set(matches)
+            matchState.matchIdSet = Set(matches)
             currentMatchIndex = 0
+            matchState.currentMatchId = matches.first
             if let firstMatch = matches.first {
                 expandAncestors(for: firstMatch)
             }
@@ -144,6 +152,7 @@ struct JSONReadView: View {
         guard !matchIds.isEmpty else { return }
         let count = matchIds.count
         currentMatchIndex = (currentMatchIndex + delta + count) % count
+        matchState.currentMatchId = currentMatchId
         if let matchId = currentMatchId {
             expandAncestors(for: matchId)
         }
@@ -389,18 +398,18 @@ extension FlatJSONNode {
 
 // MARK: - Row View (minimal, no state)
 
-struct JSONRowView: View, Equatable {
+struct JSONRowView: View {
     let node: FlatJSONNode
     let isCollapsed: Bool
-    let isMatch: Bool
-    let isCurrentMatch: Bool
+    @ObservedObject var matchState: JSONMatchState
     let onToggle: () -> Void
 
-    static func == (lhs: JSONRowView, rhs: JSONRowView) -> Bool {
-        lhs.node == rhs.node &&
-        lhs.isCollapsed == rhs.isCollapsed &&
-        lhs.isMatch == rhs.isMatch &&
-        lhs.isCurrentMatch == rhs.isCurrentMatch
+    private var isMatch: Bool {
+        matchState.matchIdSet.contains(node.id)
+    }
+
+    private var isCurrentMatch: Bool {
+        matchState.currentMatchId == node.id
     }
 
     var body: some View {
@@ -430,6 +439,7 @@ struct JSONRowView: View, Equatable {
         .padding(.vertical, 4)
         .padding(.leading, CGFloat(node.depth) * 20)
         .background(matchBackground)
+        .accessibilityIdentifier(isCurrentMatch ? "jsonRow-currentMatch" : isMatch ? "jsonRow-match" : "jsonRow")
         .contentShape(Rectangle())
         .onTapGesture {
             if node.isExpandable {
