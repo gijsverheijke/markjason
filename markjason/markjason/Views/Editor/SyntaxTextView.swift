@@ -801,6 +801,10 @@ class SyntaxHighlightingTextView: NSTextView {
         guard let layoutManager = layoutManager,
               let textStorage = textStorage else { return }
 
+        // Store for re-application after syntax highlighting
+        findHighlightRanges = ranges
+        findHighlightCurrentIndex = currentIndex
+
         let fullRange = NSRange(location: 0, length: textStorage.length)
         layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: fullRange)
 
@@ -829,6 +833,10 @@ class SyntaxHighlightingTextView: NSTextView {
         highlightWorkItem = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
     }
+
+    /// Stored find highlight state for re-application after syntax highlighting
+    private var findHighlightRanges: [NSRange] = []
+    private var findHighlightCurrentIndex: Int = 0
 
     func applyHighlighting() {
         guard let textStorage = self.textStorage else { return }
@@ -866,6 +874,11 @@ class SyntaxHighlightingTextView: NSTextView {
             setSelectedRange(selectedRange)
         }
         enclosingScrollView?.documentView?.scroll(scrollPosition)
+
+        // Re-apply find highlights that were wiped by syntax highlighting
+        if !findHighlightRanges.isEmpty {
+            applyFindHighlights(ranges: findHighlightRanges, currentIndex: findHighlightCurrentIndex)
+        }
     }
     
     // MARK: - Auto-close quotes for .env files

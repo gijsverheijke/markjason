@@ -171,8 +171,8 @@ final class JSONFindTests: XCTestCase {
             ancestorIds: []
         )
 
-        // Empty string should match (returns true because range(of:) returns non-nil for empty string)
-        XCTAssertTrue(node.matchesSearch(""))
+        // Empty string should not match (scheduleSearch guards against empty queries)
+        XCTAssertFalse(node.matchesSearch(""))
     }
 
     func testMatchesSearchPartialMatch() {

@@ -86,6 +86,7 @@
 		BBB00001003 /* JSONValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002003 /* JSONValidatorTests.swift */; };
 		BBB00001004 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002004 /* SnapshotTests.swift */; };
 		BBB00001005 /* FileWatcherServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002005 /* FileWatcherServiceTests.swift */; };
+		BBB00001013 /* JSONFindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002013 /* JSONFindTests.swift */; };
 		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
 		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
 		C7C2B4984721421A8C7DA503 /* TokenEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A671958DED945038942F0F3 /* TokenEstimator.swift */; };
@@ -193,6 +194,7 @@
 		BBB00002003 /* JSONValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidatorTests.swift; sourceTree = "<group>"; };
 		BBB00002004 /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
 		BBB00002005 /* FileWatcherServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcherServiceTests.swift; sourceTree = "<group>"; };
+		BBB00002013 /* JSONFindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONFindTests.swift; sourceTree = "<group>"; };
 		BBB00002039 /* markjasonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
 		CCC00002002 /* MarkjasonUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITestsLaunchTests.swift; sourceTree = "<group>"; };
@@ -494,6 +496,7 @@
 				BBB00002003 /* JSONValidatorTests.swift */,
 				BBB00002004 /* SnapshotTests.swift */,
 				BBB00002005 /* FileWatcherServiceTests.swift */,
+				BBB00002013 /* JSONFindTests.swift */,
 			);
 			path = markjasonTests;
 			sourceTree = "<group>";
@@ -754,6 +757,7 @@
 				BBB00001003 /* JSONValidatorTests.swift in Sources */,
 				BBB00001004 /* SnapshotTests.swift in Sources */,
 				BBB00001005 /* FileWatcherServiceTests.swift in Sources */,
+				BBB00001013 /* JSONFindTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
