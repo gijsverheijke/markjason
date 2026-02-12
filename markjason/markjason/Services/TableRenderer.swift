@@ -7,6 +7,12 @@ final class TableRenderer {
     static let shared = TableRenderer()
 
     private let pool = ResourcePool.shared
+    
+    /// Maximum width for a single column (in display units)
+    private let maxColumnWidth = 60
+    
+    /// Maximum total table width (in display units)
+    private let maxTableWidth = 180
 
     /// Column alignment extracted from markdown table.
     enum ColumnAlignment {
@@ -24,6 +30,96 @@ final class TableRenderer {
     }
 
     private init() {}
+    
+    // MARK: - Visual Width Calculation
+    
+    /// Calculate the visual/display width of a string in monospace terminal.
+    /// Iterates grapheme clusters so composed emoji (ZWJ sequences like 👨‍👩‍👧‍👦)
+    /// are correctly counted as a single 2-column glyph.
+    private func visualWidth(_ text: String) -> Int {
+        var width = 0
+        
+        for character in text {
+            // Check grapheme cluster properties via its first scalar
+            let scalars = character.unicodeScalars
+            guard let first = scalars.first else { continue }
+            
+            // Composed emoji (including ZWJ sequences) — always 2 columns
+            if character.unicodeScalars.count > 1 && first.properties.isEmoji {
+                width += 2
+            }
+            // Single-scalar emoji
+            else if first.properties.isEmoji && first.value > 0xFF {
+                width += 2
+            }
+            // East Asian Wide and Fullwidth characters (CJK, etc.)
+            else if isEastAsianWide(first) {
+                width += 2
+            }
+            // Control characters
+            else if first.value < 0x20 || (first.value >= 0x7F && first.value < 0xA0) {
+                width += 0
+            }
+            // Default: 1 column (ASCII and most Unicode)
+            else {
+                width += 1
+            }
+        }
+        
+        return width
+    }
+    
+    /// Check if a Unicode scalar is East Asian Wide or Fullwidth
+    private func isEastAsianWide(_ scalar: Unicode.Scalar) -> Bool {
+        let value = scalar.value
+        
+        // CJK Unified Ideographs
+        if (0x4E00...0x9FFF).contains(value) { return true }
+        // CJK Compatibility Ideographs
+        if (0xF900...0xFAFF).contains(value) { return true }
+        // Hangul Syllables
+        if (0xAC00...0xD7A3).contains(value) { return true }
+        // CJK Unified Ideographs Extension A
+        if (0x3400...0x4DBF).contains(value) { return true }
+        // Fullwidth Forms
+        if (0xFF01...0xFF60).contains(value) { return true }
+        if (0xFFE0...0xFFE6).contains(value) { return true }
+        
+        // Additional East Asian ranges
+        if (0x3000...0x303F).contains(value) { return true } // CJK Symbols and Punctuation
+        if (0x3040...0x309F).contains(value) { return true } // Hiragana
+        if (0x30A0...0x30FF).contains(value) { return true } // Katakana
+        
+        return false
+    }
+    
+    /// Truncate text to fit within maxWidth (visual units) with ellipsis
+    private func truncate(_ text: String, toVisualWidth maxWidth: Int) -> String {
+        let width = visualWidth(text)
+        if width <= maxWidth {
+            return text
+        }
+        
+        // Need to truncate - find where to cut
+        var accumulated = 0
+        var result = ""
+        let ellipsis = "…"
+        let ellipsisWidth = 1
+        let targetWidth = maxWidth - ellipsisWidth
+        
+        for character in text {
+            let charWidth = visualWidth(String(character))
+            
+            if accumulated + charWidth > targetWidth {
+                break
+            }
+            
+            result.append(character)
+            accumulated += charWidth
+        }
+        
+        return result + ellipsis
+    }
 
     // MARK: - Public API
 
@@ -66,16 +162,49 @@ final class TableRenderer {
             rows.append(rowCells)
         }
 
-        // Calculate column widths (including padding)
-        var columnWidths = headers.map { $0.count }
+        // Calculate column widths using visual width (handles emoji, CJK, etc.)
+        var columnWidths = headers.map { visualWidth($0) }
         for row in rows {
             for (index, cell) in row.enumerated() where index < columnWidths.count {
-                columnWidths[index] = max(columnWidths[index], cell.count)
+                columnWidths[index] = max(columnWidths[index], visualWidth(cell))
             }
         }
 
-        // Add minimum width and padding
+        // Apply max column width constraint
+        columnWidths = columnWidths.map { min($0, maxColumnWidth) }
+        
+        // Add minimum width and padding first, then enforce total max
         columnWidths = columnWidths.map { max($0, 3) + 2 } // +2 for padding
+        
+        // Check total table width (including borders: columns + 1 border chars)
+        let borderOverhead = columnWidths.count + 1
+        let totalWidth = columnWidths.reduce(0, +) + borderOverhead
+        if totalWidth > maxTableWidth {
+            let minColumnWidth = 5 // 2 padding + 3 content minimum
+            let availableContent = maxTableWidth - borderOverhead
+            let currentContent = columnWidths.reduce(0, +)
+            
+            // Only scale if we can actually fit (many-column tables may exceed even at minimum)
+            if availableContent > columnWidths.count * minColumnWidth {
+                let scale = Double(availableContent) / Double(currentContent)
+                columnWidths = columnWidths.map { max(Int(Double($0) * scale), minColumnWidth) }
+                
+                // Re-check: scaling + min floor can overshoot; trim largest columns if needed
+                var finalTotal = columnWidths.reduce(0, +)
+                while finalTotal > availableContent {
+                    if let maxIdx = columnWidths.enumerated().max(by: { $0.element < $1.element })?.offset,
+                       columnWidths[maxIdx] > minColumnWidth {
+                        columnWidths[maxIdx] -= 1
+                        finalTotal -= 1
+                    } else {
+                        break // All at minimum, can't shrink further
+                    }
+                }
+            } else {
+                // Too many columns — use minimum width and accept overflow
+                columnWidths = columnWidths.map { _ in minColumnWidth }
+            }
+        }
 
         return ParsedTable(headers: headers, rows: rows, alignments: alignments, columnWidths: columnWidths)
     }
@@ -223,23 +352,28 @@ final class TableRenderer {
 
     private func padCell(_ text: String, to width: Int, alignment: ColumnAlignment) -> String {
         let contentWidth = width - 2 // Account for padding spaces
-        let textLength = text.count
-
-        if textLength >= contentWidth {
-            return " " + String(text.prefix(contentWidth)) + " "
+        let textWidth = visualWidth(text)
+        
+        // Truncate if text is too wide
+        let finalText: String
+        if textWidth > contentWidth {
+            finalText = truncate(text, toVisualWidth: contentWidth)
+        } else {
+            finalText = text
         }
-
-        let padding = contentWidth - textLength
+        
+        let finalTextWidth = visualWidth(finalText)
+        let padding = contentWidth - finalTextWidth
 
         switch alignment {
         case .left:
-            return " " + text + String(repeating: " ", count: padding) + " "
+            return " " + finalText + String(repeating: " ", count: padding) + " "
         case .right:
-            return " " + String(repeating: " ", count: padding) + text + " "
+            return " " + String(repeating: " ", count: padding) + finalText + " "
         case .center:
             let leftPad = padding / 2
             let rightPad = padding - leftPad
-            return " " + String(repeating: " ", count: leftPad) + text + String(repeating: " ", count: rightPad) + " "
+            return " " + String(repeating: " ", count: leftPad) + finalText + String(repeating: " ", count: rightPad) + " "
         }
     }
 }
