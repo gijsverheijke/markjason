@@ -35,6 +35,11 @@ class DocumentManager {
 
     private init() {}
 
+    /// Strip quarantine xattr from downloaded files to avoid Gatekeeper warnings
+    private func stripQuarantine(from url: URL) {
+        try? (url as NSURL).setResourceValue(nil, forKey: URLResourceKey(rawValue: "NSURLQuarantinePropertiesKey"))
+    }
+
     /// Open a document from URL
     func openDocument(at url: URL) {
         // Check if already open
@@ -64,6 +69,9 @@ class DocumentManager {
 
         openDocuments.append(document)
         selectedDocumentId = document.id
+
+        // Strip quarantine attribute from downloaded files (only on initial open, not reload)
+        stripQuarantine(from: url)
 
         // Read file content on background queue
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
