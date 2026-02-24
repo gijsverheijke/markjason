@@ -59,6 +59,7 @@ Hook types (in order of complexity):
 1. **File append** — write a JSONL line to a known location (simplest, agents can tail this)
 2. **Shell exec** — run a command on save
 3. **Webhook** — POST to a URL with the file path, diff, and timestamp
+4. **Debounce** - Markjason auto-saves. We should debounce the hook to not fire at every save, and probably even disconnect it from saving, and allow the user a hotkey to trigger the hook
 
 The JSONL approach is the most agent-friendly — any agent can watch a single file for changes:
 
@@ -115,9 +116,9 @@ This replaces the current flow of: agent writes file → messages human "hey che
 When multiple agents work on the same project:
 
 1. Agent A edits `CLAUDE.md` → markjason shows the change
-2. Human sees the edit, decides it conflicts with Agent B's work
-3. Human edits the file to resolve → hooks fire → both agents pick up the new version
-4. All changes are visible in one place with diffs
+2. Agent B gets triggered on the changes via the hook
+3. Agent B starts working on the file
+4. Every Ralph-loop like system is enabled with markjason as the dashboard and switchbox
 
 ## Implementation Phases
 
@@ -137,7 +138,7 @@ When multiple agents work on the same project:
 - Status badges, color coding for task states
 - Clickable links (PR URLs, file paths)
 
-### Phase 4: CLI Companion (optional)
+### Phase 4: CLI Companion
 - `markjason notify "message"` — send a notification to the markjason UI
 - `markjason watch <file>` — start watching a file for changes
 - `markjason diff <file>` — show recent external changes

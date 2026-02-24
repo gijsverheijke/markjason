@@ -40,12 +40,12 @@ final class TableRenderer {
     /// are correctly counted as a single 2-column glyph.
     private func visualWidth(_ text: String) -> Int {
         var width = 0
-        
+
         for character in text {
             // Check grapheme cluster properties via its first scalar
             let scalars = character.unicodeScalars
             guard let first = scalars.first else { continue }
-            
+
             // Composed emoji (including ZWJ sequences) — always 2 columns
             if character.unicodeScalars.count > 1 && first.properties.isEmoji {
                 width += 2
@@ -62,15 +62,48 @@ final class TableRenderer {
             else if first.value < 0x20 || (first.value >= 0x7F && first.value < 0xA0) {
                 width += 0
             }
+            // Zero-width characters (often invisible in clipboard-pasted text)
+            else if isZeroWidth(first) {
+                width += 0
+            }
             // Default: 1 column (ASCII and most Unicode)
             else {
                 width += 1
             }
         }
-        
+
         return width
     }
     
+    /// Check if a Unicode scalar is zero-width (invisible in rendered text).
+    /// These characters are commonly introduced via clipboard paste from web pages,
+    /// chat UIs, and terminals, causing table column width miscalculations.
+    private func isZeroWidth(_ scalar: Unicode.Scalar) -> Bool {
+        let value = scalar.value
+
+        // Zero-width spaces and joiners
+        if (0x200B...0x200D).contains(value) { return true } // ZWS, ZWNJ, ZWJ
+        if value == 0xFEFF { return true } // BOM / zero-width no-break space
+
+        // Variation selectors
+        if (0xFE00...0xFE0F).contains(value) { return true }
+        if (0xE0100...0xE01EF).contains(value) { return true }
+
+        // Combining marks (nonspacing marks occupy no width)
+        let category = scalar.properties.generalCategory
+        if category == .nonspacingMark || category == .enclosingMark { return true }
+
+        // Soft hyphen, word joiner, and other format characters that are invisible
+        if value == 0x00AD { return true } // Soft hyphen
+        if value == 0x2060 { return true } // Word joiner
+        if value == 0x2061 { return true } // Function application
+        if value == 0x2062 { return true } // Invisible times
+        if value == 0x2063 { return true } // Invisible separator
+        if value == 0x2064 { return true } // Invisible plus
+
+        return false
+    }
+
     /// Check if a Unicode scalar is East Asian Wide or Fullwidth
     private func isEastAsianWide(_ scalar: Unicode.Scalar) -> Bool {
         let value = scalar.value
