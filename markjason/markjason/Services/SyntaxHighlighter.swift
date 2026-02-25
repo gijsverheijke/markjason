@@ -103,8 +103,8 @@ final class SyntaxHighlighter {
         mdListDash = try! NSRegularExpression(pattern: #"^[\s]*[-*+]\s"#, options: .anchorsMatchLines)
         mdListNumber = try! NSRegularExpression(pattern: #"^[\s]*\d+\.\s"#, options: .anchorsMatchLines)
         mdHorizontalRule = try! NSRegularExpression(pattern: #"^[\s]*[*_][\s]*[*_][\s]*[*_][\s*_]*$"#, options: .anchorsMatchLines)
-        mdSetextH1Candidate = try! NSRegularExpression(pattern: #"^[\s]{0,3}[=]{3,}[\s]*$"#, options: .anchorsMatchLines)
-        mdSetextH2Candidate = try! NSRegularExpression(pattern: #"^[\s]{0,3}[-]{3,}[\s]*$"#, options: .anchorsMatchLines)
+        mdSetextH1Candidate = try! NSRegularExpression(pattern: #"^[ \t]{0,3}[=]{3,}[ \t]*$"#, options: .anchorsMatchLines)
+        mdSetextH2Candidate = try! NSRegularExpression(pattern: #"^[ \t]{0,3}[-]{3,}[ \t]*$"#, options: .anchorsMatchLines)
         mdStrikethrough = try! NSRegularExpression(pattern: #"~~[^~]+~~"#)
         
         // Patterns for dimmed markers (just the syntax characters, not content)
