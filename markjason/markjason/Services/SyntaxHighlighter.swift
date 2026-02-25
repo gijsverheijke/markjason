@@ -40,7 +40,9 @@ final class SyntaxHighlighter {
     private let mdBlockquote: NSRegularExpression
     private let mdListDash: NSRegularExpression
     private let mdListNumber: NSRegularExpression
-    private let mdHorizontalRule: NSRegularExpression
+    private let mdHorizontalRule: NSRegularExpression  // Only *** and ___ patterns
+    private let mdSetextH1Candidate: NSRegularExpression  // === lines
+    private let mdSetextH2Candidate: NSRegularExpression  // --- lines
     private let mdStrikethrough: NSRegularExpression
     
     // Patterns for dimmed markers (just the syntax characters)
@@ -100,7 +102,9 @@ final class SyntaxHighlighter {
         mdBlockquote = try! NSRegularExpression(pattern: #"^>\s.*$"#, options: .anchorsMatchLines)
         mdListDash = try! NSRegularExpression(pattern: #"^[\s]*[-*+]\s"#, options: .anchorsMatchLines)
         mdListNumber = try! NSRegularExpression(pattern: #"^[\s]*\d+\.\s"#, options: .anchorsMatchLines)
-        mdHorizontalRule = try! NSRegularExpression(pattern: #"^[\s]*[-*_]{3,}[\s]*$"#, options: .anchorsMatchLines)
+        mdHorizontalRule = try! NSRegularExpression(pattern: #"^[\s]*[*_][\s]*[*_][\s]*[*_][\s*_]*$"#, options: .anchorsMatchLines)
+        mdSetextH1Candidate = try! NSRegularExpression(pattern: #"^[\s]{0,3}[=]{3,}[\s]*$"#, options: .anchorsMatchLines)
+        mdSetextH2Candidate = try! NSRegularExpression(pattern: #"^[\s]{0,3}[-]{3,}[\s]*$"#, options: .anchorsMatchLines)
         mdStrikethrough = try! NSRegularExpression(pattern: #"~~[^~]+~~"#)
         
         // Patterns for dimmed markers (just the syntax characters, not content)
@@ -207,6 +211,7 @@ final class SyntaxHighlighter {
         applyRegex(mdListDash, to: attributed, color: Colors.marker)
         applyRegex(mdListNumber, to: attributed, color: Colors.marker)
         applyRegex(mdHorizontalRule, to: attributed, color: Colors.horizontalRule)
+        applySetextAndDashHR(to: attributed)
 
         return attributed
     }
@@ -303,6 +308,94 @@ final class SyntaxHighlighter {
         }
     }
 
+    /// Context-aware handling of `---` and `===` lines.
+    /// If preceded by paragraph text → setext heading; otherwise `---` → HR, `===` → ignored.
+    private func applySetextAndDashHR(to attributed: NSMutableAttributedString) {
+        let string = attributed.string
+        let lines = string.components(separatedBy: "\n")
+        
+        // Build fenced code block state per line
+        var inFence = [Bool]()
+        var fenced = false
+        let fencePattern = try! NSRegularExpression(pattern: #"^[\s]{0,3}(`{3,}|~{3,})"#)
+        for line in lines {
+            let lineRange = NSRange(location: 0, length: (line as NSString).length)
+            if fencePattern.firstMatch(in: line, range: lineRange) != nil {
+                fenced.toggle()
+            }
+            inFence.append(fenced)
+        }
+        
+        // Helper: check if a line looks like paragraph text (potential setext heading content)
+        func isParagraphText(_ line: String) -> Bool {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { return false }
+            if trimmed.hasPrefix("#") { return false }
+            if trimmed.hasPrefix(">") { return false }
+            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") { return false }
+            // List markers
+            let listPattern = try! NSRegularExpression(pattern: #"^[\s]*(?:[-*+]|\d+\.)\s"#)
+            if listPattern.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) != nil {
+                return false
+            }
+            return true
+        }
+        
+        // Process each candidate regex (=== for H1, --- for H2)
+        let candidates: [(NSRegularExpression, NSColor, NSFont, NSColor, Bool)] = [
+            (mdSetextH1Candidate, Colors.h1, h1Font, Colors.dimmedMarker, false),  // === never an HR
+            (mdSetextH2Candidate, Colors.h2, h2Font, Colors.dimmedMarker, true),   // --- can be HR
+        ]
+        
+        var lineOffset = 0  // character offset for each line start
+        // Pre-compute line start offsets
+        var lineStarts = [Int]()
+        var offset = 0
+        for (i, line) in lines.enumerated() {
+            lineStarts.append(offset)
+            offset += (line as NSString).length + (i < lines.count - 1 ? 1 : 0) // +1 for \n
+        }
+        
+        for (regex, headingColor, headingFont, markerColor, canBeHR) in candidates {
+            let fullRange = NSRange(location: 0, length: attributed.length)
+            regex.enumerateMatches(in: string, range: fullRange) { match, _, _ in
+                guard let matchRange = match?.range else { return }
+                
+                // Find which line this match is on
+                var lineIndex = -1
+                for (i, start) in lineStarts.enumerated() {
+                    let lineLen = (lines[i] as NSString).length
+                    if matchRange.location >= start && matchRange.location < start + lineLen + 1 {
+                        lineIndex = i
+                        break
+                    }
+                }
+                guard lineIndex >= 0 else { return }
+                
+                // Skip if inside fenced code block
+                if inFence[lineIndex] { return }
+                
+                // Check previous line
+                let hasPrevParagraph = lineIndex > 0 && !inFence[lineIndex - 1] && isParagraphText(lines[lineIndex - 1])
+                
+                if hasPrevParagraph {
+                    // Setext heading: style the marker line as dimmed, previous line as heading
+                    attributed.addAttribute(.foregroundColor, value: markerColor, range: matchRange)
+                    
+                    let prevStart = lineStarts[lineIndex - 1]
+                    let prevLen = (lines[lineIndex - 1] as NSString).length
+                    let prevRange = NSRange(location: prevStart, length: prevLen)
+                    attributed.addAttribute(.foregroundColor, value: headingColor, range: prevRange)
+                    attributed.addAttribute(.font, value: headingFont, range: prevRange)
+                } else if canBeHR {
+                    // Standalone --- with blank/no previous line → HR
+                    attributed.addAttribute(.foregroundColor, value: Colors.horizontalRule, range: matchRange)
+                }
+                // === with no previous paragraph → just leave as plain text
+            }
+        }
+    }
+    
     private func plainText(_ code: String) -> NSAttributedString {
         NSAttributedString(string: code, attributes: [
             .font: monoFont,
