@@ -272,7 +272,7 @@ struct SyntaxTextView: NSViewRepresentable {
             guard let textView = textView else { return }
 
             // Calculate margins: 15% of width on each side, but ensure max content width of 700
-            let targetContentWidth = min(Theme.maxContentWidth, width * 0.7)
+            let targetContentWidth = min(Theme.maxContentWidth, width * 0.75)
             let horizontalMargin = max(60, (width - targetContentWidth) / 2)
             let verticalMargin: CGFloat = 60 + parent.additionalTopInset
 

@@ -150,7 +150,7 @@ final class ResourcePool {
 
         // Paragraph styles - comfortable reading with consistent vertical rhythm
         // Base unit: ~16px (half of line height with 18pt × 1.8)
-        func makeStyle(lineHeightMultiple: CGFloat = 1.8, paragraphSpacing: CGFloat = 0, spacingBefore: CGFloat = 0, headIndent: CGFloat = 0, tailIndent: CGFloat = 0) -> NSParagraphStyle {
+        func makeStyle(lineHeightMultiple: CGFloat = 1.65, paragraphSpacing: CGFloat = 0, spacingBefore: CGFloat = 0, headIndent: CGFloat = 0, tailIndent: CGFloat = 0) -> NSParagraphStyle {
             let style = NSMutableParagraphStyle()
             style.lineHeightMultiple = lineHeightMultiple
             style.paragraphSpacing = paragraphSpacing
@@ -162,15 +162,15 @@ final class ResourcePool {
         }
 
         // Paragraphs: ~0.5× line height spacing for clear but not excessive separation
-        baseParagraphStyle = makeStyle(paragraphSpacing: 18)
+        baseParagraphStyle = makeStyle(paragraphSpacing: 14)
         // Code blocks: symmetric spacing (padding handled via space chars in AttributedStringBuilder)
         codeBlockParagraphStyle = makeStyle(lineHeightMultiple: 1.5, paragraphSpacing: 16, spacingBefore: 16)
         // Blockquotes: similar to paragraphs, with left indent for border + padding
-        blockquoteParagraphStyle = makeStyle(lineHeightMultiple: 1.75, paragraphSpacing: 14, spacingBefore: 14, headIndent: 12)
+        blockquoteParagraphStyle = makeStyle(lineHeightMultiple: 1.6, paragraphSpacing: 14, spacingBefore: 14, headIndent: 12)
         // Lists: tighter spacing to group items visually (~0.3× line height)
         listItemParagraphStyle = makeStyle(lineHeightMultiple: 1.8, paragraphSpacing: 10)
         // Thematic breaks: clear section divider
-        thematicBreakParagraphStyle = makeStyle(paragraphSpacing: 32, spacingBefore: 32)
+        thematicBreakParagraphStyle = makeStyle(paragraphSpacing: 24, spacingBefore: 24)
         tableParagraphStyle = makeStyle(lineHeightMultiple: 1.5)
         // Frontmatter: compact line spacing for metadata
         frontmatterParagraphStyle = makeStyle(lineHeightMultiple: 1.4, paragraphSpacing: 4)
@@ -178,12 +178,12 @@ final class ResourcePool {
         // Heading styles - more space before than after (heading belongs to what follows)
         // Proportional to heading importance
         let headingSpacings: [(CGFloat, CGFloat)] = [
-            (40, 16),  // H1: major section break
-            (32, 14),  // H2: clear subsection
-            (28, 12),  // H3: topic change
-            (22, 10),  // H4: subtle break
-            (18, 8),   // H5: minor heading
-            (16, 8)    // H6: inline-ish
+            (32, 14),  // H1: major section break
+            (26, 12),  // H2: clear subsection
+            (22, 10),  // H3: topic change
+            (18, 8),   // H4: subtle break
+            (16, 6),   // H5: minor heading
+            (14, 6)    // H6: inline-ish
         ]
         headingParagraphStyles = Dictionary(uniqueKeysWithValues: (1...6).map { level in
             let (before, after) = headingSpacings[level - 1]

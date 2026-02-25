@@ -76,7 +76,7 @@ enum Theme {
     static let largePadding: CGFloat = 24
     
     // MARK: - Editor Layout (iA Writer style)
-    static let maxContentWidth: CGFloat = 700        // Max text width for readability
+    static let maxContentWidth: CGFloat = 800        // Max text width for readability
     static let editorLineHeight: CGFloat = 1.7       // Generous line height
     static let editorHorizontalInset: CGFloat = 0.15 // 15% of window width for margins
 
