@@ -1,24 +1,17 @@
 # markjason TODO
-
 ## Bugs
 - Clear
-
 ### ENHANCEMENTS
 - Clear
-
 ### UI
 - Clear
-
 ## Backlog
-
 ### Scratchpad Browser
 Sidebar section showing all files in scratchpad folder. Deferred.
-
 ### Tables with Local LLM
 Help with markdown table limitations. Needs UX thought.
 
 ---
-
 ## Performance
 
 ### How many recents and tabs should we allow?
