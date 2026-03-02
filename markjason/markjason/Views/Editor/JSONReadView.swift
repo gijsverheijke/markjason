@@ -18,12 +18,14 @@ struct JSONReadView: View {
     @State private var isFindVisible = false
     @State private var parseTask: Task<Void, Never>?
     @State private var searchWorkItem: DispatchWorkItem?
+    @State private var selectedNodeId: Int?  // For breadcrumb tracking
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         GeometryReader { geometry in
             let horizontalMargin = max(60, (geometry.size.width - Theme.maxContentWidth) / 2)
-            let topInset: CGFloat = isFindVisible ? 96 : 60
+            let breadcrumbHeight: CGFloat = selectedNodeId != nil ? 36 : 0
+            let topInset: CGFloat = (isFindVisible ? 96 : 60) + breadcrumbHeight
 
             ZStack(alignment: .top) {
                 if isLoading {
@@ -40,7 +42,8 @@ struct JSONReadView: View {
                                         isCollapsed: collapsed.contains(node.id),
                                         isMatch: matchIdSet.contains(node.id),
                                         isCurrentMatch: node.id == currentMatchId,
-                                        onToggle: { toggleNode(node.id) }
+                                        onToggle: { toggleNode(node.id) },
+                                        onSelect: { selectedNodeId = node.id }
                                     )
                                     .id(node.id)
                                 }
@@ -58,12 +61,27 @@ struct JSONReadView: View {
                                 }
                             }
                         }
+                        .onChange(of: selectedNodeId) { _, newId in
+                            guard let nodeId = newId else { return }
+                            DispatchQueue.main.async {
+                                withAnimation(Theme.quickAnimation) {
+                                    proxy.scrollTo(nodeId, anchor: .top)
+                                }
+                            }
+                        }
                     }
                 }
 
-                if isFindVisible {
-                    findBar(horizontalMargin: horizontalMargin)
-                        .padding(.top, Theme.mediumPadding)
+                VStack(spacing: 0) {
+                    if isFindVisible {
+                        findBar(horizontalMargin: horizontalMargin)
+                            .padding(.top, Theme.mediumPadding)
+                    }
+                    
+                    if selectedNodeId != nil {
+                        breadcrumbBar(horizontalMargin: horizontalMargin)
+                            .padding(.top, isFindVisible ? Theme.smallPadding : Theme.mediumPadding)
+                    }
                 }
             }
             .overlay(
@@ -175,6 +193,76 @@ struct JSONReadView: View {
             isFindVisible = false
         }
     }
+    
+    @ViewBuilder
+    private func breadcrumbBar(horizontalMargin: CGFloat) -> some View {
+        if let nodeId = selectedNodeId,
+           let node = nodesById[nodeId] {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    // Root indicator
+                    Button {
+                        selectedNodeId = nil
+                    } label: {
+                        Image(systemName: "house.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.tertiaryTextColor)
+                    }
+                    .buttonStyle(.plain)
+                    
+                    if !node.pathComponents.isEmpty {
+                        // Build breadcrumb from path components
+                        ForEach(Array(node.pathComponents.enumerated()), id: \.offset) { index, component in
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 9))
+                                    .foregroundColor(Theme.tertiaryTextColor)
+                                
+                                Button {
+                                    selectBreadcrumb(at: index, in: node.pathComponents)
+                                } label: {
+                                    Text(component)
+                                        .font(.system(size: 12, design: .monospaced))
+                                        .foregroundColor(index == node.pathComponents.count - 1 
+                                            ? Theme.secondaryTextColor 
+                                            : Theme.tertiaryTextColor)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    
+                    Spacer()
+                    
+                    // Close button
+                    Button {
+                        selectedNodeId = nil
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.tertiaryTextColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, Theme.mediumPadding)
+                .padding(.vertical, Theme.smallPadding)
+            }
+            .frame(height: 30)
+            .background(Theme.secondaryBackgroundColor)
+            .cornerRadius(Theme.smallRadius)
+            .padding(.horizontal, horizontalMargin)
+        }
+    }
+    
+    private func selectBreadcrumb(at index: Int, in pathComponents: [String]) {
+        // Find the node with this path prefix
+        let targetPath = Array(pathComponents.prefix(index + 1))
+        if let targetNode = nodes.first(where: { $0.pathComponents == targetPath }) {
+            selectedNodeId = targetNode.id
+            // Ensure ancestors are expanded
+            expandAncestors(for: targetNode.id)
+        }
+    }
 
     private func parseJSONAsync() {
         // Cancel any in-flight parse
@@ -266,6 +354,7 @@ struct FlatJSONNode: Identifiable {
     let key: String?
     let display: Display
     let ancestorIds: [Int]  // Parent chain for collapse checking
+    let pathComponents: [String]  // Full path from root (for breadcrumbs and copy operations)
 
     enum Display {
         case object(count: Int)
@@ -282,43 +371,87 @@ struct FlatJSONNode: Identifiable {
         default: return false
         }
     }
+    
+    // MARK: - Path Generation
+    
+    /// RFC 6901 JSON Pointer format: /path/to/key
+    var jsonPointer: String {
+        guard !pathComponents.isEmpty else { return "" }
+        return "/" + pathComponents.map { component in
+            // Escape ~ and / per RFC 6901
+            component.replacingOccurrences(of: "~", with: "~0")
+                     .replacingOccurrences(of: "/", with: "~1")
+        }.joined(separator: "/")
+    }
+    
+    /// jq-style dot notation: .path.to.key
+    var dotPath: String {
+        guard !pathComponents.isEmpty else { return "" }
+        return "." + pathComponents.map { component in
+            // If component contains dots or special chars, wrap in brackets
+            if component.contains(".") || component.hasPrefix("[") {
+                return "[\"\(component)\"]"
+            }
+            return component
+        }.joined(separator: ".")
+    }
+    
+    /// JavaScript bracket notation: ["path"]["to"]["key"]
+    var bracketPath: String {
+        guard !pathComponents.isEmpty else { return "" }
+        return pathComponents.map { component in
+            "[\"\(component)\"]"
+        }.joined()
+    }
 
     static func flatten(_ json: Any) -> [FlatJSONNode] {
         var result: [FlatJSONNode] = []
         var nextId = 0
 
-        func process(_ value: Any, key: String?, depth: Int, ancestors: [Int]) {
+        func process(_ value: Any, key: String?, depth: Int, ancestors: [Int], path: [String]) {
             let id = nextId
             nextId += 1
+            
+            // Build current path
+            let currentPath: [String]
+            if let key = key {
+                currentPath = path + [key]
+            } else {
+                currentPath = path
+            }
 
             switch value {
             case let dict as [String: Any]:
                 result.append(FlatJSONNode(
                     id: id, depth: depth, key: key,
                     display: .object(count: dict.count),
-                    ancestorIds: ancestors
+                    ancestorIds: ancestors,
+                    pathComponents: currentPath
                 ))
                 let newAncestors = ancestors + [id]
                 for (k, v) in dict.sorted(by: { $0.key < $1.key }) {
-                    process(v, key: k, depth: depth + 1, ancestors: newAncestors)
+                    process(v, key: k, depth: depth + 1, ancestors: newAncestors, path: currentPath)
                 }
 
             case let arr as [Any]:
                 result.append(FlatJSONNode(
                     id: id, depth: depth, key: key,
                     display: .array(count: arr.count),
-                    ancestorIds: ancestors
+                    ancestorIds: ancestors,
+                    pathComponents: currentPath
                 ))
                 let newAncestors = ancestors + [id]
                 for (i, v) in arr.enumerated() {
-                    process(v, key: "[\(i)]", depth: depth + 1, ancestors: newAncestors)
+                    // For arrays, use numeric index as path component (not "[i]" format)
+                    process(v, key: "\(i)", depth: depth + 1, ancestors: newAncestors, path: currentPath)
                 }
 
             case let str as String:
                 result.append(FlatJSONNode(
                     id: id, depth: depth, key: key,
                     display: .string(str),
-                    ancestorIds: ancestors
+                    ancestorIds: ancestors,
+                    pathComponents: currentPath
                 ))
 
             case let num as NSNumber:
@@ -326,7 +459,8 @@ struct FlatJSONNode: Identifiable {
                     result.append(FlatJSONNode(
                         id: id, depth: depth, key: key,
                         display: .bool(num.boolValue),
-                        ancestorIds: ancestors
+                        ancestorIds: ancestors,
+                        pathComponents: currentPath
                     ))
                 } else {
                     let str = CFNumberIsFloatType(num)
@@ -335,7 +469,8 @@ struct FlatJSONNode: Identifiable {
                     result.append(FlatJSONNode(
                         id: id, depth: depth, key: key,
                         display: .number(str),
-                        ancestorIds: ancestors
+                        ancestorIds: ancestors,
+                        pathComponents: currentPath
                     ))
                 }
 
@@ -343,19 +478,21 @@ struct FlatJSONNode: Identifiable {
                 result.append(FlatJSONNode(
                     id: id, depth: depth, key: key,
                     display: .null,
-                    ancestorIds: ancestors
+                    ancestorIds: ancestors,
+                    pathComponents: currentPath
                 ))
 
             default:
                 result.append(FlatJSONNode(
                     id: id, depth: depth, key: key,
                     display: .string(String(describing: value)),
-                    ancestorIds: ancestors
+                    ancestorIds: ancestors,
+                    pathComponents: currentPath
                 ))
             }
         }
 
-        process(json, key: nil, depth: 0, ancestors: [])
+        process(json, key: nil, depth: 0, ancestors: [], path: [])
         return result
     }
 }
@@ -394,6 +531,7 @@ struct JSONRowView: View {
     let isMatch: Bool
     let isCurrentMatch: Bool
     let onToggle: () -> Void
+    let onSelect: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 6) {
@@ -424,10 +562,30 @@ struct JSONRowView: View {
         .background(matchBackground)
         .contentShape(Rectangle())
         .onTapGesture {
+            onSelect?()
             if node.isExpandable {
                 onToggle()
             }
         }
+        .contextMenu {
+            if !node.pathComponents.isEmpty {
+                Button("Copy JSON Pointer") {
+                    copyToClipboard(node.jsonPointer)
+                }
+                Button("Copy Dot Path") {
+                    copyToClipboard(node.dotPath)
+                }
+                Button("Copy Bracket Path") {
+                    copyToClipboard(node.bracketPath)
+                }
+            }
+        }
+    }
+    
+    private func copyToClipboard(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
     }
 
     @ViewBuilder
