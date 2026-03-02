@@ -153,6 +153,15 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("j", modifiers: [.command, .option])
                 .disabled(documentManager.selectedDocument?.documentType != .json)
 
+                Button("Sort JSON Keys") {
+                    if let doc = documentManager.selectedDocument,
+                       doc.documentType == .json {
+                        NotificationCenter.default.post(name: .sortJSONKeys, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("k", modifiers: [.command, .shift])
+                .disabled(documentManager.selectedDocument?.documentType != .json)
+
                 Button("Find...") {
                     if let doc = documentManager.selectedDocument {
                         NotificationCenter.default.post(name: .showFind, object: doc.id)

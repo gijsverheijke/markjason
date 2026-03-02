@@ -159,3 +159,86 @@ The sandbox entitlements are applied by Xcode from project settings, not just th
 - `markjason/markjason.entitlements` — added mach-lookup exceptions
 - `markjason/Info.plist` — added `SUEnableInstallerLauncherService`
 - `markjason.xcodeproj/project.pbxproj` — removed `--deep` from re-sign script
+
+## Sort JSON Keys Feature (GitHub #6) - 2026-03-02
+
+### Problem
+Users needed a way to alphabetically sort JSON keys to improve readability and consistency, especially when working with configuration files or API responses.
+
+### Solution Implemented
+
+1. **Utility Helper** (`JSONSortHelper.swift`):
+   - Created a standalone utility in `Utilities/` folder
+   - `sortKeys(in:)` method takes JSON string, returns sorted JSON string
+   - Returns `nil` if JSON is invalid (graceful failure)
+   - Recursive sorting through all nested objects
+   - Preserves array order (arrays are not sorted, only their nested objects)
+   - Re-serializes with 2-space indentation using standard JSON formatting
+
+2. **Menu Integration** (`MarkjasonApp.swift`):
+   - Added "Sort JSON Keys" command to Edit menu
+   - Keyboard shortcut: Cmd+Shift+K
+   - Only enabled when a JSON document is active
+   - Posts notification to trigger sort action
+
+3. **Document Handler** (`ContentView.swift`):
+   - Added `.sortJSONKeys` notification name
+   - Notification handler in `DocumentEditorView`
+   - Validates document type is JSON before sorting
+   - Updates document text via existing binding (triggers auto-save if enabled)
+
+### Implementation Details
+
+**Key Design Decisions:**
+- **Recursive sorting**: The helper recursively processes nested objects, ensuring all keys at all levels are sorted
+- **Array preservation**: Arrays maintain their order but nested objects within arrays are sorted
+- **Standard options**: Uses `JSONSerialization` with `.sortedKeys` option for consistent output
+- **Graceful failure**: Returns `nil` instead of throwing, making error handling simple
+- **No UI changes**: Works with existing document text binding, no special UI needed
+
+**JSONSerialization Options Used:**
+- `.prettyPrinted` — 2-space indentation
+- `.sortedKeys` — ensures keys are alphabetically ordered
+- `.withoutEscapingSlashes` — preserves URLs and paths
+- `.fragmentsAllowed` — supports top-level primitives (though rarely used)
+
+### Technical Notes
+
+**Xcode Project Integration:**
+When adding new Swift files via CLI (not through Xcode UI), the file must be manually added to `project.pbxproj`:
+1. Add `PBXBuildFile` entry (links file reference to build)
+2. Add `PBXFileReference` entry (declares the file exists)
+3. Add file to appropriate group's `children` array (for project navigator)
+4. Add build file to `PBXSourcesBuildPhase` files array (includes in compilation)
+
+Used IDs: `AAAJSHS001` (build file), `AAAJSHS002` (file reference)
+
+**Protected Code Respected:**
+- Did NOT modify `SyntaxTextView.swift` keyboard handling
+- Used menu bar integration (not NSTextView key intercept)
+- Followed existing notification pattern for feature triggers
+
+### Files Created
+- `markjason/markjason/Utilities/JSONSortHelper.swift` — utility for sorting JSON keys
+
+### Files Modified
+- `markjason/markjason/App/MarkjasonApp.swift` — added menu command and keyboard shortcut
+- `markjason/markjason/App/ContentView.swift` — added notification handler
+- `markjason/markjason.xcodeproj/project.pbxproj` — added file to Xcode project
+
+### Build Status
+✅ Build succeeded with no errors or warnings
+
+### Testing Recommendations
+1. Test with valid JSON (nested objects, arrays, primitives)
+2. Test with invalid JSON (should fail gracefully, no crash)
+3. Test with very large JSON files (performance)
+4. Verify arrays preserve order while their nested objects are sorted
+5. Test undo/redo after sort operation
+6. Verify auto-save triggers correctly after sort
+
+### Usage
+1. Open a JSON document in markjason
+2. Use Edit menu → "Sort JSON Keys" or press Cmd+Shift+K
+3. JSON keys are alphabetically sorted in place
+4. Document is marked as changed (auto-save triggers if enabled)

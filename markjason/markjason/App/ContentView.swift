@@ -470,6 +470,16 @@ struct DocumentEditorView: View {
                 AppSettings.shared.envReadMode = isEnvReadMode
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .sortJSONKeys)) { notification in
+            guard let docId = notification.object as? UUID,
+                  docId == document.id,
+                  document.documentType == .json else { return }
+            
+            // Sort the JSON keys
+            if let sortedJSON = JSONSortHelper.sortKeys(in: document.text) {
+                document.updateText(sortedJSON)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .documentWillReload)) { notification in
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             isReloading = true
@@ -1154,6 +1164,8 @@ extension Notification.Name {
     static let showCopyFeedback = Notification.Name("showCopyFeedback")
     // File info toggle
     static let toggleFileInfo = Notification.Name("toggleFileInfo")
+    // Sort JSON keys
+    static let sortJSONKeys = Notification.Name("sortJSONKeys")
 }
 
 #Preview {
