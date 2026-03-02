@@ -9,7 +9,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "username",
             display: .string("alice"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("username"))
@@ -24,7 +24,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "name",
             display: .string("Alice Johnson"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("Alice"))
@@ -39,7 +39,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "Name",
             display: .string("ALICE"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("name"))
@@ -55,7 +55,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "age",
             display: .number("42"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("42"))
@@ -69,7 +69,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "enabled",
             display: .bool(true),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         let falseNode = FlatJSONNode(
@@ -77,7 +77,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "disabled",
             display: .bool(false),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(trueNode.matchesSearch("true"))
@@ -95,7 +95,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "metadata",
             display: .null,
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("null"))
@@ -109,7 +109,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "settings",
             display: .object(count: 5),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("settings"))
@@ -124,7 +124,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "items",
             display: .array(count: 3),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("items"))
@@ -139,7 +139,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: nil,
             display: .string("root value"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("root"))
@@ -153,7 +153,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "café",
             display: .string("naïve"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("cafe"))
@@ -168,7 +168,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "test",
             display: .string("value"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         // Empty string should not match (scheduleSearch guards against empty queries)
@@ -181,7 +181,7 @@ final class JSONFindTests: XCTestCase {
             depth: 0,
             key: "firstName",
             display: .string("value"),
-            ancestorIds: []
+            ancestorIds: [], pathComponents: []
         )
 
         XCTAssertTrue(node.matchesSearch("first"))

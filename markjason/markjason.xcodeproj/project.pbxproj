@@ -41,6 +41,7 @@
 		AAA00001025 /* JSONValidityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002025 /* JSONValidityBadge.swift */; };
 		AAA00001026 /* ModeToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002026 /* ModeToggle.swift */; };
 		AAAMSE001 /* MultilineStringEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAMSE002 /* MultilineStringEditor.swift */; };
+		AAASPB001 /* SmartPasteBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASPB002 /* SmartPasteBanner.swift */; };
 		AAA00001027 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002027 /* EmptyStateView.swift */; };
 		AAA00001028 /* DefaultAppPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002028 /* DefaultAppPromptView.swift */; };
 		AAA00001029 /* SyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002029 /* SyntaxHighlighter.swift */; };
@@ -91,6 +92,7 @@
 		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
 		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
 		C7C2B4984721421A8C7DA503 /* TokenEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A671958DED945038942F0F3 /* TokenEstimator.swift */; };
+		AAAJPHS001 /* JSONPasteHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAJPHS002 /* JSONPasteHelper.swift */; };
 		AAAJSHS001 /* JSONSortHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAJSHS002 /* JSONSortHelper.swift */; };
 		CCC00001001 /* MarkjasonUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002001 /* MarkjasonUITests.swift */; };
 		CCC00001002 /* MarkjasonUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC00002002 /* MarkjasonUITestsLaunchTests.swift */; };
@@ -149,6 +151,7 @@
 		AAA00002025 /* JSONValidityBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidityBadge.swift; sourceTree = "<group>"; };
 		AAA00002026 /* ModeToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeToggle.swift; sourceTree = "<group>"; };
 		AAAMSE002 /* MultilineStringEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultilineStringEditor.swift; sourceTree = "<group>"; };
+		AAASPB002 /* SmartPasteBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartPasteBanner.swift; sourceTree = "<group>"; };
 		AAA00002027 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		AAA00002028 /* DefaultAppPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultAppPromptView.swift; sourceTree = "<group>"; };
 		AAA00002029 /* SyntaxHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntaxHighlighter.swift; sourceTree = "<group>"; };
@@ -205,6 +208,7 @@
 		F9C6AED22F2C8F8C00A1EDEA /* Credits.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Credits.html; sourceTree = "<group>"; };
 		NSFBFTC001 /* FileTreeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeController.swift; sourceTree = "<group>"; };
 		NSFBFTN000 /* FileTreeNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeNode.swift; sourceTree = "<group>"; };
+		AAAJPHS002 /* JSONPasteHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONPasteHelper.swift; sourceTree = "<group>"; };
 		AAAJSHS002 /* JSONSortHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONSortHelper.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -372,6 +376,7 @@
 				AAA00002034 /* Constants.swift */,
 				AAA0000G002 /* FileTypeHelper.swift */,
 				AAA00002036B /* HoverStyles.swift */,
+				AAAJPHS002 /* JSONPasteHelper.swift */,
 				AAAJSHS002 /* JSONSortHelper.swift */,
 				AAA00002035 /* Theme.swift */,
 				AAA00005019 /* Extensions */,
@@ -450,6 +455,7 @@
 				AAAEXTCHG002 /* ExternalChangeBanner.swift */,
 				AAA00002026 /* ModeToggle.swift */,
 				AAAMSE002 /* MultilineStringEditor.swift */,
+				AAASPB002 /* SmartPasteBanner.swift */,
 				AAA00002027 /* EmptyStateView.swift */,
 				AAALOGO002 /* LogoView.swift */,
 				AAA00002041 /* DocumentTabBar.swift */,
@@ -717,6 +723,7 @@
 				AAA193B0A18105 /* EditorFindOverlay.swift in Sources */,
 				AAA00001026 /* ModeToggle.swift in Sources */,
 				AAAMSE001 /* MultilineStringEditor.swift in Sources */,
+				AAASPB001 /* SmartPasteBanner.swift in Sources */,
 				AAA00001027 /* EmptyStateView.swift in Sources */,
 				7B2B9E102F284D6D00A36D4C /* UpdaterController.swift in Sources */,
 				AAALOGO001 /* LogoView.swift in Sources */,
@@ -731,6 +738,7 @@
 				AAA00001036B /* HoverStyles.swift in Sources */,
 				AAA0000F001 /* ButtonStyles.swift in Sources */,
 				AAA0000G001 /* FileTypeHelper.swift in Sources */,
+				AAAJPHS001 /* JSONPasteHelper.swift in Sources */,
 				AAAJSHS001 /* JSONSortHelper.swift in Sources */,
 				AAA00001040 /* DocumentManager.swift in Sources */,
 				AAA00001041 /* DocumentTabBar.swift in Sources */,

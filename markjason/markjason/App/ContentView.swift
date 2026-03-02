@@ -1172,6 +1172,8 @@ extension Notification.Name {
     static let toggleFileInfo = Notification.Name("toggleFileInfo")
     // Sort JSON keys
     static let sortJSONKeys = Notification.Name("sortJSONKeys")
+    // Smart JSON paste
+    static let smartJSONPaste = Notification.Name("smartJSONPaste")
 }
 
 #Preview {

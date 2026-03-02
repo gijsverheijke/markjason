@@ -4,25 +4,46 @@ struct JSONEditorView: View {
     @Binding var text: String
     let validationResult: JSONValidationResult
     var documentId: UUID?
+    
+    @State private var showPasteBanner = false
+    @State private var pasteAction = ""
+    @State private var pasteChanges: [String]? = nil
+    @State private var bannerTimer: Timer?
 
     var body: some View {
-        VStack(spacing: 0) {
-            EditorFindOverlay(text: $text, documentId: documentId) { topInset in
-                SyntaxTextView(
-                    text: $text,
-                    language: "json",
-                    documentId: documentId,
-                    additionalTopInset: topInset
-                )
-                .background(Theme.editorBackgroundColor)
-            }
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                EditorFindOverlay(text: $text, documentId: documentId) { topInset in
+                    SyntaxTextView(
+                        text: $text,
+                        language: "json",
+                        documentId: documentId,
+                        additionalTopInset: topInset
+                    )
+                    .background(Theme.editorBackgroundColor)
+                }
 
-            // Error bar at bottom
-            if let error = validationResult.error {
-                ArrowCursorWrapper {
-                    errorBar(error)
+                // Error bar at bottom
+                if let error = validationResult.error {
+                    ArrowCursorWrapper {
+                        errorBar(error)
+                    }
                 }
             }
+            
+            // Smart paste banner (overlays at top)
+            if showPasteBanner {
+                SmartPasteBanner(
+                    action: pasteAction,
+                    changes: pasteChanges,
+                    isVisible: $showPasteBanner
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .zIndex(100)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .smartJSONPaste)) { notification in
+            handleSmartPaste(notification)
         }
     }
 
@@ -88,6 +109,30 @@ struct JSONEditorView: View {
                 "placeCursorAtVisibleStart": true
             ]
         )
+    }
+    
+    private func handleSmartPaste(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let action = userInfo["action"] as? String else { return }
+        
+        // Cancel any existing timer
+        bannerTimer?.invalidate()
+        
+        // Update banner state
+        pasteAction = action
+        pasteChanges = userInfo["changes"] as? [String]
+        
+        // Show banner with animation
+        withAnimation(.easeOut(duration: 0.2)) {
+            showPasteBanner = true
+        }
+        
+        // Auto-hide after 3 seconds
+        bannerTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: false) { _ in
+            withAnimation(.easeIn(duration: 0.2)) {
+                showPasteBanner = false
+            }
+        }
     }
 }
 

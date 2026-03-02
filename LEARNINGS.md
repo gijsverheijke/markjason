@@ -352,3 +352,128 @@ Used IDs: `AAAJSHS001` (build file), `AAAJSHS002` (file reference)
 2. Use Edit menu → "Sort JSON Keys" or press Cmd+Shift+K
 3. JSON keys are alphabetically sorted in place
 4. Document is marked as changed (auto-save triggers if enabled)
+
+## Smart Paste Feature (GitHub #16) - 2026-03-02
+
+### Problem
+Users needed an easier way to paste and work with JSON content. Common issues:
+- Minified JSON (no formatting) is hard to read when pasted
+- Broken JSON-like text (trailing commas, single quotes, unquoted keys) from external sources
+- No feedback when paste operations modify content
+
+### Solution Implemented
+
+1. **JSONPasteHelper Utility** (`Utilities/JSONPasteHelper.swift`):
+   - `detectAndFormatJSON(text:)` - Detects if clipboard text is valid JSON and formats it with 2-space indentation
+     - Returns `(formatted: String, wasModified: Bool)?`
+     - Returns `nil` if text is not valid JSON
+   - `attemptRepairJSON(text:)` - Attempts to fix common JSON errors
+     - Removes trailing commas (before `}` or `]`)
+     - Converts single quotes to double quotes
+     - Adds quotes to unquoted keys
+     - Returns `(repaired: String, changes: [String])?` if successful
+     - Returns `nil` if repairs fail or no changes needed
+
+2. **Paste Interception** (SyntaxTextView.swift):
+   - Overrode `paste(_:)` method in `SyntaxHighlightingTextView`
+   - Only intercepts paste for JSON documents (`language == "json"`)
+   - Flow:
+     1. Get clipboard content
+     2. Try to detect and format JSON
+     3. If formatting was applied, replace paste content and show banner
+     4. If JSON is valid but no formatting needed, paste normally
+     5. If not valid JSON, try to repair it
+     6. If repair succeeds, paste repaired JSON and show banner with changes
+     7. Otherwise, paste normally (fallback)
+   - Posts `.smartJSONPaste` notification with action type and changes
+
+3. **Smart Paste Banner** (`Views/Components/SmartPasteBanner.swift`):
+   - Non-intrusive banner shown at top of editor
+   - Two states:
+     - "JSON formatted" (paintbrush icon) - when minified JSON was formatted
+     - "JSON repaired and formatted" (wrench icon) - when broken JSON was fixed
+   - Shows list of repairs made (e.g., "Removed trailing commas, Converted single quotes")
+   - Auto-dismisses after 3 seconds
+   - Manual dismiss via X button
+   - Uses Theme colors (success green with opacity)
+
+4. **Integration** (JSONEditorView.swift):
+   - Added `@State` for banner visibility and content
+   - ZStack overlay for banner positioning
+   - Listens to `.smartJSONPaste` notification
+   - Shows banner with animation
+   - Auto-hide timer (3 seconds)
+
+### Implementation Details
+
+**Key Design Decisions:**
+- **Paste override, not keyboard shortcut**: Used `paste(_:)` override instead of `performKeyEquivalent` to respect protected code constraints
+- **Non-blocking**: All paste operations are synchronous but fast (JSON parsing is quick)
+- **Graceful fallback**: If any step fails, paste proceeds normally (no interruption)
+- **User feedback**: Banner provides clear feedback about what was changed
+- **Language-specific**: Only activates for JSON documents (checks `language == "json"`)
+
+**Regex Patterns Used:**
+- Trailing commas: `,\s*([\]}])` → `$1`
+- Single quotes: `'([^']*?)'` → `"$1"`
+- Unquoted keys: `([\{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:` → `$1"$2":`
+
+**Protected Code Respected:**
+- Did NOT modify `performKeyEquivalent` in SyntaxTextView.swift
+- Did NOT modify keyboard shortcut handling
+- Used `paste(_:)` override which is safe and appropriate for this use case
+- Followed existing notification pattern (like `.sortJSONKeys`)
+
+### Technical Notes
+
+**Xcode Project Integration:**
+When adding new Swift files via CLI, they must be manually added to `project.pbxproj`:
+1. PBXBuildFile entry (AAAJPHS001, AAASPB001)
+2. PBXFileReference entry (AAAJPHS002, AAASPB002)
+3. Add to appropriate group's children array
+4. Add to PBXSourcesBuildPhase files array
+
+**Notification Pattern:**
+Added `.smartJSONPaste` notification in ContentView.swift extensions, following the pattern of `.sortJSONKeys`
+
+**Auto-dismiss Timer:**
+Used `Timer.scheduledTimer(withTimeInterval:repeats:)` instead of `DispatchQueue.asyncAfter` for better timer management and cancellation support
+
+### Files Created
+- `markjason/markjason/Utilities/JSONPasteHelper.swift` — JSON detection, formatting, and repair logic
+- `markjason/markjason/Views/Components/SmartPasteBanner.swift` — Banner component for paste feedback
+
+### Files Modified
+- `markjason/markjason/Views/Editor/SyntaxTextView.swift` — Added `paste(_:)` override for smart paste
+- `markjason/markjason/Views/Editor/JSONEditorView.swift` — Added banner state and notification handler
+- `markjason/markjason/App/ContentView.swift` — Added `.smartJSONPaste` notification name
+- `markjason/markjason.xcodeproj/project.pbxproj` — Added new files to Xcode project
+
+### Build Status
+✅ Build succeeded with no errors or warnings
+
+### Testing Recommendations
+1. **Minified JSON**: Test pasting `{"name":"test","value":123}` → should format with 2-space indentation
+2. **Trailing commas**: Test `{"name": "test",}` → should remove trailing comma and show banner
+3. **Single quotes**: Test `{'name': 'test'}` → should convert to double quotes
+4. **Unquoted keys**: Test `{name: "test"}` → should add quotes to key
+5. **Combined issues**: Test `{name: 'test', value: 123,}` → should fix all issues
+6. **Already formatted**: Test pasting nicely formatted JSON → should paste normally (no banner)
+7. **Non-JSON text**: Test pasting plain text → should paste normally
+8. **Banner auto-dismiss**: Verify banner disappears after 3 seconds
+9. **Banner manual dismiss**: Verify X button closes banner immediately
+10. **Markdown files**: Verify paste works normally in markdown (no JSON interception)
+
+### Usage
+1. Open a JSON document in markjason
+2. Copy JSON text to clipboard (minified or broken)
+3. Paste into the editor (Cmd+V)
+4. If JSON was formatted or repaired, a banner appears for 3 seconds showing what was done
+5. The pasted content is automatically improved
+
+### Future Improvements
+1. Add user preference to disable smart paste
+2. Support more JSON repair patterns (missing commas, etc.)
+3. Add undo specifically for paste operations
+4. Consider showing a preview before applying repairs
+5. Add keyboard shortcut to manually trigger format/repair on selected text

@@ -881,6 +881,76 @@ class SyntaxHighlightingTextView: NSTextView {
         }
     }
     
+    // MARK: - Smart Paste for JSON
+    
+    override func paste(_ sender: Any?) {
+        // Only intercept paste for JSON documents
+        guard language == "json" else {
+            super.paste(sender)
+            return
+        }
+        
+        // Get clipboard content
+        let pasteboard = NSPasteboard.general
+        guard let clipboardText = pasteboard.string(forType: .string) else {
+            super.paste(sender)
+            return
+        }
+        
+        // Try to detect and format JSON
+        if let result = JSONPasteHelper.detectAndFormatJSON(text: clipboardText) {
+            if result.wasModified {
+                // Replace with formatted JSON
+                let selectedRange = self.selectedRange()
+                if shouldChangeText(in: selectedRange, replacementString: result.formatted) {
+                    undoManager?.beginUndoGrouping()
+                    textStorage?.replaceCharacters(in: selectedRange, with: result.formatted)
+                    didChangeText()
+                    undoManager?.endUndoGrouping()
+                    scheduleHighlighting()
+                    
+                    // Show banner notification
+                    NotificationCenter.default.post(
+                        name: .smartJSONPaste,
+                        object: nil,
+                        userInfo: ["action": "formatted"]
+                    )
+                    return
+                }
+            }
+            // Valid JSON but no formatting needed - paste normally
+            super.paste(sender)
+            return
+        }
+        
+        // Try to repair broken JSON
+        if let result = JSONPasteHelper.attemptRepairJSON(text: clipboardText) {
+            // Show repair confirmation - paste the repaired JSON
+            let selectedRange = self.selectedRange()
+            if shouldChangeText(in: selectedRange, replacementString: result.repaired) {
+                undoManager?.beginUndoGrouping()
+                textStorage?.replaceCharacters(in: selectedRange, with: result.repaired)
+                didChangeText()
+                undoManager?.endUndoGrouping()
+                scheduleHighlighting()
+                
+                // Show banner notification with repair details
+                NotificationCenter.default.post(
+                    name: .smartJSONPaste,
+                    object: nil,
+                    userInfo: [
+                        "action": "repaired",
+                        "changes": result.changes
+                    ]
+                )
+                return
+            }
+        }
+        
+        // Not JSON or couldn't repair - paste normally
+        super.paste(sender)
+    }
+    
     // MARK: - Auto-close quotes for .env files
     
     override func insertText(_ string: Any, replacementRange: NSRange) {
