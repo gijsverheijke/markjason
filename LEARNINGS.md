@@ -160,6 +160,116 @@ The sandbox entitlements are applied by Xcode from project settings, not just th
 - `markjason/Info.plist` — added `SUEnableInstallerLauncherService`
 - `markjason.xcodeproj/project.pbxproj` — removed `--deep` from re-sign script
 
+## Multi-line String Editor for JSON Read Mode (Feature #7) - 2026-03-02
+
+### Problem
+Users needed a way to view and edit JSON string values containing newlines, tabs, and escaped characters. In JSON Read Mode, strings were displayed with escape sequences (`\n`, `\t`, `\"`) making them hard to read and edit when they contained formatted text.
+
+### Solution Implemented
+
+1. **MultilineStringEditor Component** (`Views/Components/MultilineStringEditor.swift`):
+   - Standalone popover editor for string values
+   - Full-height TextEditor with monospace font (Theme.monospacedFont)
+   - Decodes JSON escape sequences for display (\\n → actual newlines, \\t → tabs, \\" → quotes)
+   - Re-encodes on commit (user can edit with actual newlines, saves back as JSON escapes)
+   - Keyboard shortcuts: Cmd+Return to save, Escape to cancel
+   - Dark mode styling matching Theme.swift
+
+2. **Integration with JSONReadView**:
+   - Changed `text: String` parameter to `@Binding var text: String` to enable updates
+   - Added `onUpdateStringValue` callback to JSONRowView
+   - String values become clickable - tapping opens the popover
+   - Popover appears near the clicked row (arrowEdge: .trailing)
+
+3. **JSON Update Logic**:
+   - Added `updateStringValue(at:newValue:)` function to JSONReadView
+   - Uses JSONSerialization with `.mutableContainers` and `.mutableLeaves`
+   - Navigates JSON tree using the node's pathComponents array
+   - Handles both dictionaries and arrays correctly
+   - Preserves JSON formatting with `.prettyPrinted` and `.sortedKeys`
+
+4. **Escape Sequence Handling**:
+   - `decodeJSONString()`: Converts JSON escape sequences to actual characters for editing
+   - `encodeJSONString()`: Converts actual characters back to JSON escapes for storage
+   - Handles: \\n, \\t, \\r, \\", \\\\, \\b, \\f, \\uXXXX (Unicode escapes)
+   - Control characters (< 0x20) are automatically escaped as \\uXXXX
+
+### Implementation Details
+
+**Key Design Decisions:**
+- **Popover vs Sheet**: Used popover for lightweight, contextual editing near the value
+- **Row tap handling**: Modified JSONRowView's onTapGesture to check for string values
+- **Binding pattern**: JSONReadView now accepts Binding<String> matching pattern used in JSONEditorView
+- **Update mechanism**: Parse → Navigate → Update → Re-serialize (using JSONSerialization's mutable options)
+
+**Xcode Project Integration:**
+When adding new Swift files via CLI, they must be manually added to `project.pbxproj`:
+1. PBXBuildFile entry (links file reference to build)
+2. PBXFileReference entry (declares the file exists)
+3. Add to appropriate group's children array (for project navigator)
+4. Add to PBXSourcesBuildPhase files array (includes in compilation)
+
+Used IDs: `AAAMSE001` (build file), `AAAMSE002` (file reference)
+
+**ContentView Integration:**
+Updated JSONReadView instantiation to pass binding:
+```swift
+JSONReadView(
+    text: Binding(
+        get: { document.text },
+        set: { document.updateText($0) }
+    ),
+    documentId: document.id
+)
+```
+
+### Technical Notes
+
+**JSONSerialization Mutable Options:**
+- `.mutableContainers` - Makes dictionaries and arrays mutable (NSMutableDictionary, NSMutableArray)
+- `.mutableLeaves` - Makes leaf values mutable
+- These options are essential for in-place JSON modification
+
+**Path Navigation:**
+- Used existing `pathComponents` array from FlatJSONNode
+- Handles nested objects and arrays correctly
+- Array indices are stored as string components (e.g., "0", "1", "2")
+
+**Protected Code Respected:**
+- Did NOT modify SyntaxTextView.swift (as instructed)
+- Used existing Theme.swift colors and fonts
+- Dark mode only styling
+
+### Files Created
+- `markjason/markjason/Views/Components/MultilineStringEditor.swift` — popover editor for string values
+
+### Files Modified
+- `markjason/markjason/Views/Editor/JSONReadView.swift` — added binding support, popover integration, update logic
+- `markjason/markjason/App/ContentView.swift` — updated JSONReadView instantiation to pass binding
+- `markjason/markjason.xcodeproj/project.pbxproj` — added MultilineStringEditor.swift to Xcode project
+
+### Build Status
+✅ Build succeeded with no errors or warnings
+
+### Testing Recommendations
+1. Test with strings containing newlines (e.g., "Hello\\nWorld")
+2. Test with strings containing tabs and quotes
+3. Test with nested JSON objects and arrays
+4. Verify Cmd+Return saves and Escape cancels
+5. Test that updates preserve JSON formatting
+6. Verify only string values are clickable (not numbers, bools, null)
+7. Test with very long strings (scrolling in editor)
+8. Verify escape sequence encoding/decoding is bidirectional
+
+### Usage
+1. Open a JSON file in markjason
+2. Enable JSON Read Mode (Cmd+E or toggle button)
+3. Click on any string value in the tree view
+4. A popover appears showing the decoded string (actual newlines, not \\n)
+5. Edit the text as needed
+6. Press Cmd+Return to save or Escape to cancel
+7. The JSON source is updated with properly escaped string
+
 ## Sort JSON Keys Feature (GitHub #6) - 2026-03-02
 
 ### Problem

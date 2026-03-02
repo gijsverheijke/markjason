@@ -539,7 +539,13 @@ struct DocumentEditorView: View {
             }
         case .json:
             if isJSONReadMode && jsonValidationViewModel.isValid {
-                JSONReadView(text: document.text, documentId: document.id)
+                JSONReadView(
+                    text: Binding(
+                        get: { document.text },
+                        set: { document.updateText($0) }
+                    ),
+                    documentId: document.id
+                )
             } else {
                 JSONEditorView(
                     text: Binding(

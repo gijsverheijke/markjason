@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Optimized JSON Read View
 
 struct JSONReadView: View {
-    let text: String
+    @Binding var text: String
     var documentId: UUID?
     @State private var nodes: [FlatJSONNode] = []
     @State private var nodesById: [Int: FlatJSONNode] = [:]  // O(1) lookup
@@ -43,7 +43,10 @@ struct JSONReadView: View {
                                         isMatch: matchIdSet.contains(node.id),
                                         isCurrentMatch: node.id == currentMatchId,
                                         onToggle: { toggleNode(node.id) },
-                                        onSelect: { selectedNodeId = node.id }
+                                        onSelect: { selectedNodeId = node.id },
+                                        onUpdateStringValue: { newEncodedValue in
+                                            updateStringValue(at: node.pathComponents, newValue: newEncodedValue)
+                                        }
                                     )
                                     .id(node.id)
                                 }
@@ -261,6 +264,56 @@ struct JSONReadView: View {
             selectedNodeId = targetNode.id
             // Ensure ancestors are expanded
             expandAncestors(for: targetNode.id)
+        }
+    }
+    
+    private func updateStringValue(at path: [String], newValue: String) {
+        guard let data = text.data(using: .utf8) else { return }
+        
+        do {
+            // Parse JSON
+            var json = try JSONSerialization.jsonObject(with: data, options: [.mutableContainers, .mutableLeaves])
+            
+            // Navigate to the path and update value
+            guard path.count > 0 else { return }
+            
+            // Navigate to parent
+            var current = json
+            for (index, component) in path.enumerated() {
+                let isLast = index == path.count - 1
+                
+                if let dict = current as? NSMutableDictionary {
+                    if isLast {
+                        // Update the value
+                        dict[component] = newValue
+                        break
+                    } else {
+                        // Navigate deeper
+                        guard let next = dict[component] else { return }
+                        current = next
+                    }
+                } else if let array = current as? NSMutableArray {
+                    guard let arrayIndex = Int(component), arrayIndex < array.count else { return }
+                    if isLast {
+                        // Update the value
+                        array[arrayIndex] = newValue
+                        break
+                    } else {
+                        // Navigate deeper
+                        current = array[arrayIndex]
+                    }
+                } else {
+                    return
+                }
+            }
+            
+            // Re-serialize JSON with formatting
+            let updatedData = try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
+            if let updatedText = String(data: updatedData, encoding: .utf8) {
+                text = updatedText
+            }
+        } catch {
+            print("Failed to update JSON value: \(error)")
         }
     }
 
@@ -532,6 +585,9 @@ struct JSONRowView: View {
     let isCurrentMatch: Bool
     let onToggle: () -> Void
     let onSelect: (() -> Void)?
+    let onUpdateStringValue: ((String) -> Void)?
+    
+    @State private var showStringEditor = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -565,6 +621,8 @@ struct JSONRowView: View {
             onSelect?()
             if node.isExpandable {
                 onToggle()
+            } else if case .string = node.display {
+                showStringEditor = true
             }
         }
         .contextMenu {
@@ -578,6 +636,17 @@ struct JSONRowView: View {
                 Button("Copy Bracket Path") {
                     copyToClipboard(node.bracketPath)
                 }
+            }
+        }
+        .popover(isPresented: $showStringEditor, arrowEdge: .trailing) {
+            if case .string(let value) = node.display {
+                MultilineStringEditor(
+                    isPresented: $showStringEditor,
+                    originalValue: value,
+                    onCommit: { newEncodedValue in
+                        onUpdateStringValue?(newEncodedValue)
+                    }
+                )
             }
         }
     }
@@ -632,7 +701,7 @@ struct JSONRowView: View {
 }
 
 #Preview {
-    JSONReadView(text: """
+    JSONReadView(text: .constant("""
     {
         "name": "markjason",
         "version": "1.0.0",
@@ -646,6 +715,6 @@ struct JSONRowView: View {
         "enabled": true,
         "metadata": null
     }
-    """)
+    """))
     .frame(width: 500, height: 400)
 }
