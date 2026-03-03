@@ -74,6 +74,16 @@ struct KeyboardShortcutsGuideView: View {
                             ShortcutItem(keys: "⌘L", description: "Insert link"),
                             ShortcutItem(keys: "⇧⌘C", description: "Inline code (`code`)"),
                             ShortcutItem(keys: "⌥⇧⌘C", description: "Code block"),
+                        ]
+                    )
+                    
+                    sectionDivider()
+                    
+                    // MARK: - JSON
+                    shortcutSection(
+                        title: "JSON",
+                        shortcuts: [
+                            ShortcutItem(keys: "⇧⌘K", description: "Sort JSON keys (A→Z)"),
                             ShortcutItem(keys: "⌥⌘J", description: "Jump to JSON error"),
                         ]
                     )
