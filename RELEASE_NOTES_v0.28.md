@@ -26,9 +26,9 @@ In JSON read mode, click a string value to edit it in a proper multi-line editor
 
 ### UI Improvements
 
-**Wider content area** — Max content width increased from 700px to 800px for more breathing room.
+**Wider content area** — Max content width increased from 700px to 800px, with the content area now using 75% of window width (up from 70%) for more breathing room on wider screens.
 
-**Tighter vertical spacing** — Content area now uses 75% of window width (up from 70%), reducing excessive margins on wider screens.
+**Tighter markdown typography** — Reduced line height multiplier (1.8→1.65), paragraph spacing (18→14), heading spacing, and thematic break spacing for a more compact, less airy feel while keeping readability.
 
 ### Bug Fixes
 
