@@ -332,6 +332,16 @@ class DocumentManager {
         // 2. Detect format
         let documentType = DocumentType.from(content: clipboardString)
 
+        // 2b. Smart-format JSON content (auto-format or repair)
+        var contentToUse = clipboardString
+        if documentType == .json {
+            if let result = JSONPasteHelper.detectAndFormatJSON(text: clipboardString), result.wasModified {
+                contentToUse = result.formatted
+            } else if let result = JSONPasteHelper.attemptRepairJSON(text: clipboardString) {
+                contentToUse = result.repaired
+            }
+        }
+
         // 3. Check auto-save setting
         let autoSaveEnabled = AppSettings.shared.autoSaveEnabled
 
@@ -353,7 +363,7 @@ class DocumentManager {
             // Save file
             fileURL = folder.appendingPathComponent(filename)
             do {
-                try clipboardString.write(to: fileURL!, atomically: true, encoding: .utf8)
+                try contentToUse.write(to: fileURL!, atomically: true, encoding: .utf8)
             } catch {
                 showSaveError(error)
                 return
@@ -363,15 +373,15 @@ class DocumentManager {
         // Create and open document (with or without file URL)
         let document = OpenDocument(
             url: fileURL,
-            text: clipboardString,
+            text: contentToUse,
             documentType: documentType
         )
         document.hasUnsavedChanges = !autoSaveEnabled  // Unsaved if no file
-        document.originalHash = clipboardString.hashValue
+        document.originalHash = contentToUse.hashValue
         document.needsRenamePrompt = autoSaveEnabled  // Only show badge if saved to disk
 
         // Check if markdown content looks like ENV (suggest but don't auto-apply)
-        if documentType == .markdown && DocumentType.looksLikeEnv(content: clipboardString) {
+        if documentType == .markdown && DocumentType.looksLikeEnv(content: contentToUse) {
             document.suggestEnvExtension = true
         }
 
