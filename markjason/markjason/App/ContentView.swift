@@ -475,8 +475,11 @@ struct DocumentEditorView: View {
                   docId == document.id,
                   document.documentType == .json else { return }
             
-            // Sort the JSON keys
+            // Sort the JSON keys — try direct sort first, then attempt repair if invalid
             if let sortedJSON = JSONSortHelper.sortKeys(in: document.text) {
+                document.updateText(sortedJSON)
+            } else if let repaired = JSONPasteHelper.attemptRepairJSON(text: document.text),
+                      let sortedJSON = JSONSortHelper.sortKeys(in: repaired.repaired) {
                 document.updateText(sortedJSON)
             }
         }
