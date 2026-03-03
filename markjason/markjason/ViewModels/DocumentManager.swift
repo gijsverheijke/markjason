@@ -334,11 +334,16 @@ class DocumentManager {
 
         // 2b. Smart-format JSON content (auto-format or repair)
         var contentToUse = clipboardString
+        var smartPasteAction: String? = nil
+        var smartPasteChanges: [String]? = nil
         if documentType == .json {
             if let result = JSONPasteHelper.detectAndFormatJSON(text: clipboardString), result.wasModified {
                 contentToUse = result.formatted
+                smartPasteAction = "formatted"
             } else if let result = JSONPasteHelper.attemptRepairJSON(text: clipboardString) {
                 contentToUse = result.repaired
+                smartPasteAction = "repaired"
+                smartPasteChanges = result.changes
             }
         }
 
@@ -379,6 +384,10 @@ class DocumentManager {
         document.hasUnsavedChanges = !autoSaveEnabled  // Unsaved if no file
         document.originalHash = contentToUse.hashValue
         document.needsRenamePrompt = autoSaveEnabled  // Only show badge if saved to disk
+
+        // Carry smart paste info for banner display
+        document.smartPasteAction = smartPasteAction
+        document.smartPasteChanges = smartPasteChanges
 
         // Check if markdown content looks like ENV (suggest but don't auto-apply)
         if documentType == .markdown && DocumentType.looksLikeEnv(content: contentToUse) {
@@ -738,6 +747,10 @@ class OpenDocument: Identifiable, ObservableObject {
     var reloadRequestToken: UUID = UUID()
     var needsRenamePrompt: Bool = false
     var suggestEnvExtension: Bool = false
+    
+    /// Smart paste info for clipboard-created documents (shown as banner on first appear)
+    var smartPasteAction: String? = nil
+    var smartPasteChanges: [String]? = nil
     
     /// Track security-scoped resource access for files opened from bookmarks
     var securityScopedURL: URL?

@@ -556,7 +556,13 @@ struct DocumentEditorView: View {
                         set: { document.updateText($0) }
                     ),
                     validationResult: jsonValidationViewModel.validationResult,
-                    documentId: document.id
+                    documentId: document.id,
+                    initialSmartPasteAction: document.smartPasteAction,
+                    initialSmartPasteChanges: document.smartPasteChanges,
+                    onSmartPasteShown: {
+                        document.smartPasteAction = nil
+                        document.smartPasteChanges = nil
+                    }
                 )
             }
         case .env:

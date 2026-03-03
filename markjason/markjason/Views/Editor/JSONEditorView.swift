@@ -5,6 +5,10 @@ struct JSONEditorView: View {
     let validationResult: JSONValidationResult
     var documentId: UUID?
     
+    var initialSmartPasteAction: String? = nil
+    var initialSmartPasteChanges: [String]? = nil
+    var onSmartPasteShown: (() -> Void)? = nil
+    
     @State private var showPasteBanner = false
     @State private var pasteAction = ""
     @State private var pasteChanges: [String]? = nil
@@ -44,6 +48,21 @@ struct JSONEditorView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .smartJSONPaste)) { notification in
             handleSmartPaste(notification)
+        }
+        .onAppear {
+            if let action = initialSmartPasteAction {
+                pasteAction = action
+                pasteChanges = initialSmartPasteChanges
+                withAnimation(.easeOut(duration: 0.2)) {
+                    showPasteBanner = true
+                }
+                bannerTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: false) { _ in
+                    withAnimation(.easeIn(duration: 0.2)) {
+                        showPasteBanner = false
+                    }
+                }
+                onSmartPasteShown?()
+            }
         }
     }
 
