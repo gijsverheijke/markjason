@@ -175,6 +175,17 @@ final class AttributedStringBuilder {
         append(indent + marker, attributes: attrs)
     }
 
+    /// Appends a checkbox marker (☑ or ☐) for task list items.
+    func appendCheckboxMarker(checked: Bool, depth: Int, sourceLine: Int = 0) {
+        let indent = pool.listIndent(depth: depth)
+        let marker = checked ? pool.checkboxChecked : pool.checkboxUnchecked
+        let color = checked ? ResourcePool.Colors.checkboxChecked : ResourcePool.Colors.checkboxUnchecked
+        var attrs = pool.listBulletAttributes
+        attrs[.foregroundColor] = color
+        attrs[.sourceLineNumber] = sourceLine
+        append(indent + marker, attributes: attrs)
+    }
+
     /// Appends a thematic break (horizontal rule).
     func appendThematicBreak(sourceLine: Int = 0) {
         ensureNewline()

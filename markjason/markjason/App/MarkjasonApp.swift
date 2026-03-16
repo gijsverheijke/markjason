@@ -199,11 +199,18 @@ struct MarkjasonApp: App {
             }
 
             CommandGroup(replacing: .help) {
+                Button("Document Outline") {
+                    NotificationCenter.default.post(name: .toggleOutline, object: nil)
+                }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+
+                Divider()
+
                 Button("Markdown Syntax Guide") {
                     NotificationCenter.default.post(name: .toggleMarkdownGuide, object: nil)
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
-                
+
                 Button("Keyboard Shortcuts") {
                     NotificationCenter.default.post(name: .toggleKeyboardShortcutsGuide, object: nil)
                 }

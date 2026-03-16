@@ -236,24 +236,49 @@ private struct MarkdownWalker: MarkupWalker {
 
     private mutating func visitListItem(_ item: ListItem, ordered: Bool, index: Int) {
         let sourceLine = adjustedLine(item.range?.lowerBound.line ?? 0)
-        builder.appendListMarker(ordered: ordered, index: index, depth: listDepth, sourceLine: sourceLine)
 
-        // Use listItemAttributes for proper list spacing (listItemParagraphStyle)
-        var attrs = pool.listItemAttributes
-        attrs[.sourceLineNumber] = sourceLine
+        // Check for task list checkbox
+        let checkbox = item.checkbox
 
-        let children = Array(item.children)
-        for (index, child) in children.enumerated() {
-            if let paragraph = child as? Paragraph {
-                for inlineChild in paragraph.children {
-                    builder.append(renderInlineContent(inlineChild, baseAttributes: attrs))
+        if let checkbox = checkbox {
+            let isChecked = checkbox == .checked
+            builder.appendCheckboxMarker(checked: isChecked, depth: listDepth, sourceLine: sourceLine)
+
+            // Checked items get dimmed + strikethrough attributes
+            var attrs = isChecked ? pool.checkedItemAttributes : pool.listItemAttributes
+            attrs[.sourceLineNumber] = sourceLine
+
+            let children = Array(item.children)
+            for (index, child) in children.enumerated() {
+                if let paragraph = child as? Paragraph {
+                    for inlineChild in paragraph.children {
+                        builder.append(renderInlineContent(inlineChild, baseAttributes: attrs))
+                    }
+                    if index < children.count - 1 {
+                        builder.appendNewline()
+                    }
+                } else {
+                    visit(child)
                 }
-                // Add newline after paragraph if there are more children (e.g., nested list)
-                if index < children.count - 1 {
-                    builder.appendNewline()
+            }
+        } else {
+            builder.appendListMarker(ordered: ordered, index: index, depth: listDepth, sourceLine: sourceLine)
+
+            var attrs = pool.listItemAttributes
+            attrs[.sourceLineNumber] = sourceLine
+
+            let children = Array(item.children)
+            for (index, child) in children.enumerated() {
+                if let paragraph = child as? Paragraph {
+                    for inlineChild in paragraph.children {
+                        builder.append(renderInlineContent(inlineChild, baseAttributes: attrs))
+                    }
+                    if index < children.count - 1 {
+                        builder.appendNewline()
+                    }
+                } else {
+                    visit(child)
                 }
-            } else {
-                visit(child)
             }
         }
         builder.appendNewline()

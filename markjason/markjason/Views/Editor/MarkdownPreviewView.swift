@@ -203,6 +203,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
             scrollView.alphaValue = 0
         }
 
+        scrollView.contentView.postsBoundsChangedNotifications = true
         scrollView.documentView = textView
         context.coordinator.textView = textView
         context.coordinator.scrollView = scrollView
@@ -253,10 +254,12 @@ struct MarkdownRenderedText: NSViewRepresentable {
         var renderedText: Binding<String>?
         private var renderTask: Task<Void, Never>?
         private var scrollCaptureObserver: NSObjectProtocol?
+        private var scrollPositionObserver: NSObjectProtocol?
         private var frameObserver: NSObjectProtocol?
         private var findSelectionObserver: NSObjectProtocol?
         private var findHighlightObserver: NSObjectProtocol?
         private var copyAsImageObserver: NSObjectProtocol?
+        private var focusEditorObserver: NSObjectProtocol?
         private var lastFindRanges: [NSRange] = []
         private var lastFindIndex: Int = 0
 
@@ -274,6 +277,12 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(observer)
             }
             if let observer = copyAsImageObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = scrollPositionObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = focusEditorObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -376,6 +385,50 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 document.scrollAnchor = (sourceLine: sourceLine, offsetWithinLine: offsetWithinLine)
             }
 
+            // Observer for viewport scroll position (for outline panel tracking)
+            scrollPositionObserver = NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let textView = self.textView,
+                      let scrollView = self.scrollView,
+                      notification.object as? NSClipView === scrollView.contentView,
+                      let documentId = self.documentId,
+                      let layoutManager = textView.layoutManager,
+                      let textContainer = textView.textContainer,
+                      let textStorage = textView.textStorage else { return }
+
+                guard scrollView.alphaValue >= 1.0 else { return }  // Suppress during fade-in (mode switch)
+
+                let visibleRect = scrollView.documentVisibleRect
+                let inset = textView.textContainerInset
+                let topY = max(0, visibleRect.origin.y - inset.height)
+                let topPoint = NSPoint(x: 0, y: topY)
+
+                let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
+                let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
+
+                var lineNumber = 1
+                if charIndex < textStorage.length {
+                    var effectiveRange = NSRange()
+                    if let lineNum = textStorage.attribute(.sourceLineNumber, at: charIndex, effectiveRange: &effectiveRange) as? Int {
+                        lineNumber = lineNum
+                    }
+                }
+
+                if lineNumber == 1 && visibleRect.origin.y > inset.height + 20 {
+                    return  // Layout not ready — glyph query returned stale 0
+                }
+
+                NotificationCenter.default.post(
+                    name: .scrollPositionChanged,
+                    object: documentId,
+                    userInfo: ["lineNumber": lineNumber]
+                )
+            }
+
             // Observer for selecting custom find matches
             findSelectionObserver = NotificationCenter.default.addObserver(
                 forName: .selectFindMatch,
@@ -420,6 +473,18 @@ struct MarkdownRenderedText: NSViewRepresentable {
                       let docId = notification.object as? UUID,
                       docId == self.documentId else { return }
                 self.copyAsImage()
+            }
+
+            // Observer for heading clicks in read mode
+            focusEditorObserver = NotificationCenter.default.addObserver(
+                forName: .focusEditor, object: nil, queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let docId = notification.object as? UUID,
+                      docId == self.documentId,
+                      let sourceLine = notification.userInfo?["sourceLine"] as? Int else { return }
+                let offset = notification.userInfo?["offsetWithinLine"] as? CGFloat ?? 0
+                self.scrollToAnchor((sourceLine: sourceLine, offsetWithinLine: offset))
             }
         }
 
@@ -634,7 +699,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
             // Apply sub-line offset for pixel-accurate positioning
             // Convert from text container coords back to scroll coords (add inset)
             let inset = textView.textContainerInset
-            let targetY = lineRect.origin.y + (lineRect.height * anchor.offsetWithinLine) + inset.height
+            let targetY = lineRect.origin.y + (lineRect.height * anchor.offsetWithinLine) + inset.height + 1
             textView.scroll(NSPoint(x: 0, y: targetY))
         }
     }

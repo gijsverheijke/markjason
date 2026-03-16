@@ -92,6 +92,7 @@ struct SyntaxTextView: NSViewRepresentable {
         // Set initial text (without highlighting to avoid blocking)
         textView.setTextWithoutNotification(text)
 
+        scrollView.contentView.postsBoundsChangedNotifications = true
         scrollView.documentView = textView
 
         // Defer syntax highlighting to allow UI to render first
@@ -188,6 +189,7 @@ struct SyntaxTextView: NSViewRepresentable {
         var fadeInWorkItem: DispatchWorkItem?
         private var focusObserver: NSObjectProtocol?
         private var scrollCaptureObserver: NSObjectProtocol?
+        private var scrollPositionObserver: NSObjectProtocol?
         private var newMarkdownObserver: NSObjectProtocol?
         private var frameObserver: NSObjectProtocol?
         private var findSelectionObserver: NSObjectProtocol?
@@ -223,6 +225,9 @@ struct SyntaxTextView: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(observer)
             }
             if let observer = reloadObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            if let observer = scrollPositionObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -384,6 +389,45 @@ struct SyntaxTextView: NSViewRepresentable {
                 }
             }
 
+            // Observer for viewport scroll position (for outline panel tracking)
+            scrollPositionObserver = NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let self = self,
+                      let textView = self.textView,
+                      let scrollView = textView.enclosingScrollView,
+                      notification.object as? NSClipView === scrollView.contentView,
+                      let documentId = self.parent.documentId,
+                      let layoutManager = textView.layoutManager,
+                      let textContainer = textView.textContainer else { return }
+
+                guard scrollView.alphaValue >= 1.0 else { return }  // Suppress during fade-in (mode switch)
+
+                let visibleRect = scrollView.documentVisibleRect
+                let inset = textView.textContainerInset
+                let topY = max(0, visibleRect.origin.y - inset.height)
+                let topPoint = NSPoint(x: 0, y: topY)
+
+                let glyphIndex = layoutManager.glyphIndex(for: topPoint, in: textContainer)
+                let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
+
+                let text = textView.string
+                let prefix = text.prefix(min(charIndex, text.count))
+                let lineNumber = prefix.filter { $0 == "\n" }.count + 1
+
+                if lineNumber == 1 && visibleRect.origin.y > inset.height + 20 {
+                    return  // Layout not ready — glyph query returned stale 0
+                }
+
+                NotificationCenter.default.post(
+                    name: .scrollPositionChanged,
+                    object: documentId,
+                    userInfo: ["lineNumber": lineNumber]
+                )
+            }
+
             // Observer for focusing editor with optional cursor positioning
             focusObserver = NotificationCenter.default.addObserver(
                 forName: .focusEditor,
@@ -458,7 +502,7 @@ struct SyntaxTextView: NSViewRepresentable {
                         // Apply sub-line offset for pixel-accurate positioning
                         // Convert from text container coords back to scroll coords (add inset)
                         let inset = textView.textContainerInset
-                        let targetY = lineRect.origin.y + (lineRect.height * offsetWithinLine) + inset.height
+                        let targetY = lineRect.origin.y + (lineRect.height * offsetWithinLine) + inset.height + 1
                         textView.scroll(NSPoint(x: 0, y: targetY))
 
                         if placeCursorAtVisibleStart {
@@ -679,7 +723,50 @@ class SyntaxHighlightingTextView: NSTextView {
             return true
         }
 
+        // Ctrl+Down → Jump to next heading
+        if flags == .control && event.keyCode == 125 {
+            jumpToHeading(direction: .next)
+            return true
+        }
+
+        // Ctrl+Up → Jump to previous heading
+        if flags == .control && event.keyCode == 126 {
+            jumpToHeading(direction: .previous)
+            return true
+        }
+
         return super.performKeyEquivalent(with: event)
+    }
+
+    private enum HeadingDirection { case next, previous }
+
+    private func jumpToHeading(direction: HeadingDirection) {
+        guard let headings = DocumentManager.shared.selectedDocument?.headings,
+              !headings.isEmpty else { return }
+
+        let cursorLocation = selectedRange().location
+        let text = (textStorage?.string ?? "") as NSString
+        let prefix = text.substring(to: min(cursorLocation, text.length))
+        let currentLine = prefix.components(separatedBy: "\n").count
+
+        let targetHeading: HeadingItem?
+        switch direction {
+        case .next:
+            targetHeading = headings.first { $0.lineNumber > currentLine }
+        case .previous:
+            targetHeading = headings.last { $0.lineNumber < currentLine }
+        }
+
+        guard let heading = targetHeading else { return }
+
+        NotificationCenter.default.post(
+            name: .focusEditor,
+            object: DocumentManager.shared.selectedDocumentId,
+            userInfo: [
+                "sourceLine": heading.lineNumber,
+                "placeCursorAtVisibleStart": true
+            ]
+        )
     }
 
     private func insertMarkdownSyntax(prefix: String, suffix: String) {

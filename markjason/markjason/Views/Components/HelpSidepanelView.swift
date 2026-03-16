@@ -299,6 +299,9 @@ struct KeyboardShortcutsContent: View {
                 title: "Navigation",
                 shortcuts: [
                     ShortcutItem(keys: "⌘K", description: "Quick Open"),
+                    ShortcutItem(keys: "⇧⌘O", description: "Document Outline"),
+                    ShortcutItem(keys: "⌃↑", description: "Previous heading"),
+                    ShortcutItem(keys: "⌃↓", description: "Next heading"),
                     ShortcutItem(keys: "⌘⇧[", description: "Previous tab"),
                     ShortcutItem(keys: "⌘⇧]", description: "Next tab"),
                     ShortcutItem(keys: "⌘1-9", description: "Switch to tab 1-9"),

@@ -25,7 +25,7 @@ struct DocumentTabBar: View {
             GeometryReader { geometry in
                 let totalTabs = documentManager.openDocuments.count
                 let tabSpacing: CGFloat = 2
-                let maxTabWidth: CGFloat = 150
+                let maxTabWidth: CGFloat = 200
                 let minTabWidth: CGFloat = 80
                 let horizontalPadding: CGFloat = Theme.smallPadding * 2
                 let availableWidth = max(0, geometry.size.width - horizontalPadding)
@@ -276,8 +276,17 @@ struct DocumentTab: View, Equatable {
         .frame(width: tabWidth, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)
-                .fill(isSelected ? Theme.secondaryBackgroundColor : (isHovering ? Theme.secondaryBackgroundColor.opacity(0.5) : Color.clear))
+                .fill(isSelected ? Theme.tertiaryBackgroundColor : (isHovering ? Theme.secondaryBackgroundColor.opacity(0.5) : Color.white.opacity(0.04)))
         )
+        .overlay(alignment: .bottom) {
+            if isSelected {
+                Rectangle()
+                    .fill(fileTypeColor)
+                    .frame(height: 2)
+                    .shadow(color: fileTypeColor.opacity(0.8), radius: 4, x: 0, y: 0)
+                    .shadow(color: fileTypeColor.opacity(0.5), radius: 8, x: 0, y: 0)
+            }
+        }
         .contentShape(Rectangle())
         .help(document.displayName)
         .simultaneousGesture(

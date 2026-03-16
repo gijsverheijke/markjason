@@ -358,6 +358,8 @@ struct DocumentEditorView: View {
     @State private var saveErrorMessage = ""
     /// Flag to suppress auto-save during external file reload
     @State private var isReloading = false
+    /// Current viewport top line for outline highlighting
+    @State private var currentViewportLine: Int = 1
 
     // NOTE: Equatable conformance removed - it was breaking auto-save
     // The previous == implementation compared document.text, but since document
@@ -383,28 +385,7 @@ struct DocumentEditorView: View {
                 )
                 
                 // Editor content takes remaining space
-                ZStack {
-                    editorContent
-                    
-                    // ENV suggestion banner at bottom - overlay within editor area
-                    VStack {
-                        Spacer()
-                        
-                        if document.suggestEnvExtension {
-                            EnvSuggestionBanner(
-                                onAccept: {
-                                    acceptEnvSuggestion()
-                                },
-                                onDismiss: {
-                                    withAnimation(Theme.quickAnimation) {
-                                        document.suggestEnvExtension = false
-                                    }
-                                }
-                            )
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                        }
-                    }
-                }
+                editorWithOutline
             }
 
             if document.isLoading {
@@ -415,6 +396,7 @@ struct DocumentEditorView: View {
         .background(Theme.editorBackgroundColor)
         .onChange(of: document.text) { _, newValue in
             handleTextChange(newValue)
+            handleHeadingsUpdate()
         }
         .onAppear {
             if document.documentType == .json {
@@ -426,6 +408,7 @@ struct DocumentEditorView: View {
                 // Restore last used mode for Env
                 isEnvReadMode = AppSettings.shared.envReadMode
             }
+            handleHeadingsUpdate()
         }
         .onChange(of: jsonValidationViewModel.isValid) { _, isValid in
             // Switch back to raw mode if JSON becomes invalid
@@ -520,6 +503,94 @@ struct DocumentEditorView: View {
             Button("OK", role: .cancel) { }
         } message: {
             Text(saveErrorMessage)
+        }
+    }
+
+    @ViewBuilder
+    private var editorWithOutline: some View {
+        HStack(spacing: 0) {
+            // Outline panel (leading side)
+            if document.outlineVisible && document.documentType == .markdown {
+                OutlinePanelView(
+                    headings: document.headings,
+                    currentLineNumber: currentViewportLine,
+                    onClose: {
+                        withAnimation(Theme.quickAnimation) {
+                            document.outlineVisible = false
+                            document.outlineManuallyDismissed = true
+                        }
+                    },
+                    onHeadingTapped: { heading in
+                        NotificationCenter.default.post(
+                            name: .focusEditor,
+                            object: document.id,
+                            userInfo: [
+                                "sourceLine": heading.lineNumber,
+                                "placeCursorAtVisibleStart": true
+                            ]
+                        )
+                    }
+                )
+                .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+
+            ZStack(alignment: .topLeading) {
+                editorContent
+
+                // ENV suggestion banner at bottom - overlay within editor area
+                VStack {
+                    Spacer()
+
+                    if document.suggestEnvExtension {
+                        EnvSuggestionBanner(
+                            onAccept: {
+                                acceptEnvSuggestion()
+                            },
+                            onDismiss: {
+                                withAnimation(Theme.quickAnimation) {
+                                    document.suggestEnvExtension = false
+                                }
+                            }
+                        )
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+
+                // Floating outline toggle button (top-left of editor)
+                if !document.outlineVisible && document.documentType == .markdown {
+                    Button {
+                        NotificationCenter.default.post(name: .toggleOutline, object: nil)
+                    } label: {
+                        Image(systemName: "list.bullet.indent")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.tertiaryTextColor)
+                            .frame(width: 24, height: 24)
+                            .background(
+                                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                                    .fill(Theme.editorBackgroundColor)
+                            )
+                            .actionButtonHover()
+                    }
+                    .buttonStyle(.plain)
+                    .help("Document Outline (⇧⌘O)")
+                    .padding(.top, 8)
+                    .padding(.leading, 8)
+                    .transition(.opacity)
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleOutline)) { _ in
+            guard document.documentType == .markdown else { return }
+            withAnimation(Theme.quickAnimation) {
+                document.outlineVisible.toggle()
+                document.outlineManuallyDismissed = !document.outlineVisible
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .scrollPositionChanged)) { notification in
+            guard let docId = notification.object as? UUID,
+                  docId == document.id,
+                  let lineNumber = notification.userInfo?["lineNumber"] as? Int else { return }
+            currentViewportLine = lineNumber
         }
     }
 
@@ -625,6 +696,18 @@ struct DocumentEditorView: View {
                 initialScrollPercentage: needsScrollRestore ? document.scrollPercentage : nil
             )
             .background(Theme.editorBackgroundColor)
+        }
+    }
+
+    private func handleHeadingsUpdate() {
+        guard document.documentType == .markdown else { return }
+        document.updateHeadings()
+        if AppSettings.shared.outlineAutoOpen
+            && !document.outlineManuallyDismissed
+            && !document.outlineVisible
+            && document.headings.count >= 3
+            && document.text.components(separatedBy: "\n").count >= 100 {
+            document.outlineVisible = true
         }
     }
 
@@ -1183,6 +1266,10 @@ extension Notification.Name {
     static let sortJSONKeys = Notification.Name("sortJSONKeys")
     // Smart JSON paste
     static let smartJSONPaste = Notification.Name("smartJSONPaste")
+    // Document outline
+    static let toggleOutline = Notification.Name("toggleOutline")
+    static let cursorPositionChanged = Notification.Name("cursorPositionChanged")
+    static let scrollPositionChanged = Notification.Name("scrollPositionChanged")
 }
 
 #Preview {

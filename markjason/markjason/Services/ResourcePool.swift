@@ -49,12 +49,15 @@ final class ResourcePool {
     let frontmatterAttributes: [NSAttributedString.Key: Any]
     let frontmatterKeyAttributes: [NSAttributedString.Key: Any]
     let frontmatterBorderAttributes: [NSAttributedString.Key: Any]
+    let checkedItemAttributes: [NSAttributedString.Key: Any]
 
     // MARK: - Pre-allocated Strings
 
     let newline: NSAttributedString
     let space: NSAttributedString
     let bullet = "• "
+    let checkboxChecked = "☑ "
+    let checkboxUnchecked = "☐ "
     let thematicBreak = "· · ·"  // Subtle divider
     let blockquoteIndicator = "│ "
     let frontmatterLine = "───────────────────────"  // Box-drawing horizontal line
@@ -97,6 +100,9 @@ final class ResourcePool {
         static let blockquote = NSColor(red: 0.72, green: 0.70, blue: 0.76, alpha: 1)  // Soft lavender
         static let blockquoteBorder = NSColor(red: 0.40, green: 0.38, blue: 0.44, alpha: 1)  // Matching border
         static let listBullet = NSColor(red: 0.55, green: 0.50, blue: 0.48, alpha: 1)  // Muted warm gray
+        static let checkboxChecked = NSColor(red: 0.50, green: 0.68, blue: 0.52, alpha: 1)    // Muted green
+        static let checkboxUnchecked = NSColor(red: 0.55, green: 0.50, blue: 0.48, alpha: 1)  // Muted warm gray
+        static let checkedText = NSColor(red: 0.50, green: 0.48, blue: 0.46, alpha: 0.6)      // Dimmed text
         static let divider = NSColor(red: 0.30, green: 0.28, blue: 0.26, alpha: 1)
         static let tableBorder = NSColor(red: 0.30, green: 0.28, blue: 0.26, alpha: 1)
         static let tableHeaderBackground = NSColor(red: 0.12, green: 0.11, blue: 0.10, alpha: 1)
@@ -223,6 +229,7 @@ final class ResourcePool {
         frontmatterAttributes = [.font: monoFont, .foregroundColor: Colors.frontmatter, .paragraphStyle: frontmatterParagraphStyle]
         frontmatterKeyAttributes = [.font: monoFont, .foregroundColor: Colors.frontmatterKey, .paragraphStyle: frontmatterParagraphStyle]
         frontmatterBorderAttributes = [.font: monoFont, .foregroundColor: Colors.frontmatterBorder, .paragraphStyle: frontmatterParagraphStyle]
+        checkedItemAttributes = [.font: baseFont, .foregroundColor: Colors.checkedText, .paragraphStyle: listItemParagraphStyle, .kern: 0.3, .strikethroughStyle: NSUnderlineStyle.single.rawValue, .strikethroughColor: Colors.checkedText]
 
         newline = NSAttributedString(string: "\n", attributes: baseAttributes)
         space = NSAttributedString(string: " ", attributes: baseAttributes)

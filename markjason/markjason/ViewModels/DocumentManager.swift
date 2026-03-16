@@ -763,6 +763,25 @@ class OpenDocument: Identifiable, ObservableObject {
         }
     }
 
+    // MARK: - Outline State
+
+    /// Cached headings extracted from the document text
+    var headings: [HeadingItem] = []
+    /// Whether the outline panel is visible for this document
+    var outlineVisible: Bool = false
+    /// Whether the user explicitly closed the outline (prevents auto-open)
+    var outlineManuallyDismissed: Bool = false
+
+    private var _headingsTextHash: Int?
+
+    /// Recompute headings if the text has changed (hash-guarded)
+    func updateHeadings() {
+        let currentHash = text.hashValue
+        guard _headingsTextHash != currentHash else { return }
+        _headingsTextHash = currentHash
+        headings = HeadingExtractor.extractHeadings(from: text)
+    }
+
     // Memoized token estimation - invalidated on text change
     private var _cachedTokenCount: Int?
     private var _tokenCountTextHash: Int?
