@@ -18,6 +18,8 @@ class FileTreeController {
 
     // MARK: - Loading State
     var isLoading: Bool = false
+    /// Pending refresh requested while a load was already in flight
+    private var needsRefreshAfterLoad: Bool = false
 
     // MARK: - Delete Confirmation
     var showDeleteConfirmation: Bool = false
@@ -37,6 +39,7 @@ class FileTreeController {
     init() {
         FileTreeController.shared = self
         setupRefreshObserver()
+        setupFolderWatcher()
     }
 
     private func setupRefreshObserver() {
@@ -49,10 +52,20 @@ class FileTreeController {
         }
     }
 
+    private func setupFolderWatcher() {
+        FolderWatcherService.shared.onDirectoryChanged = { [weak self] in
+            self?.refresh()
+        }
+        FolderWatcherService.shared.onDirectoryGone = { [weak self] in
+            self?.closeFolder()
+        }
+    }
+
     deinit {
         if let observer = refreshObserver {
             NotificationCenter.default.removeObserver(observer)
         }
+        FolderWatcherService.shared.stopWatching()
         stopAccessingSecurityScopedResource()
     }
 
@@ -113,13 +126,16 @@ class FileTreeController {
         try? FolderBookmarkStore.shared.addBookmark(for: url)
 
         loadFolder(url)
+        FolderWatcherService.shared.startWatching(url: url)
+        // Re-wire callbacks in case stopWatching cleared them (e.g. folder-gone event)
+        setupFolderWatcher()
 
         // Notify that a folder was opened (so sidebar auto-opens)
         NotificationCenter.default.post(name: .folderOpened, object: url)
-
     }
 
     func closeFolder() {
+        FolderWatcherService.shared.stopWatching()
         stopAccessingSecurityScopedResource()
         rootNode = nil
         currentFolderURL = nil
@@ -128,6 +144,11 @@ class FileTreeController {
     /// Called when a file is opened externally - navigates to show that file
     func refresh() {
         guard let url = currentFolderURL else { return }
+        // Coalesce: if a load is already in flight, mark pending instead of starting another
+        if isLoading {
+            needsRefreshAfterLoad = true
+            return
+        }
         loadFolder(url)
     }
 
@@ -330,6 +351,7 @@ class FileTreeController {
 
     private func loadFolder(_ url: URL) {
         isLoading = true
+        needsRefreshAfterLoad = false
         let token = folderLoadToken
 
         // Load tree on background queue
@@ -341,6 +363,11 @@ class FileTreeController {
                 guard let self = self, self.folderLoadToken == token else { return }
                 self.rootNode = node
                 self.isLoading = false
+                // If a refresh was requested while loading, run it now
+                if self.needsRefreshAfterLoad {
+                    self.needsRefreshAfterLoad = false
+                    self.loadFolder(url)
+                }
             }
         }
     }
