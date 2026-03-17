@@ -3,6 +3,11 @@ import XCTest
 
 /// Integration tests for FileWatcherService.
 /// These tests use real temp files to verify actual file watching behavior.
+///
+/// ⚠️ LOCAL ONLY — skipped in CI via `-skip-testing:markjasonTests/FileWatcherServiceTests`
+/// These rely on DocumentManager.shared, FileWatcherService.shared, and RunLoop spinning,
+/// which hang indefinitely in headless CI (no app context / window server).
+/// Run locally with: xcodebuild test -only-testing:markjasonTests/FileWatcherServiceTests
 final class FileWatcherServiceTests: XCTestCase {
     
     var tempDirectory: URL!

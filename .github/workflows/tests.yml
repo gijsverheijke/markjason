@@ -39,6 +39,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
       
       - name: Run Unit Tests
+        timeout-minutes: 10
         run: |
           cd markjason
           xcodebuild test-without-building \
@@ -46,18 +47,8 @@ jobs:
             -project markjason.xcodeproj \
             -destination 'platform=macOS,arch=arm64' \
             -only-testing:markjasonTests \
+            -skip-testing:markjasonTests/FileWatcherServiceTests \
             CODE_SIGNING_ALLOWED=NO
-      
-      - name: Run UI Tests
-        run: |
-          cd markjason
-          xcodebuild test-without-building \
-            -scheme markjason \
-            -project markjason.xcodeproj \
-            -destination 'platform=macOS,arch=arm64' \
-            -only-testing:markjasonUITests \
-            CODE_SIGNING_ALLOWED=NO
-        continue-on-error: true  # UI tests may be flaky in CI
       
       - name: Upload test results
         if: always()

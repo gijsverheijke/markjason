@@ -20,23 +20,32 @@ git pull
 grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" markjason.xcodeproj/project.pbxproj | head -4
 ```
 
-### 2. Archive
+### 2. Create release folder
+
+Build artifacts go in a dedicated folder, NOT inside the markjason repo.
 
 ```bash
+VERSION=X.XX  # e.g. 0.29
+mkdir -p ~/projects/markjason-$VERSION
+```
+
+### 3. Archive
+
+```bash
+cd ~/projects/markjason/markjason
 xcodebuild -scheme markjason -configuration Release \
-  -archivePath ~/projects/markjason/build/markjason.xcarchive archive \
+  -archivePath ~/projects/markjason-$VERSION/markjason.xcarchive archive \
   CODE_SIGN_IDENTITY="Developer ID Application: Geleijn Cornelis Verheijke (MB5DVTQ3VK)" \
   DEVELOPMENT_TEAM=MB5DVTQ3VK
 ```
 
-### 3. Export (includes notarization)
+### 4. Export (includes notarization)
+
+Write ExportOptions.plist to the release folder, then export:
 
 ```bash
-cd ~/projects/markjason/build
-xcodebuild -exportArchive \
-  -archivePath markjason.xcarchive \
-  -exportPath markjason-export \
-  -exportOptionsPlist <(cat <<'PLIST'
+cd ~/projects/markjason-$VERSION
+cat > ExportOptions.plist <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -48,31 +57,36 @@ xcodebuild -exportArchive \
 </dict>
 </plist>
 PLIST
-)
+
+xcodebuild -exportArchive \
+  -archivePath markjason.xcarchive \
+  -exportPath markjason-export \
+  -exportOptionsPlist ExportOptions.plist
 ```
 
-### 4. Create DMG
+### 5. Create DMG
 
 ```bash
-cd ~/projects/markjason/build
+cd ~/projects/markjason-$VERSION
 mkdir -p dmg-staging
 cp -R markjason-export/markjason.app dmg-staging/
 ln -sf /Applications dmg-staging/Applications
-hdiutil create -volname "markjason" -srcfolder dmg-staging -ov -format UDZO markjason-X.XX.dmg
+hdiutil create -volname "markjason" -srcfolder dmg-staging -ov -format UDZO markjason-$VERSION.dmg
 rm -rf dmg-staging
 ```
 
-### 5. Sign & notarize DMG
+### 6. Sign & notarize DMG
 
 ```bash
-codesign --force --sign "Developer ID Application: Geleijn Cornelis Verheijke (MB5DVTQ3VK)" markjason-X.XX.dmg
-xcrun notarytool submit markjason-X.XX.dmg --keychain-profile "notarytool" --wait
-xcrun stapler staple markjason-X.XX.dmg
+cd ~/projects/markjason-$VERSION
+codesign --force --sign "Developer ID Application: Geleijn Cornelis Verheijke (MB5DVTQ3VK)" markjason-$VERSION.dmg
+xcrun notarytool submit markjason-$VERSION.dmg --keychain-profile "notarytool" --wait
+xcrun stapler staple markjason-$VERSION.dmg
 ```
 
-### 6. STOP — Hand DMG to Gijs for testing
+### 7. STOP — Hand DMG to Gijs for testing
 
-Tell Gijs the DMG is ready at `~/projects/markjason/build/markjason-X.XX.dmg`.  
+Tell Gijs the DMG is ready at `~/projects/markjason-$VERSION/markjason-$VERSION.dmg`.  
 **Do not proceed to Phase 2 until Gijs says "go ahead" or "release it".**
 
 ---
@@ -82,14 +96,15 @@ Tell Gijs the DMG is ready at `~/projects/markjason/build/markjason-X.XX.dmg`.
 ### 1. Upload DMG to GitHub release
 
 ```bash
-gh release upload 0.27 ~/projects/markjason/build/markjason-X.XX.dmg \
+VERSION=X.XX  # e.g. 0.29
+gh release upload 0.27 ~/projects/markjason-$VERSION/markjason-$VERSION.dmg \
   --repo gijsverheijke/markjason-landing --clobber
 ```
 
 ### 2. Generate Sparkle signature
 
 ```bash
-~/projects/markjason/tools/sparkle/bin/sign_update ~/projects/markjason/build/markjason-X.XX.dmg
+~/projects/markjason/tools/sparkle/bin/sign_update ~/projects/markjason-$VERSION/markjason-$VERSION.dmg
 ```
 
 Save the `edSignature` and `length` values.
@@ -98,7 +113,7 @@ Save the `edSignature` and `length` values.
 
 Edit `~/projects/markjason-landing/appcast.xml` with new version, build number, date, signature, length.
 
-Download URL format: `https://github.com/gijsverheijke/markjason-landing/releases/download/0.27/markjason-X.XX.dmg`
+Download URL format: `https://github.com/gijsverheijke/markjason-landing/releases/download/0.27/markjason-$VERSION.dmg`
 
 Upload to release:
 ```bash
