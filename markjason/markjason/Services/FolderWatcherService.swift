@@ -75,13 +75,28 @@ class FolderWatcherService {
 
         logger.info("handleEvent: flags=\(flags.rawValue, privacy: .public) write=\(flags.contains(.write)) delete=\(flags.contains(.delete)) rename=\(flags.contains(.rename)) revoke=\(flags.contains(.revoke)) attrib=\(flags.contains(.attrib)) extend=\(flags.contains(.extend))")
 
-        if flags.contains(.delete) || flags.contains(.rename) || flags.contains(.revoke) {
-            // The watched folder itself was moved, deleted, or revoked — stop and notify.
-            // Save callback before stopWatching() clears it.
+        // .revoke is always fatal (unmount)
+        if flags.contains(.revoke) {
+            logger.info("handleEvent: revoke detected, folder gone")
             let callback = onDirectoryGone
             stopWatching()
             callback?()
             return
+        }
+
+        // .delete/.rename can fire when files INSIDE the directory are trashed/moved
+        // (Finder uses renameat to move files to .Trash). Only treat as "gone" if the
+        // watched directory itself no longer exists at its URL.
+        if flags.contains(.delete) || flags.contains(.rename) {
+            if let url = activeURL, !FileManager.default.fileExists(atPath: url.path) {
+                logger.info("handleEvent: directory gone at \(url.path, privacy: .public)")
+                let callback = onDirectoryGone
+                stopWatching()
+                callback?()
+                return
+            }
+            // Directory still exists — a file inside was deleted/renamed, treat as content change
+            logger.info("handleEvent: delete/rename flag but directory still exists, treating as content change")
         }
 
         // Directory contents changed — debounce the refresh
