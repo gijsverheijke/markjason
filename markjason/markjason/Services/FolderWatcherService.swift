@@ -1,4 +1,7 @@
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "com.markjason", category: "FolderWatcher")
 
 /// Watches a directory for content changes (file additions, deletions, renames).
 /// Uses DispatchSourceFileSystemObject (kqueue) for kernel-level, zero-polling notifications.
@@ -28,12 +31,17 @@ class FolderWatcherService {
         activeURL = url
 
         let fd = open(url.path, O_EVTONLY)
-        guard fd >= 0 else { return }
+        guard fd >= 0 else {
+            logger.warning("startWatching: failed to open fd for \(url.path, privacy: .public)")
+            return
+        }
+
+        logger.info("startWatching: \(url.path, privacy: .public)")
 
         activeFileDescriptor = fd
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: fd,
-            eventMask: [.write, .delete, .rename, .revoke],
+            eventMask: [.write, .delete, .rename, .revoke, .attrib, .extend],
             queue: .main
         )
 
@@ -50,6 +58,7 @@ class FolderWatcherService {
     }
 
     func stopWatching() {
+        logger.info("stopWatching")
         debounceWorkItem?.cancel()
         debounceWorkItem = nil
         activeSource?.cancel()
@@ -64,10 +73,14 @@ class FolderWatcherService {
     private func handleEvent() {
         guard let flags = activeSource?.data else { return }
 
+        logger.info("handleEvent: flags=\(flags.rawValue, privacy: .public) write=\(flags.contains(.write)) delete=\(flags.contains(.delete)) rename=\(flags.contains(.rename)) revoke=\(flags.contains(.revoke)) attrib=\(flags.contains(.attrib)) extend=\(flags.contains(.extend))")
+
         if flags.contains(.delete) || flags.contains(.rename) || flags.contains(.revoke) {
-            // The watched folder itself was moved, deleted, or revoked — stop and notify
+            // The watched folder itself was moved, deleted, or revoked — stop and notify.
+            // Save callback before stopWatching() clears it.
+            let callback = onDirectoryGone
             stopWatching()
-            onDirectoryGone?()
+            callback?()
             return
         }
 
@@ -78,6 +91,7 @@ class FolderWatcherService {
     private func scheduleChange() {
         debounceWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
+            logger.info("scheduleChange: firing debounced refresh")
             self?.onDirectoryChanged?()
         }
         debounceWorkItem = work

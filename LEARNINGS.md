@@ -477,3 +477,11 @@ Used `Timer.scheduledTimer(withTimeInterval:repeats:)` instead of `DispatchQueue
 3. Add undo specifically for paste operations
 4. Consider showing a preview before applying repairs
 5. Add keyboard shortcut to manually trigger format/repair on selected text
+
+## 2026-03-17 - Folder watcher plan review (Issue #17)
+
+- `DispatchSourceFileSystemObject` on the active directory is the correct mechanism for Markjason’s current non-recursive, single-open-folder sidebar model.
+- Use event mask beyond `.write` (`.delete`, `.rename`, `.revoke`) so folder lifecycle changes (move/delete/unmount) are handled explicitly.
+- `folderLoadToken` avoids stale UI assignment but does not prevent redundant background scans; add refresh coalescing when `isLoading` is already true.
+- For singleton watcher services with mutable callback state, prefer `@MainActor` and clear/rebind callback ownership carefully to avoid stale listeners in previews/tests.
+- Keep debounce configurable; ~350ms is a good initial value for a ~500ms UX target, then tune based on real folder churn.
