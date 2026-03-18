@@ -40,6 +40,8 @@ class FileTreeController {
     private var folderLoadToken: UUID = UUID()
 
     init() {
+        let ptr = String(describing: Unmanaged.passUnretained(self).toOpaque())
+        ftcLogger.info("FileTreeController.init() — \(ptr, privacy: .public)")
         FileTreeController.shared = self
         setupRefreshObserver()
         setupFolderWatcher()
@@ -57,14 +59,20 @@ class FileTreeController {
 
     private func setupFolderWatcher() {
         FolderWatcherService.shared.onDirectoryChanged = { [weak self] in
+            let alive = self != nil
+            ftcLogger.info("onDirectoryChanged fired, self alive=\(alive)")
             self?.refresh()
         }
         FolderWatcherService.shared.onDirectoryGone = { [weak self] in
+            let alive = self != nil
+            ftcLogger.info("onDirectoryGone fired, self alive=\(alive)")
             self?.closeFolder()
         }
     }
 
     deinit {
+        let ptr = String(describing: Unmanaged.passUnretained(self).toOpaque())
+        ftcLogger.info("FileTreeController.deinit() — \(ptr, privacy: .public)")
         if let observer = refreshObserver {
             NotificationCenter.default.removeObserver(observer)
         }
