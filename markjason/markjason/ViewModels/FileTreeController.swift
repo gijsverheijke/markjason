@@ -134,7 +134,7 @@ class FileTreeController {
     }
 
     func closeFolder() {
-        FolderWatcherService.shared.stopWatching()
+        FolderWatcherService.shared.stopWatching(clearCallbacks: true)
         stopAccessingSecurityScopedResource()
         rootNode = nil
         currentFolderURL = nil

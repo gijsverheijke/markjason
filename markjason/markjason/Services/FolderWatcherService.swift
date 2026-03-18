@@ -57,17 +57,21 @@ class FolderWatcherService {
         source.resume()
     }
 
-    func stopWatching() {
-        logger.info("stopWatching")
+    func stopWatching(clearCallbacks: Bool = false) {
+        logger.info("stopWatching clearCallbacks=\(clearCallbacks)")
         debounceWorkItem?.cancel()
         debounceWorkItem = nil
         activeSource?.cancel()
         activeSource = nil
         activeURL = nil
         activeFileDescriptor = -1
-        // Clear callbacks so stale owners can't receive events
-        onDirectoryChanged = nil
-        onDirectoryGone = nil
+        // Only clear callbacks on intentional shutdown so transient stop/restart
+        // cycles (e.g. startWatching replacing an existing source) don't
+        // permanently orphan the watcher.
+        if clearCallbacks {
+            onDirectoryChanged = nil
+            onDirectoryGone = nil
+        }
     }
 
     private func handleEvent() {
@@ -79,7 +83,7 @@ class FolderWatcherService {
         if flags.contains(.revoke) {
             logger.info("handleEvent: revoke detected, folder gone")
             let callback = onDirectoryGone
-            stopWatching()
+            stopWatching(clearCallbacks: true)
             callback?()
             return
         }
@@ -88,12 +92,23 @@ class FolderWatcherService {
         // (Finder uses renameat to move files to .Trash). Only treat as "gone" if the
         // watched directory itself no longer exists at its URL.
         if flags.contains(.delete) || flags.contains(.rename) {
-            if let url = activeURL, !FileManager.default.fileExists(atPath: url.path) {
-                logger.info("handleEvent: directory gone at \(url.path, privacy: .public)")
-                let callback = onDirectoryGone
-                stopWatching()
-                callback?()
-                return
+            if let url = activeURL {
+                var isDir: ObjCBool = false
+                let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+                if !exists || !isDir.boolValue {
+                    // First check failed — do a second check immediately to guard against
+                    // transient false negatives (APFS/kqueue can briefly lag on in-directory renames).
+                    var isDir2: ObjCBool = false
+                    let exists2 = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir2)
+                    if !exists2 || !isDir2.boolValue {
+                        logger.info("handleEvent: directory confirmed gone at \(url.path, privacy: .public)")
+                        let callback = onDirectoryGone
+                        stopWatching(clearCallbacks: true)
+                        callback?()
+                        return
+                    }
+                    logger.info("handleEvent: transient fileExists=false, directory still there on retry — treating as content change")
+                }
             }
             // Directory still exists — a file inside was deleted/renamed, treat as content change
             logger.info("handleEvent: delete/rename flag but directory still exists, treating as content change")
