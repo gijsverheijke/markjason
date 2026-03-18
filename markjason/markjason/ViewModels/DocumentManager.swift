@@ -122,7 +122,7 @@ class DocumentManager {
         let folder: URL
         if let explicitFolder = folderURL {
             folder = explicitFolder
-        } else if let sidebarFolder = FileTreeController.shared?.targetFolderForNewFile {
+        } else if let sidebarFolder = FileTreeController.shared.targetFolderForNewFile {
             folder = sidebarFolder
         } else if let lastUsedFolder = AppSettings.shared.lastCreatedFolderURL {
             folder = lastUsedFolder

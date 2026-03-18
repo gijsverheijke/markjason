@@ -342,7 +342,7 @@ private var sidebarFooter: some View {
 }
 
 #Preview {
-    FileBrowserView(controller: FileTreeController())
+    FileBrowserView(controller: FileTreeController.shared)
         .frame(width: 260, height: 500)
 }
 

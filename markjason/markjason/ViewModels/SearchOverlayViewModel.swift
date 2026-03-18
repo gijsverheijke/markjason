@@ -108,7 +108,7 @@ class SearchOverlayViewModel {
     /// Open a specific result
     func openResult(_ result: SearchResult) {
         if result.isDirectory {
-            FileTreeController.shared?.openFolder(result.url)
+            FileTreeController.shared.openFolder(result.url)
             hide()
             return
         }
