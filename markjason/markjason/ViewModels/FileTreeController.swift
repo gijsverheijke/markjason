@@ -65,7 +65,6 @@ class FileTreeController {
         if let observer = refreshObserver {
             NotificationCenter.default.removeObserver(observer)
         }
-        FolderWatcherService.shared.stopWatching()
         stopAccessingSecurityScopedResource()
     }
 
