@@ -30,7 +30,7 @@ class FileItem: Identifiable, Hashable {
         } else {
             let ext = url.pathExtension.lowercased()
             let filename = url.lastPathComponent.lowercased()
-            if ext == "md" || ext == "markdown" {
+            if ext == "md" || ext == "markdown" || ext == "mdx" || ext == "mdoc" || ext == "mdown" || ext == "mkd" || ext == "mkdn" {
                 self.fileType = .markdown
                 self.isSupportedFile = true
             } else if ext == "json" {
