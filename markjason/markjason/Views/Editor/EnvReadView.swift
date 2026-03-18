@@ -136,6 +136,7 @@ struct EnvEntry: Identifiable {
     let value: String
     let isComment: Bool
     let isExport: Bool
+    let isBlankLine: Bool
     let rawLine: String
     
     static func parse(_ text: String) -> [EnvEntry] {
@@ -143,9 +144,11 @@ struct EnvEntry: Identifiable {
             .compactMap { line -> EnvEntry? in
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
                 
-                // Skip empty lines
-                guard !trimmed.isEmpty else { return nil }
-                
+                // Blank line — preserve for visual section spacing
+                if trimmed.isEmpty {
+                    return EnvEntry(key: "", value: "", isComment: false, isExport: false, isBlankLine: true, rawLine: line)
+                }
+
                 // Comment line
                 if trimmed.hasPrefix("#") {
                     return EnvEntry(
@@ -153,6 +156,7 @@ struct EnvEntry: Identifiable {
                         value: String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces),
                         isComment: true,
                         isExport: false,
+                        isBlankLine: false,
                         rawLine: line
                     )
                 }
@@ -183,6 +187,7 @@ struct EnvEntry: Identifiable {
                     value: value,
                     isComment: false,
                     isExport: isExport,
+                    isBlankLine: false,
                     rawLine: line
                 )
             }
@@ -203,24 +208,30 @@ struct EnvRowView: View {
     @State private var isValueHovered = false
     
     var body: some View {
-        if entry.isComment {
+        if entry.isBlankLine {
+            blankRow
+        } else if entry.isComment {
             commentRow
         } else {
             variableRow
         }
     }
-    
+
+    private var blankRow: some View {
+        Color.clear.frame(height: 12)
+    }
+
     private var commentRow: some View {
-        HStack(spacing: 6) {
-            Text("#")
-                .font(.system(size: 14, weight: .medium, design: .monospaced))
-                .foregroundColor(Theme.markdownColor.opacity(0.6))
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Theme.envColor.opacity(0.45))
+                .frame(width: 2, height: 15)
             Text(entry.value)
-                .font(.system(size: 14, design: .monospaced))
-                .foregroundColor(Theme.markdownColor.opacity(0.85))
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .foregroundColor(Theme.envColor.opacity(0.75))
             Spacer()
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 5)
         .padding(.horizontal, 8)
     }
     
