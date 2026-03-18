@@ -62,7 +62,7 @@ enum DocumentType: String, CaseIterable {
         switch fileExtension.lowercased() {
         case "json":
             return .json
-        case "md", "markdown":
+        case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             return .markdown
         case "env":
             return .env

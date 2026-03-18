@@ -11,7 +11,7 @@ enum FileTypeHelper {
         let filename = url.lastPathComponent.lowercased()
 
         switch ext {
-        case "md", "markdown":
+        case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             return "doc.text"
         case "json":
             return "curlybraces"
@@ -33,7 +33,7 @@ enum FileTypeHelper {
         let filename = url.lastPathComponent.lowercased()
 
         switch ext {
-        case "md", "markdown":
+        case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             return "doc.text.fill"
         case "json":
             return "curlybraces"
@@ -62,7 +62,7 @@ enum FileTypeHelper {
 
         let baseColor: Color
         switch ext {
-        case "md", "markdown":
+        case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             baseColor = Theme.markdownColor
         case "json":
             baseColor = Theme.jsonColor
