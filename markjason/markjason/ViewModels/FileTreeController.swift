@@ -4,8 +4,7 @@ import AppKit
 /// Manages file tree state and operations for the sidebar browser
 @Observable
 class FileTreeController {
-    /// Reference to the active controller for DocumentManager to access
-    static var shared: FileTreeController?
+    static let shared = FileTreeController()
 
     // MARK: - Tree State
     var rootNode: FileTreeNode?
@@ -36,8 +35,7 @@ class FileTreeController {
     private var refreshObserver: NSObjectProtocol?
     private var folderLoadToken: UUID = UUID()
 
-    init() {
-        FileTreeController.shared = self
+    private init() {
         setupRefreshObserver()
         setupFolderWatcher()
     }
