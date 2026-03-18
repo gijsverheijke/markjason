@@ -222,17 +222,13 @@ struct EnvRowView: View {
     }
 
     private var commentRow: some View {
-        HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 1)
-                .fill(Theme.envColor.opacity(0.45))
-                .frame(width: 2, height: 15)
-            Text(entry.value)
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .foregroundColor(Theme.envColor.opacity(0.75))
-            Spacer()
-        }
-        .padding(.vertical, 5)
-        .padding(.horizontal, 8)
+        Text("# \(entry.value)")
+            .font(.system(size: 14, design: .monospaced))
+            .foregroundColor(Theme.markdownColor.opacity(0.85))
+            .padding(.top, 18)
+            .padding(.bottom, 5)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private var variableRow: some View {
