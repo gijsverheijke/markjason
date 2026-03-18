@@ -98,12 +98,13 @@ enum DocumentType: String, CaseIterable {
         return .markdown
     }
 
+    private static let envLineRegex = try! NSRegularExpression(pattern: #"^[A-Za-z_][A-Za-z0-9_]*=.+"#)
+
     /// Check if content looks like an ENV file (for suggestion prompt, not auto-detection)
     /// Returns true if 2+ of the first 5 non-empty, non-comment lines match KEY=value pattern
     static func looksLikeEnv(content: String) -> Bool {
         let lines = content.components(separatedBy: .newlines).prefix(10)
-        let envPattern = #"^[A-Za-z_][A-Za-z0-9_]*=.+"#
-        guard let regex = try? NSRegularExpression(pattern: envPattern) else { return false }
+        let regex = envLineRegex
 
         var envLineCount = 0
         var checkedLines = 0
