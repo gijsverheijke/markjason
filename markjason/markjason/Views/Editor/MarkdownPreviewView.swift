@@ -86,7 +86,9 @@ struct MarkdownPreviewView: View, Equatable {
         findTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 150_000_000) // 150ms debounce
             guard !Task.isCancelled else { return }
-            let matches = findRanges(in: textSnapshot, query: query)
+            let matches = await Task.detached(priority: .userInitiated) {
+                MarkdownPreviewView.findRanges(in: textSnapshot, query: query)
+            }.value
             guard !Task.isCancelled else { return }
             matchRanges = matches
             currentMatchIndex = 0
@@ -103,7 +105,7 @@ struct MarkdownPreviewView: View, Equatable {
         postHighlights()
     }
 
-    private func findRanges(in text: String, query: String) -> [NSRange] {
+    private static func findRanges(in text: String, query: String) -> [NSRange] {
         let source = text as NSString
         var ranges: [NSRange] = []
         var searchRange = NSRange(location: 0, length: source.length)

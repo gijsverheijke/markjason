@@ -478,13 +478,19 @@ struct DocumentEditorView: View {
                 let docRef = document
                 let svcRef = autoSaveService
                 let textToSave = document.text
+                docRef.saveVersion += 1
+                let capturedVersion = docRef.saveVersion
                 // Delay slightly to allow the spinner animation to render, then write off main
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    docRef.hasUnsavedChanges = false
-                    Task.detached(priority: .userInitiated) {
+                    docRef.saveQueue.async {
                         do {
                             try textToSave.write(to: url, atomically: true, encoding: .utf8)
-                            await MainActor.run {
+                            DispatchQueue.main.async {
+                                guard docRef.saveVersion == capturedVersion else {
+                                    svcRef.savingComplete()
+                                    return
+                                }
+                                docRef.hasUnsavedChanges = false
                                 if docRef.text == textToSave {
                                     docRef.originalHash = textToSave.hashValue
                                 }
@@ -492,7 +498,7 @@ struct DocumentEditorView: View {
                                 svcRef.savingComplete()
                             }
                         } catch {
-                            await MainActor.run {
+                            DispatchQueue.main.async {
                                 docRef.hasUnsavedChanges = true
                                 svcRef.savingComplete()
                             }
@@ -722,12 +728,17 @@ struct DocumentEditorView: View {
             let docRef = document
             let svcRef = autoSaveService
             autoSaveService.documentDidChange {
-                // Optimistic update — show document as clean before async write completes
-                docRef.hasUnsavedChanges = false
-                Task.detached(priority: .userInitiated) {
+                docRef.saveVersion += 1
+                let capturedVersion = docRef.saveVersion
+                docRef.saveQueue.async {
                     do {
                         try newText.write(to: url, atomically: true, encoding: .utf8)
-                        await MainActor.run {
+                        DispatchQueue.main.async {
+                            guard docRef.saveVersion == capturedVersion else {
+                                svcRef.savingComplete()
+                                return
+                            }
+                            docRef.hasUnsavedChanges = false
                             if docRef.text == newText {
                                 docRef.originalHash = newText.hashValue
                             }
@@ -735,7 +746,7 @@ struct DocumentEditorView: View {
                             svcRef.savingComplete()
                         }
                     } catch {
-                        await MainActor.run {
+                        DispatchQueue.main.async {
                             docRef.hasUnsavedChanges = true
                             svcRef.savingComplete()
                         }
@@ -1282,4 +1293,5 @@ extension Notification.Name {
 #Preview {
     ContentView()
         .frame(width: 1000, height: 700)
+        .environment(DocumentManager.shared)
 }
