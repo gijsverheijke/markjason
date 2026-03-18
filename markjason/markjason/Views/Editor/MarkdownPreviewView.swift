@@ -12,6 +12,7 @@ struct MarkdownPreviewView: View, Equatable {
     @State private var matchRanges: [NSRange] = []
     @State private var currentMatchIndex: Int = 0
     @State private var isFindVisible: Bool = false
+    @State private var findTask: Task<Void, Never>? = nil
     @FocusState private var isSearchFocused: Bool
 
     static func == (lhs: MarkdownPreviewView, rhs: MarkdownPreviewView) -> Bool {
@@ -72,6 +73,7 @@ struct MarkdownPreviewView: View, Equatable {
     }
 
     private func updateMatches() {
+        findTask?.cancel()
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             matchRanges = []
@@ -80,12 +82,17 @@ struct MarkdownPreviewView: View, Equatable {
             return
         }
 
-        let matches = findRanges(in: renderedText, query: query)
-        matchRanges = matches
-        currentMatchIndex = 0
-
-        // Don't auto-select while typing to avoid stealing focus.
-        postHighlights()
+        let textSnapshot = renderedText
+        findTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 150_000_000) // 150ms debounce
+            guard !Task.isCancelled else { return }
+            let matches = findRanges(in: textSnapshot, query: query)
+            guard !Task.isCancelled else { return }
+            matchRanges = matches
+            currentMatchIndex = 0
+            // Don't auto-select while typing to avoid stealing focus.
+            postHighlights()
+        }
     }
 
     private func selectMatch(delta: Int) {
@@ -264,6 +271,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private var lastFindIndex: Int = 0
 
         deinit {
+            renderTask?.cancel()
             if let observer = scrollCaptureObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
