@@ -121,7 +121,8 @@ class FolderWatcherService {
     private func scheduleChange() {
         debounceWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            logger.info("scheduleChange: firing debounced refresh")
+            let hasCallback = self?.onDirectoryChanged != nil
+            logger.info("scheduleChange: firing debounced refresh, onDirectoryChanged=\(hasCallback ? "SET" : "NIL", privacy: .public)")
             self?.onDirectoryChanged?()
         }
         debounceWorkItem = work

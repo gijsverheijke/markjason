@@ -490,3 +490,8 @@ Used `Timer.scheduledTimer(withTimeInterval:repeats:)` instead of `DispatchQueue
 - `folderLoadToken` avoids stale UI assignment but does not prevent redundant background scans; add refresh coalescing when `isLoading` is already true.
 - For singleton watcher services with mutable callback state, prefer `@MainActor` and clear/rebind callback ownership carefully to avoid stale listeners in previews/tests.
 - Keep debounce configurable; ~350ms is a good initial value for a ~500ms UX target, then tune based on real folder churn.
+
+## 2026-03-18 - Folder watcher diagnosis follow-up
+
+- The original sidebar folder-watcher failure on edit was caused by treating parent-directory `.delete` / `.rename` events as fatal during file saves; atomic saves inside the watched folder can emit those flags without the directory actually disappearing.
+- Current HEAD already guards that path in `Services/FolderWatcherService.swift` by checking whether the watched directory still exists before calling `stopWatching()`, and local harnesses confirmed the watcher survives open-folder -> open-document -> atomic write -> sibling-file-create.

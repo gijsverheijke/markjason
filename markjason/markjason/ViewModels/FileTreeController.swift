@@ -1,5 +1,8 @@
 import SwiftUI
 import AppKit
+import os.log
+
+private let ftcLogger = Logger(subsystem: "com.markjason", category: "FileTreeController")
 
 /// Manages file tree state and operations for the sidebar browser
 @Observable
@@ -142,9 +145,14 @@ class FileTreeController {
 
     /// Called when a file is opened externally - navigates to show that file
     func refresh() {
-        guard let url = currentFolderURL else { return }
+        ftcLogger.info("refresh() called, currentFolderURL=\(self.currentFolderURL?.path ?? "nil", privacy: .public), isLoading=\(self.isLoading)")
+        guard let url = currentFolderURL else {
+            ftcLogger.info("refresh() bailed: currentFolderURL is nil")
+            return
+        }
         // Coalesce: if a load is already in flight, mark pending instead of starting another
         if isLoading {
+            ftcLogger.info("refresh() deferred: isLoading=true, setting needsRefreshAfterLoad")
             needsRefreshAfterLoad = true
             return
         }
@@ -352,18 +360,30 @@ class FileTreeController {
         isLoading = true
         needsRefreshAfterLoad = false
         let token = folderLoadToken
+        ftcLogger.info("loadFolder: starting, token=\(token.uuidString.prefix(8), privacy: .public)")
 
         // Load tree on background queue
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let node = FileTreeNode(url: url)
             node.loadChildrenIfNeeded()
+            let childCount = node.children?.count ?? -1
+            ftcLogger.info("loadFolder: background done, children=\(childCount)")
 
             DispatchQueue.main.async {
-                guard let self = self, self.folderLoadToken == token else { return }
+                guard let self = self else {
+                    ftcLogger.info("loadFolder: self is nil, aborting")
+                    return
+                }
+                guard self.folderLoadToken == token else {
+                    ftcLogger.info("loadFolder: token mismatch (current=\(self.folderLoadToken.uuidString.prefix(8), privacy: .public) vs captured=\(token.uuidString.prefix(8), privacy: .public)), aborting")
+                    return
+                }
+                ftcLogger.info("loadFolder: updating rootNode, children=\(childCount)")
                 self.rootNode = node
                 self.isLoading = false
                 // If a refresh was requested while loading, run it now
                 if self.needsRefreshAfterLoad {
+                    ftcLogger.info("loadFolder: needsRefreshAfterLoad=true, reloading")
                     self.needsRefreshAfterLoad = false
                     self.loadFolder(url)
                 }
