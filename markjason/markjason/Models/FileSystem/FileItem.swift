@@ -6,6 +6,7 @@ class FileItem: Identifiable, Hashable {
     let url: URL
     let name: String
     let isDirectory: Bool
+    let isHidden: Bool
     let fileType: DocumentType?
     
     // Pre-computed for performance - avoid recalculating
@@ -16,9 +17,12 @@ class FileItem: Identifiable, Hashable {
     private var childrenLoaded: Bool = false
 
     init(url: URL) {
+        let isHidden = (try? url.resourceValues(forKeys: [.isHiddenKey]))?.isHidden ?? false
+
         self.id = UUID()
         self.url = url
         self.name = url.lastPathComponent
+        self.isHidden = isHidden
 
         var isDir: ObjCBool = false
         FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
@@ -59,7 +63,7 @@ class FileItem: Identifiable, Hashable {
         guard let contents = try? fileManager.contentsOfDirectory(
             at: url,
             includingPropertiesForKeys: [.isDirectoryKey, .isHiddenKey],
-            options: [.skipsHiddenFiles]
+            options: []
         ) else {
             children = []
             childrenLoaded = true
@@ -77,9 +81,12 @@ class FileItem: Identifiable, Hashable {
                 return nil
             }
             .sorted { item1, item2 in
-                // Directories first, then alphabetically
+                // Directories first, visible items before hidden items, then alphabetically
                 if item1.isDirectory != item2.isDirectory {
                     return item1.isDirectory
+                }
+                if item1.isHidden != item2.isHidden {
+                    return !item1.isHidden
                 }
                 return item1.name.localizedCaseInsensitiveCompare(item2.name) == .orderedAscending
             }

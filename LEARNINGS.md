@@ -1,5 +1,10 @@
 # markjason Development Learnings
 
+## Hidden Files In Folder Views - 2026-03-18
+
+- Folder visibility for the sidebar browser is controlled in `Models/FileSystem/FileTreeNode.swift` and `Models/FileSystem/FileItem.swift`; both were skipping hidden entries via `contentsOfDirectory(..., options: [.skipsHiddenFiles])`.
+- Showing dotfiles cleanly works by removing that option while keeping the existing supported-file filter, then sorting visible entries before hidden ones so `.env` files appear without pushing dotfiles to the top of the folder list.
+
 ## Table Rendering Fix (GitHub #2) - 2026-02-12
 
 ### Problem

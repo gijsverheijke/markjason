@@ -95,4 +95,49 @@ final class FileItemTests: XCTestCase {
         XCTAssertEqual(item.children?.count, 1)
         XCTAssertEqual(item.children?.first?.name, "test.md")
     }
+
+    func testLazyLoadChildrenIncludesSupportedHiddenFiles() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+        let folderURL = tempDir.appendingPathComponent("hiddenFiles-\(UUID().uuidString)")
+
+        try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folderURL) }
+
+        FileManager.default.createFile(atPath: folderURL.appendingPathComponent("visible.md").path, contents: nil)
+        FileManager.default.createFile(atPath: folderURL.appendingPathComponent(".env").path, contents: nil)
+        FileManager.default.createFile(atPath: folderURL.appendingPathComponent(".DS_Store").path, contents: nil)
+
+        let item = FileItem(url: folderURL)
+        item.loadChildren()
+
+        XCTAssertEqual(item.children?.map(\.name), ["visible.md", ".env"])
+    }
+
+    func testFileTreeNodeLoadsHiddenEntriesAfterVisibleEntries() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+        let folderURL = tempDir.appendingPathComponent("hiddenTree-\(UUID().uuidString)")
+
+        try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folderURL) }
+
+        try FileManager.default.createDirectory(
+            at: folderURL.appendingPathComponent("VisibleFolder"),
+            withIntermediateDirectories: false
+        )
+        try FileManager.default.createDirectory(
+            at: folderURL.appendingPathComponent(".hidden-folder"),
+            withIntermediateDirectories: false
+        )
+        FileManager.default.createFile(atPath: folderURL.appendingPathComponent("visible.md").path, contents: nil)
+        FileManager.default.createFile(atPath: folderURL.appendingPathComponent(".env.local").path, contents: nil)
+        FileManager.default.createFile(atPath: folderURL.appendingPathComponent(".DS_Store").path, contents: nil)
+
+        let node = FileTreeNode(url: folderURL)
+        node.loadChildrenIfNeeded()
+
+        XCTAssertEqual(
+            node.children?.map(\.name),
+            ["VisibleFolder", ".hidden-folder", "visible.md", ".env.local"]
+        )
+    }
 }

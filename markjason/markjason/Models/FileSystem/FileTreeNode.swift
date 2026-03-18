@@ -7,6 +7,7 @@ class FileTreeNode: NSObject {
     let url: URL
     let name: String
     let isDirectory: Bool
+    let isHidden: Bool
     let fileType: DocumentType?
 
     /// Pre-computed for performance - avoid recalculating
@@ -20,10 +21,11 @@ class FileTreeNode: NSObject {
     var persistentID: String { url.path }
 
     /// Initialize with pre-fetched isDirectory to avoid N+1 fileExists() calls
-    init(url: URL, isDirectory: Bool) {
+    init(url: URL, isDirectory: Bool, isHidden: Bool = false) {
         self.url = url
         self.name = url.lastPathComponent
         self.isDirectory = isDirectory
+        self.isHidden = isHidden
 
         if isDirectory {
             self.fileType = nil
@@ -53,7 +55,8 @@ class FileTreeNode: NSObject {
     convenience init(url: URL) {
         var isDir: ObjCBool = false
         FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
-        self.init(url: url, isDirectory: isDir.boolValue)
+        let isHidden = (try? url.resourceValues(forKeys: [.isHiddenKey]))?.isHidden ?? false
+        self.init(url: url, isDirectory: isDir.boolValue, isHidden: isHidden)
     }
 
     var hasChildren: Bool {
@@ -81,7 +84,7 @@ class FileTreeNode: NSObject {
         guard let contents = try? fileManager.contentsOfDirectory(
             at: url,
             includingPropertiesForKeys: [.isDirectoryKey, .isHiddenKey],
-            options: [.skipsHiddenFiles]
+            options: []
         ) else {
             children = []
             childrenLoaded = true
@@ -91,8 +94,10 @@ class FileTreeNode: NSObject {
         // Filter and sort children - use prefetched isDirectory from resourceValues
         let items = contents
             .compactMap { url -> FileTreeNode? in
-                let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
-                let node = FileTreeNode(url: url, isDirectory: isDir)
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isHiddenKey])
+                let isDir = values?.isDirectory ?? false
+                let isHidden = values?.isHidden ?? false
+                let node = FileTreeNode(url: url, isDirectory: isDir, isHidden: isHidden)
                 // Only include directories and supported files
                 if node.isDirectory || node.isSupportedFile {
                     return node
@@ -100,9 +105,12 @@ class FileTreeNode: NSObject {
                 return nil
             }
             .sorted { item1, item2 in
-                // Directories first, then alphabetically
+                // Directories first, visible items before hidden items, then alphabetically
                 if item1.isDirectory != item2.isDirectory {
                     return item1.isDirectory
+                }
+                if item1.isHidden != item2.isHidden {
+                    return !item1.isHidden
                 }
                 return item1.name.localizedCaseInsensitiveCompare(item2.name) == .orderedAscending
             }
