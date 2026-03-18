@@ -470,11 +470,6 @@ class DocumentManager {
 
         openDocuments.remove(at: index)
 
-        // Clear rendering caches to free memory
-        MarkdownRenderer.shared.clearCache()
-        CodeBlockHighlighter.shared.clearCache()
-        SyntaxHighlighter.shared.clearCache()
-
         // Select another document if we closed the selected one
         if selectedDocumentId == id {
             if !openDocuments.isEmpty {
@@ -575,23 +570,33 @@ class DocumentManager {
     func saveDocument(id: UUID) {
         guard let document = document(byId: id) else { return }
 
-        if let url = document.url {
-            // Save to existing URL
-            // Mark as internal save to prevent file watcher from detecting this as external change
-            FileWatcherService.shared.beginInternalSave(documentId: id)
-            do {
-                try document.text.write(to: url, atomically: true, encoding: .utf8)
-                document.hasUnsavedChanges = false
-                document.originalHash = document.text.hashValue
-                // Update file tracking after save to prevent false external change detection
-                updateFileTracking(for: document)
-            } catch {
-                showSaveError(error, for: url)
-            }
-            FileWatcherService.shared.endInternalSave(documentId: id)
-        } else {
-            // Prompt for save location
+        guard let url = document.url else {
             saveDocumentAs(id: id)
+            return
+        }
+
+        let textToSave = document.text
+        // Optimistic update — clears the dirty flag before the async write completes
+        document.hasUnsavedChanges = false
+        FileWatcherService.shared.beginInternalSave(documentId: id)
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            do {
+                try textToSave.write(to: url, atomically: true, encoding: .utf8)
+                await MainActor.run {
+                    if document.text == textToSave {
+                        document.originalHash = textToSave.hashValue
+                    }
+                    self?.updateFileTracking(for: document)
+                    FileWatcherService.shared.endInternalSave(documentId: id)
+                }
+            } catch {
+                await MainActor.run {
+                    document.hasUnsavedChanges = true
+                    self?.showSaveError(error, for: url)
+                    FileWatcherService.shared.endInternalSave(documentId: id)
+                }
+            }
         }
     }
 
@@ -611,19 +616,29 @@ class DocumentManager {
 
         panel.begin { [weak self] response in
             if response == .OK, let url = panel.url {
-                // Mark as internal save to prevent file watcher from detecting this as external change
+                let textToSave = document.text
+                document.url = url
+                document.hasUnsavedChanges = false
                 FileWatcherService.shared.beginInternalSave(documentId: id)
-                do {
-                    try document.text.write(to: url, atomically: true, encoding: .utf8)
-                    document.url = url
-                    document.hasUnsavedChanges = false
-                    document.originalHash = document.text.hashValue
-                    // Update file tracking after save
-                    self?.updateFileTracking(for: document)
-                } catch {
-                    self?.showSaveError(error, for: url)
+
+                Task.detached(priority: .userInitiated) { [weak self] in
+                    do {
+                        try textToSave.write(to: url, atomically: true, encoding: .utf8)
+                        await MainActor.run {
+                            if document.text == textToSave {
+                                document.originalHash = textToSave.hashValue
+                            }
+                            self?.updateFileTracking(for: document)
+                            FileWatcherService.shared.endInternalSave(documentId: id)
+                        }
+                    } catch {
+                        await MainActor.run {
+                            document.hasUnsavedChanges = true
+                            self?.showSaveError(error, for: url)
+                            FileWatcherService.shared.endInternalSave(documentId: id)
+                        }
+                    }
                 }
-                FileWatcherService.shared.endInternalSave(documentId: id)
             }
         }
     }
@@ -689,7 +704,6 @@ class DocumentManager {
                 document.originalHash = text.hashValue
                 document.hasUnsavedChanges = false
                 document.reloadToken = UUID()
-                document.objectWillChange.send()
 
                 // Update file tracking
                 if let (modDate, size) = self?.getFileAttributes(url: url) {
@@ -720,7 +734,7 @@ class DocumentManager {
 
 /// Represents an open document
 @Observable
-class OpenDocument: Identifiable, ObservableObject {
+class OpenDocument: Identifiable {
     let id: UUID
     var url: URL?
     var text: String

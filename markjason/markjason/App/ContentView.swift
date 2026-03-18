@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var documentManager = DocumentManager.shared
+    @Environment(DocumentManager.self) private var documentManager
     private var fileTreeController = FileTreeController.shared
     @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var activeHelpPanel: HelpPanelContent? = nil
@@ -341,7 +341,7 @@ struct ContentView: View {
 }
 
 struct DocumentEditorView: View {
-    @ObservedObject var document: OpenDocument
+    var document: OpenDocument
     let isSelected: Bool
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
@@ -475,19 +475,29 @@ struct DocumentEditorView: View {
             // When auto-save is toggled ON, trigger immediate save if there are unsaved changes
             if document.hasUnsavedChanges, let url = document.url {
                 autoSaveService.isSaving = true
-                // Delay the save slightly to allow the spinner animation to render
-                // Without this, the save completes synchronously and the UI never shows the spinner
+                let docRef = document
+                let svcRef = autoSaveService
+                let textToSave = document.text
+                // Delay slightly to allow the spinner animation to render, then write off main
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    do {
-                        try document.text.write(to: url, atomically: true, encoding: .utf8)
-                        document.hasUnsavedChanges = false
-                        document.originalHash = document.text.hashValue
-                        DocumentManager.shared.updateFileTracking(for: document)
-                        autoSaveService.savingComplete()
-                    } catch {
-                        autoSaveService.savingComplete()
-                        saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
-                        showSaveError = true
+                    docRef.hasUnsavedChanges = false
+                    Task.detached(priority: .userInitiated) {
+                        do {
+                            try textToSave.write(to: url, atomically: true, encoding: .utf8)
+                            await MainActor.run {
+                                if docRef.text == textToSave {
+                                    docRef.originalHash = textToSave.hashValue
+                                }
+                                DocumentManager.shared.updateFileTracking(for: docRef)
+                                svcRef.savingComplete()
+                            }
+                        } catch {
+                            await MainActor.run {
+                                docRef.hasUnsavedChanges = true
+                                svcRef.savingComplete()
+                            }
+                            print("❌ SAVE FAILED: \(error)")
+                        }
                     }
                 }
             }
@@ -709,22 +719,26 @@ struct DocumentEditorView: View {
         guard !isReloading else { return }
 
         if let url = document.url {
-            autoSaveService.documentDidChange { [self] in
-                do {
-                    try newText.write(to: url, atomically: true, encoding: .utf8)
-                    // ONLY place that sets hasUnsavedChanges = false - AFTER confirmed disk write
-                    document.hasUnsavedChanges = false
-                    document.originalHash = newText.hashValue
-                    // Update file tracking after save to prevent false external change detection
-                    DocumentManager.shared.updateFileTracking(for: document)
-                    autoSaveService.savingComplete()
-                } catch {
-                    // hasUnsavedChanges stays true on failure
-                    autoSaveService.savingComplete()
-                    // Show error to user - this is critical!
-                    DispatchQueue.main.async {
-                        self.saveErrorMessage = "Failed to save \(url.lastPathComponent): \(error.localizedDescription)"
-                        self.showSaveError = true
+            let docRef = document
+            let svcRef = autoSaveService
+            autoSaveService.documentDidChange {
+                // Optimistic update — show document as clean before async write completes
+                docRef.hasUnsavedChanges = false
+                Task.detached(priority: .userInitiated) {
+                    do {
+                        try newText.write(to: url, atomically: true, encoding: .utf8)
+                        await MainActor.run {
+                            if docRef.text == newText {
+                                docRef.originalHash = newText.hashValue
+                            }
+                            DocumentManager.shared.updateFileTracking(for: docRef)
+                            svcRef.savingComplete()
+                        }
+                    } catch {
+                        await MainActor.run {
+                            docRef.hasUnsavedChanges = true
+                            svcRef.savingComplete()
+                        }
                         print("❌ SAVE FAILED: \(error)")
                     }
                 }
@@ -775,7 +789,7 @@ struct DocumentEditorView: View {
 }
 
 struct DocumentToolbar: View {
-    @ObservedObject var document: OpenDocument
+    var document: OpenDocument
     let autoSaveService: AutoSaveService
     let jsonValidationResult: JSONValidationResult
     @Binding var isJSONReadMode: Bool
