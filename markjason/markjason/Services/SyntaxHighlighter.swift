@@ -64,6 +64,10 @@ final class SyntaxHighlighter {
     private let jsonBracket: NSRegularExpression
     private let jsonPunctuation: NSRegularExpression  // colons, commas
     
+    // Pre-compiled regex patterns for applySetextAndDashHR
+    private let setextFencePattern: NSRegularExpression
+    private let setextListPattern: NSRegularExpression
+
     // Pre-compiled regex patterns for .env files
     private let envComment: NSRegularExpression
     private let envExport: NSRegularExpression
@@ -126,6 +130,10 @@ final class SyntaxHighlighter {
         jsonBracket = try! NSRegularExpression(pattern: #"[\[\]{}]"#)
         jsonPunctuation = try! NSRegularExpression(pattern: #"[:,]"#)
         
+        // Pre-compile setext/dash-HR helper patterns
+        setextFencePattern = try! NSRegularExpression(pattern: #"^[\s]{0,3}(`{3,}|~{3,})"#)
+        setextListPattern = try! NSRegularExpression(pattern: #"^[\s]*(?:[-*+]|\d+\.)\s"#)
+
         // Pre-compile all .env patterns
         envComment = try! NSRegularExpression(pattern: #"^#.*$"#, options: .anchorsMatchLines)
         envExport = try! NSRegularExpression(pattern: #"^export\s+"#, options: [.anchorsMatchLines, .caseInsensitive])
@@ -317,15 +325,14 @@ final class SyntaxHighlighter {
         // Build fenced code block state per line
         var inFence = [Bool]()
         var fenced = false
-        let fencePattern = try! NSRegularExpression(pattern: #"^[\s]{0,3}(`{3,}|~{3,})"#)
         for line in lines {
             let lineRange = NSRange(location: 0, length: (line as NSString).length)
-            if fencePattern.firstMatch(in: line, range: lineRange) != nil {
+            if setextFencePattern.firstMatch(in: line, range: lineRange) != nil {
                 fenced.toggle()
             }
             inFence.append(fenced)
         }
-        
+
         // Helper: check if a line looks like paragraph text (potential setext heading content)
         func isParagraphText(_ line: String) -> Bool {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -334,8 +341,7 @@ final class SyntaxHighlighter {
             if trimmed.hasPrefix(">") { return false }
             if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") { return false }
             // List markers
-            let listPattern = try! NSRegularExpression(pattern: #"^[\s]*(?:[-*+]|\d+\.)\s"#)
-            if listPattern.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) != nil {
+            if setextListPattern.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) != nil {
                 return false
             }
             return true

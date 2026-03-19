@@ -15,6 +15,7 @@ struct MarkjasonApp: App {
     var body: some Scene {
         Window("markjason", id: "main") {
             ContentView()
+                .environment(documentManager)
                 .frame(minWidth: 800, minHeight: 500)
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in

@@ -71,6 +71,8 @@ struct MarkdownPreviewView: View, Equatable {
         }
     }
 
+    // PROTECTED: Synchronous execution is intentional — scroll restoration depends on
+    // updateMatches completing before scrollToAnchor fires. Do not debounce.
     private func updateMatches() {
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
@@ -264,6 +266,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private var lastFindIndex: Int = 0
 
         deinit {
+            renderTask?.cancel()
             if let observer = scrollCaptureObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
@@ -625,6 +628,8 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 }
 
                 if anchor.sourceLine > 1 {
+                    // PROTECTED: This async dispatch must fire AFTER all synchronous layout work
+                    // (including updateMatches) to preserve scroll position on mode switch.
                     DispatchQueue.main.async { [weak self] in
                         self?.scrollToAnchor(anchor)
                         self?.fadeInIfNeeded()

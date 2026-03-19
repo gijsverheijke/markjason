@@ -31,20 +31,24 @@ struct JSONPasteHelper {
         return (formattedString, wasModified)
     }
     
+    private static let trailingCommaRegex = try! NSRegularExpression(pattern: ",\\s*([\\]}])", options: [])
+    private static let singleQuoteRegex = try! NSRegularExpression(pattern: "'([^']*?)'", options: [])
+    private static let unquotedKeyRegex = try! NSRegularExpression(pattern: "([\\{,]\\s*)([a-zA-Z_][a-zA-Z0-9_]*)\\s*:", options: [])
+
     /// Attempt to repair broken JSON-like text
     /// Returns (repaired: String, changes: [String])? if repairs were made
     /// Returns nil if text cannot be repaired
     static func attemptRepairJSON(text: String) -> (repaired: String, changes: [String])? {
         var repaired = text
         var changes: [String] = []
-        
+
         // 1. Fix trailing commas (before } or ])
-        let trailingCommaPattern = ",\\s*([\\]}])"
-        if let regex = try? NSRegularExpression(pattern: trailingCommaPattern, options: []) {
+        let trailingCommaRegex = Self.trailingCommaRegex
+        do {
             let range = NSRange(repaired.startIndex..., in: repaired)
-            let matches = regex.matches(in: repaired, options: [], range: range)
+            let matches = trailingCommaRegex.matches(in: repaired, options: [], range: range)
             if !matches.isEmpty {
-                repaired = regex.stringByReplacingMatches(
+                repaired = trailingCommaRegex.stringByReplacingMatches(
                     in: repaired,
                     options: [],
                     range: range,
@@ -53,14 +57,14 @@ struct JSONPasteHelper {
                 changes.append("Removed trailing commas")
             }
         }
-        
+
         // 2. Fix single quotes → double quotes (for strings)
-        let singleQuotePattern = "'([^']*?)'"
-        if let regex = try? NSRegularExpression(pattern: singleQuotePattern, options: []) {
+        let singleQuoteRegex = Self.singleQuoteRegex
+        do {
             let range = NSRange(repaired.startIndex..., in: repaired)
-            let matches = regex.matches(in: repaired, options: [], range: range)
+            let matches = singleQuoteRegex.matches(in: repaired, options: [], range: range)
             if !matches.isEmpty {
-                repaired = regex.stringByReplacingMatches(
+                repaired = singleQuoteRegex.stringByReplacingMatches(
                     in: repaired,
                     options: [],
                     range: range,
@@ -69,15 +73,15 @@ struct JSONPasteHelper {
                 changes.append("Converted single quotes to double quotes")
             }
         }
-        
+
         // 3. Fix unquoted keys (simple pattern: word: value)
         // This handles cases like: {name: "value"} → {"name": "value"}
-        let unquotedKeyPattern = "([\\{,]\\s*)([a-zA-Z_][a-zA-Z0-9_]*)\\s*:"
-        if let regex = try? NSRegularExpression(pattern: unquotedKeyPattern, options: []) {
+        let unquotedKeyRegex = Self.unquotedKeyRegex
+        do {
             let range = NSRange(repaired.startIndex..., in: repaired)
-            let matches = regex.matches(in: repaired, options: [], range: range)
+            let matches = unquotedKeyRegex.matches(in: repaired, options: [], range: range)
             if !matches.isEmpty {
-                repaired = regex.stringByReplacingMatches(
+                repaired = unquotedKeyRegex.stringByReplacingMatches(
                     in: repaired,
                     options: [],
                     range: range,

@@ -190,7 +190,7 @@ struct TabActionButton: View {
 }
 
 struct DocumentTab: View, Equatable {
-    @ObservedObject var document: OpenDocument
+    var document: OpenDocument
     let isSelected: Bool
     let isCompact: Bool
     let tabWidth: CGFloat
