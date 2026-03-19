@@ -12,7 +12,6 @@ struct MarkdownPreviewView: View, Equatable {
     @State private var matchRanges: [NSRange] = []
     @State private var currentMatchIndex: Int = 0
     @State private var isFindVisible: Bool = false
-    @State private var findTask: Task<Void, Never>? = nil
     @FocusState private var isSearchFocused: Bool
 
     static func == (lhs: MarkdownPreviewView, rhs: MarkdownPreviewView) -> Bool {
@@ -72,8 +71,9 @@ struct MarkdownPreviewView: View, Equatable {
         }
     }
 
+    // PROTECTED: Synchronous execution is intentional — scroll restoration depends on
+    // updateMatches completing before scrollToAnchor fires. Do not debounce.
     private func updateMatches() {
-        findTask?.cancel()
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             matchRanges = []
@@ -82,19 +82,12 @@ struct MarkdownPreviewView: View, Equatable {
             return
         }
 
-        let textSnapshot = renderedText
-        findTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 150_000_000) // 150ms debounce
-            guard !Task.isCancelled else { return }
-            let matches = await Task.detached(priority: .userInitiated) {
-                MarkdownPreviewView.findRanges(in: textSnapshot, query: query)
-            }.value
-            guard !Task.isCancelled else { return }
-            matchRanges = matches
-            currentMatchIndex = 0
-            // Don't auto-select while typing to avoid stealing focus.
-            postHighlights()
-        }
+        let matches = findRanges(in: renderedText, query: query)
+        matchRanges = matches
+        currentMatchIndex = 0
+
+        // Don't auto-select while typing to avoid stealing focus.
+        postHighlights()
     }
 
     private func selectMatch(delta: Int) {
@@ -105,7 +98,7 @@ struct MarkdownPreviewView: View, Equatable {
         postHighlights()
     }
 
-    private static func findRanges(in text: String, query: String) -> [NSRange] {
+    private func findRanges(in text: String, query: String) -> [NSRange] {
         let source = text as NSString
         var ranges: [NSRange] = []
         var searchRange = NSRange(location: 0, length: source.length)
@@ -635,6 +628,8 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 }
 
                 if anchor.sourceLine > 1 {
+                    // PROTECTED: This async dispatch must fire AFTER all synchronous layout work
+                    // (including updateMatches) to preserve scroll position on mode switch.
                     DispatchQueue.main.async { [weak self] in
                         self?.scrollToAnchor(anchor)
                         self?.fadeInIfNeeded()
