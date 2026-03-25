@@ -245,6 +245,10 @@ struct MarkdownRenderedText: NSViewRepresentable {
     }
 
     class Coordinator {
+        private static let pdfPageSize = NSSize(width: 595, height: 842)
+        private static let pdfPageMargin: CGFloat = 62.5
+        private static let pdfPrintableWidth = pdfPageSize.width - (pdfPageMargin * 2)
+
         weak var textView: DoubleClickTextView?
         weak var scrollView: NSScrollView?
         var documentId: UUID?
@@ -487,57 +491,138 @@ struct MarkdownRenderedText: NSViewRepresentable {
                       docId == self.documentId,
                       let sourceLine = notification.userInfo?["sourceLine"] as? Int else { return }
                 let offset = notification.userInfo?["offsetWithinLine"] as? CGFloat ?? 0
-                self.scrollToAnchor((sourceLine: sourceLine, offsetWithinLine: offset))
+                Task { @MainActor [weak self] in
+                    self?.scrollToAnchor((sourceLine: sourceLine, offsetWithinLine: offset))
+                }
             }
         }
 
         private func shareAsPDF() {
             let markdown = lastMarkdown
-            guard !markdown.isEmpty else {
+            guard !markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 showFeedback("Nothing to share", isError: true)
                 return
             }
 
-            Task {
-                // Render off main thread
-                nonisolated(unsafe) let rendered = MarkdownRenderer.shared.render(markdown)
+            let documentTitle = currentDocumentTitle()
+
+            Task { [documentTitle, markdown] in
+                guard let archivedRendered = try? Self.archiveRenderedMarkdown(markdown) else {
+                    await MainActor.run { [weak self] in
+                        self?.showFeedback("Failed to render PDF", isError: true)
+                    }
+                    return
+                }
 
                 await MainActor.run { [weak self] in
                     guard let self = self else { return }
-
-                    // Off-screen text view sized for A4 printable area (~470pt at 72dpi)
-                    let printableWidth: CGFloat = 470
-                    let offscreen = NSTextView(frame: NSRect(x: 0, y: 0, width: printableWidth, height: 1))
-                    offscreen.textStorage?.setAttributedString(rendered)
-                    offscreen.sizeToFit()
-
-                    // Generate PDF
-                    let pdfData = offscreen.dataWithPDF(inside: offscreen.bounds)
-
-                    // Derive filename from document title
-                    let docTitle: String
-                    if let docId = self.documentId,
-                       let doc = DocumentManager.shared.openDocuments.first(where: { $0.id == docId }) {
-                        docTitle = doc.url?.deletingPathExtension().lastPathComponent ?? "document"
-                    } else {
-                        docTitle = "document"
+                    guard let view = self.textView,
+                          view.window != nil else {
+                        self.showFeedback("Preview not ready", isError: true)
+                        return
                     }
-                    let tempURL = FileManager.default.temporaryDirectory
-                        .appendingPathComponent("\(docTitle).pdf")
 
-                    do {
-                        try pdfData.write(to: tempURL)
-                    } catch {
+                    guard let rendered = try? Self.unarchiveRenderedMarkdown(archivedRendered),
+                          let tempURL = try? self.exportPDF(rendered: rendered, documentTitle: documentTitle) else {
                         self.showFeedback("Failed to create PDF", isError: true)
                         return
                     }
 
-                    // Present share sheet
-                    guard let view = self.textView, let _ = view.window else { return }
+                    let visibleRect = view.visibleRect.isEmpty ? view.bounds : view.visibleRect
+                    let anchorRect = NSRect(x: visibleRect.minX, y: visibleRect.minY, width: 1, height: 1)
                     let picker = NSSharingServicePicker(items: [tempURL])
-                    picker.show(relativeTo: .zero, of: view, preferredEdge: .minY)
+                    picker.show(relativeTo: anchorRect, of: view, preferredEdge: .minY)
                 }
             }
+        }
+
+        private func currentDocumentTitle() -> String {
+            guard let documentId,
+                  let document = DocumentManager.shared.document(byId: documentId),
+                  let url = document.url else {
+                return "document"
+            }
+
+            return url.deletingPathExtension().lastPathComponent
+        }
+
+        private static func archiveRenderedMarkdown(_ markdown: String) throws -> Data {
+            let rendered = MarkdownRenderer.shared.render(markdown)
+            return try NSKeyedArchiver.archivedData(withRootObject: rendered, requiringSecureCoding: true)
+        }
+
+        private static func unarchiveRenderedMarkdown(_ data: Data) throws -> NSAttributedString {
+            guard let rendered = try NSKeyedUnarchiver.unarchivedObject(ofClass: NSAttributedString.self, from: data) else {
+                throw CocoaError(.coderReadCorrupt)
+            }
+            return rendered
+        }
+
+        @MainActor
+        private func exportPDF(rendered: NSAttributedString, documentTitle: String) throws -> URL {
+            let tempURL = makeTemporaryPDFURL(documentTitle: documentTitle)
+
+            let printInfo = NSPrintInfo()
+            printInfo.paperSize = Self.pdfPageSize
+            printInfo.leftMargin = Self.pdfPageMargin
+            printInfo.rightMargin = Self.pdfPageMargin
+            printInfo.topMargin = Self.pdfPageMargin
+            printInfo.bottomMargin = Self.pdfPageMargin
+            printInfo.horizontalPagination = .fit
+            printInfo.verticalPagination = .automatic
+            printInfo.isHorizontallyCentered = false
+            printInfo.isVerticallyCentered = false
+            printInfo.jobDisposition = .save
+            printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = tempURL
+
+            let didExport = autoreleasepool { () -> Bool in
+                let offscreen = NSTextView(frame: NSRect(x: 0, y: 0, width: Self.pdfPrintableWidth, height: 1))
+                offscreen.minSize = NSSize(width: Self.pdfPrintableWidth, height: 0)
+                offscreen.maxSize = NSSize(width: Self.pdfPrintableWidth, height: CGFloat.greatestFiniteMagnitude)
+                offscreen.isVerticallyResizable = true
+                offscreen.isHorizontallyResizable = false
+                offscreen.drawsBackground = true
+                offscreen.backgroundColor = Theme.readModeBackgroundColor.nsColor
+                offscreen.textContainerInset = .zero
+                offscreen.textContainer?.containerSize = NSSize(
+                    width: Self.pdfPrintableWidth,
+                    height: CGFloat.greatestFiniteMagnitude
+                )
+                offscreen.textContainer?.widthTracksTextView = true
+                offscreen.textContainer?.heightTracksTextView = false
+                offscreen.textStorage?.setAttributedString(rendered)
+                offscreen.sizeToFit()
+
+                let operation = NSPrintOperation(view: offscreen, printInfo: printInfo)
+                operation.showsPrintPanel = false
+                operation.showsProgressPanel = false
+                return operation.run()
+            }
+
+            guard didExport, FileManager.default.fileExists(atPath: tempURL.path) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+
+            return tempURL
+        }
+
+        private func makeTemporaryPDFURL(documentTitle: String) -> URL {
+            let safeTitle = sanitizedFilename(documentTitle)
+            let uniqueSuffix = String(UUID().uuidString.prefix(8))
+            return FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(safeTitle)-\(uniqueSuffix)")
+                .appendingPathExtension("pdf")
+        }
+
+        private func sanitizedFilename(_ filename: String) -> String {
+            let invalidCharacters = CharacterSet(charactersIn: "/:\\\n\r\t")
+                .union(.controlCharacters)
+            let cleaned = filename
+                .components(separatedBy: invalidCharacters)
+                .joined(separator: "-")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+
+            return cleaned.isEmpty ? "document" : cleaned
         }
 
         private func showFeedback(_ message: String, isError: Bool = false) {

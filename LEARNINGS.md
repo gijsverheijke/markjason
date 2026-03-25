@@ -1,5 +1,16 @@
 # markjason Development Learnings
 
+## Share as PDF Review - 2026-03-25
+
+- `dataWithPDF(inside:)` on an off-screen `NSTextView` produces a valid PDF, but it captures the entire view as one oversized page; for shareable markdown exports, use `NSPrintOperation` with an A4 `NSPrintInfo` and `jobSavingURL` so long documents paginate correctly.
+- The shared `LRUCache` is only thread-safe if `get()` also takes the queue's barrier path, because LRU reads mutate the linked-list order; a concurrent `sync` read is not safe when it calls `moveToFront`.
+- Anchor `NSSharingServicePicker` to the preview's visible rect, not `.zero` in the full document view, or the popover can appear relative to an off-screen origin after the user has scrolled.
+
+## Terminal Integration Research - 2026-03-25
+
+- `libghostty-spm` is a very new third-party package around Ghostty. Its `GhosttyKit.xcframework` is only a static C library plus `ghostty.h`; the Swift/AppKit ergonomics live in source targets like `GhosttyTerminal`, not in the xcframework itself.
+- For markjason, `SwiftTerm` is the safer dependency for a first embedded terminal because it already ships a proven AppKit terminal view plus local PTY/session plumbing. A Ghostty-based path is attractive, but should be treated as a prototype or vendored/forked integration rather than an unowned external dependency.
+
 ## Hidden Files In Folder Views - 2026-03-18
 
 - Folder visibility for the sidebar browser is controlled in `Models/FileSystem/FileTreeNode.swift` and `Models/FileSystem/FileItem.swift`; both were skipping hidden entries via `contentsOfDirectory(..., options: [.skipsHiddenFiles])`.

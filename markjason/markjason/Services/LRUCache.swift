@@ -38,7 +38,7 @@ final class LRUCache<Key: Hashable, Value> {
     /// Returns the cached value for the key, or nil if not found.
     /// Accessing a value moves it to the front (most recently used).
     func get(_ key: Key) -> Value? {
-        queue.sync {
+        queue.sync(flags: .barrier) {
             guard let node = cache[key] else { return nil }
             moveToFront(node)
             return node.value

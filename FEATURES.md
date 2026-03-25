@@ -364,7 +364,7 @@ These are **features**, not missing functionality.
 ## 🔮 Roadmap Hints (don't publish)
 
 Currently in TODO.md:
-- Copy as Image (`⌘⇧C`) — render markdown as styled image for sharing
+- Share as PDF (`⌘⇧C`) — export rendered markdown through the macOS share sheet
 - Tab bar bugs — overflow still needs work
 - RAM optimization — currently ~150MB with max recents
 
