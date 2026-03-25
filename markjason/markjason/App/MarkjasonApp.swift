@@ -132,11 +132,11 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("e", modifiers: .command)
                 .disabled(documentManager.selectedDocument == nil)
 
-                Button("Copy as Image") {
+                Button("Share as PDF") {
                     if let doc = documentManager.selectedDocument,
                        doc.documentType == .markdown,
                        doc.isRenderMode {
-                        NotificationCenter.default.post(name: .copyPreviewAsImage, object: doc.id)
+                        NotificationCenter.default.post(name: .sharePreviewAsPDF, object: doc.id)
                     }
                 }
                 .keyboardShortcut("c", modifiers: [.command, .shift])

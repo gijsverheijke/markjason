@@ -1275,8 +1275,8 @@ extension Notification.Name {
     static let beginFolderCreation = Notification.Name("beginFolderCreation")
     // CMD+K search overlay
     static let toggleSearchOverlay = Notification.Name("toggleSearchOverlay")
-    // Copy as Image
-    static let copyPreviewAsImage = Notification.Name("copyPreviewAsImage")
+    // Share as PDF
+    static let sharePreviewAsPDF = Notification.Name("sharePreviewAsPDF")
     static let showCopyFeedback = Notification.Name("showCopyFeedback")
     // File info toggle
     static let toggleFileInfo = Notification.Name("toggleFileInfo")
