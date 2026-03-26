@@ -99,6 +99,18 @@ final class AttributedStringBuilder {
         var codeAttrs = pool.codeBlockAttributes
         codeAttrs[.sourceLineNumber] = sourceLine
 
+        // PDF: use NSTextBlock for continuous code block background
+        // (NSAttributedString .backgroundColor renders per-line stripes in PDF)
+        if pool.isPDF {
+            let textBlock = NSTextBlock()
+            textBlock.backgroundColor = pool.codeBackgroundColor
+            textBlock.setContentWidth(100, type: .percentageValueType)
+            let paraStyle = pool.codeBlockParagraphStyle.mutableCopy() as! NSMutableParagraphStyle
+            paraStyle.textBlocks = [textBlock]
+            codeAttrs[.paragraphStyle] = paraStyle
+            codeAttrs.removeValue(forKey: .backgroundColor)
+        }
+
         // Padding configuration
         let leftPadding = "   "   // 3 spaces left padding
         let rightPadding = "   "  // 3 spaces right padding
@@ -132,9 +144,10 @@ final class AttributedStringBuilder {
                 let lineContent = highlightedCode.attributedSubstring(from: nsRange)
                 let mutableLine = NSMutableAttributedString(attributedString: lineContent)
                 
-                // Ensure background color and source line are applied to highlighted content
                 let fullRange = NSRange(location: 0, length: mutableLine.length)
-                mutableLine.addAttribute(.backgroundColor, value: pool.codeBackgroundColor, range: fullRange)
+                if !pool.isPDF {
+                    mutableLine.addAttribute(.backgroundColor, value: pool.codeBackgroundColor, range: fullRange)
+                }
                 mutableLine.addAttribute(.sourceLineNumber, value: currentSourceLine, range: fullRange)
                 
                 styledCode.append(mutableLine)

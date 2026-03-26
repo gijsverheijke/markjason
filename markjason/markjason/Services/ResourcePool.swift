@@ -173,7 +173,7 @@ final class ResourcePool {
         static let checkboxChecked = NSColor(red: 0.20, green: 0.50, blue: 0.22, alpha: 1)
         static let checkboxUnchecked = NSColor(red: 0.33, green: 0.33, blue: 0.33, alpha: 1)
         static let checkedText = NSColor(red: 0.53, green: 0.53, blue: 0.53, alpha: 0.6)
-        static let divider = NSColor(red: 0.75, green: 0.75, blue: 0.75, alpha: 1)
+        static let divider = NSColor(red: 0.55, green: 0.55, blue: 0.55, alpha: 1)
         static let tableBorder = NSColor(red: 0.60, green: 0.60, blue: 0.60, alpha: 1)
         static let tableHeaderBackground = NSColor(red: 0.93, green: 0.93, blue: 0.93, alpha: 1)
 
