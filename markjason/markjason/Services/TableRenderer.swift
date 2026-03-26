@@ -513,7 +513,8 @@ final class TableRenderer {
                 let lineText = lineIndex < cellLines[index].count ? cellLines[index][lineIndex] : ""
                 let paddedCell = padCell(lineText, to: width, alignment: alignment)
 
-                if isHeader {
+                // PDF: skip background color on header (causes per-line stripes in print)
+                if isHeader && !pool.isPDF {
                     var attrs = cellAttrs
                     attrs[.backgroundColor] = pool.tableHeaderBackgroundColor
                     result.append(NSAttributedString(string: paddedCell, attributes: attrs))

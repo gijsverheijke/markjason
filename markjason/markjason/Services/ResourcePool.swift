@@ -162,9 +162,9 @@ final class ResourcePool {
         static let h6 = NSColor(red: 0.21, green: 0.45, blue: 0.75, alpha: 1)
 
         // Code
-        static let code = NSColor(red: 0.18, green: 0.31, blue: 0.09, alpha: 1)         // Dark green
+        static let code = NSColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1)         // Near-black (matches body)
         static let codeBackground = NSColor(red: 0.91, green: 0.91, blue: 0.91, alpha: 1) // #e8e8e8
-        static let inlineCode = NSColor(red: 0.24, green: 0.35, blue: 0.12, alpha: 1)   // Dark olive
+        static let inlineCode = NSColor(red: 0.13, green: 0.13, blue: 0.13, alpha: 1)   // Near-black (matches body)
 
         // Accents
         static let link = NSColor(red: 0.10, green: 0.32, blue: 0.46, alpha: 1)         // Dark blue
