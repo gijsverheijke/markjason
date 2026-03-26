@@ -7,14 +7,6 @@ final class TableRenderer {
     static let shared = TableRenderer()
 
     private let pool = ResourcePool.shared
-    
-    /// Maximum width for a single column (in display units)
-    private let maxColumnWidth = 40
-    
-    /// Maximum total table width (in display units)
-    /// Based on ~700px content width / ~8.4px per mono char ≈ 83 chars
-    /// Conservative to account for varying margins and font sizes
-    private let maxTableWidth = 80
 
     /// Column alignment extracted from markdown table.
     enum ColumnAlignment {
@@ -128,45 +120,89 @@ final class TableRenderer {
         return false
     }
     
-    /// Truncate text to fit within maxWidth (visual units) with ellipsis
-    private func truncate(_ text: String, toVisualWidth maxWidth: Int) -> String {
-        let width = visualWidth(text)
-        if width <= maxWidth {
-            return text
+    /// Word-aware line wrapping for table cells.
+    /// Prefers to break at spaces; hard-breaks words that exceed the column width.
+    /// Uses visualWidth() for correct CJK/emoji handling.
+    private func wrapLines(_ text: String, toVisualWidth maxWidth: Int) -> [String] {
+        guard maxWidth > 0 else { return [text] }
+        guard visualWidth(text) > maxWidth else { return [text] }
+
+        var lines: [String] = []
+        var currentLine = ""
+        var currentWidth = 0
+
+        let words = text.components(separatedBy: " ")
+        for word in words {
+            let wordWidth = visualWidth(word)
+            if currentLine.isEmpty {
+                if wordWidth > maxWidth {
+                    let broken = hardBreak(word, toVisualWidth: maxWidth)
+                    lines.append(contentsOf: broken.dropLast())
+                    currentLine = broken.last ?? ""
+                    currentWidth = visualWidth(currentLine)
+                } else {
+                    currentLine = word
+                    currentWidth = wordWidth
+                }
+            } else if currentWidth + 1 + wordWidth <= maxWidth {
+                currentLine += " " + word
+                currentWidth += 1 + wordWidth
+            } else {
+                lines.append(currentLine)
+                if wordWidth > maxWidth {
+                    let broken = hardBreak(word, toVisualWidth: maxWidth)
+                    lines.append(contentsOf: broken.dropLast())
+                    currentLine = broken.last ?? ""
+                    currentWidth = visualWidth(currentLine)
+                } else {
+                    currentLine = word
+                    currentWidth = wordWidth
+                }
+            }
         }
-        
-        // Need to truncate - find where to cut
-        var accumulated = 0
-        var result = ""
-        let ellipsis = "…"
-        let ellipsisWidth = 1
-        let targetWidth = maxWidth - ellipsisWidth
-        
+
+        lines.append(currentLine)
+        return lines
+    }
+
+    /// Splits a single word into lines of at most maxWidth visual characters.
+    private func hardBreak(_ text: String, toVisualWidth maxWidth: Int) -> [String] {
+        var lines: [String] = []
+        var currentLine = ""
+        var currentWidth = 0
+
         for character in text {
             let charWidth = visualWidth(String(character))
-            
-            if accumulated + charWidth > targetWidth {
-                break
+            if currentWidth + charWidth > maxWidth && !currentLine.isEmpty {
+                lines.append(currentLine)
+                currentLine = String(character)
+                currentWidth = charWidth
+            } else {
+                currentLine.append(character)
+                currentWidth += charWidth
             }
-            
-            result.append(character)
-            accumulated += charWidth
         }
-        
-        return result + ellipsis
+
+        if !currentLine.isEmpty || lines.isEmpty {
+            lines.append(currentLine)
+        }
+
+        return lines
     }
 
     // MARK: - Public API
 
     /// Renders a markdown Table element to an attributed string.
-    func render(_ table: Table, sourceLine: Int = 0) -> NSAttributedString {
-        let parsed = parseTable(table)
+    /// - Parameter availableCharWidth: Total character columns available in the viewport.
+    ///   Used to dynamically size columns instead of using a hardcoded constant.
+    func render(_ table: Table, sourceLine: Int = 0, availableCharWidth: Int = 95) -> NSAttributedString {
+        let parsed = parseTable(table, availableCharWidth: availableCharWidth)
         return renderParsedTable(parsed, sourceLine: sourceLine)
     }
 
     // MARK: - Parsing
 
-    private func parseTable(_ table: Table) -> ParsedTable {
+    private func parseTable(_ table: Table, availableCharWidth: Int) -> ParsedTable {
         var headers: [String] = []
         var rows: [[String]] = []
         var alignments: [ColumnAlignment] = []
@@ -205,18 +241,19 @@ final class TableRenderer {
             }
         }
 
-        // Apply max column width constraint
+        // Apply max column width constraint (half the available width per column)
+        let maxColumnWidth = availableCharWidth / 2
         columnWidths = columnWidths.map { min($0, maxColumnWidth) }
-        
+
         // Add minimum width and padding first, then enforce total max
         columnWidths = columnWidths.map { max($0, 3) + 2 } // +2 for padding
-        
+
         // Check total table width (including borders: columns + 1 border chars)
         let borderOverhead = columnWidths.count + 1
         let totalWidth = columnWidths.reduce(0, +) + borderOverhead
-        if totalWidth > maxTableWidth {
+        if totalWidth > availableCharWidth {
             let minColumnWidth = 5 // 2 padding + 3 content minimum
-            let availableContent = maxTableWidth - borderOverhead
+            let availableContent = availableCharWidth - borderOverhead
             let currentContent = columnWidths.reduce(0, +)
             
             // Only scale if we can actually fit (many-column tables may exceed even at minimum)
@@ -352,63 +389,64 @@ final class TableRenderer {
         let result = NSMutableAttributedString()
         let cellAttrs = isHeader ? pool.tableHeaderCellAttributes : pool.tableCellAttributes
 
-        result.append(NSAttributedString(string: pool.tableVertical, attributes: pool.tableBorderAttributes))
-
-        for (index, cell) in cells.enumerated() {
-            let width = index < widths.count ? widths[index] : cell.count + 2
-            let alignment = index < alignments.count ? alignments[index] : .left
-            let paddedCell = padCell(cell, to: width, alignment: alignment)
-
-            // Apply header background if needed
-            if isHeader {
-                var attrs = cellAttrs
-                attrs[.backgroundColor] = ResourcePool.Colors.tableHeaderBackground
-                result.append(NSAttributedString(string: paddedCell, attributes: attrs))
-            } else {
-                result.append(NSAttributedString(string: paddedCell, attributes: cellAttrs))
-            }
-
-            result.append(NSAttributedString(string: pool.tableVertical, attributes: pool.tableBorderAttributes))
+        // Pre-compute wrapped lines for each cell
+        let cellLines: [[String]] = cells.enumerated().map { (index, cell) in
+            let columnWidth = index < widths.count ? widths[index] : cell.count + 2
+            let contentWidth = max(1, columnWidth - 2)
+            return wrapLines(cell, toVisualWidth: contentWidth)
         }
+        let maxLines = cellLines.map { $0.count }.max() ?? 1
 
-        // Pad remaining columns if row has fewer cells
-        if cells.count < widths.count {
-            for index in cells.count..<widths.count {
-                let width = widths[index]
-                let paddedCell = String(repeating: " ", count: width)
-                result.append(NSAttributedString(string: paddedCell, attributes: cellAttrs))
+        for lineIndex in 0..<maxLines {
+            result.append(NSAttributedString(string: pool.tableVertical, attributes: pool.tableBorderAttributes))
+
+            for (index, _) in cells.enumerated() {
+                let width = index < widths.count ? widths[index] : 3
+                let alignment = index < alignments.count ? alignments[index] : .left
+                let lineText = lineIndex < cellLines[index].count ? cellLines[index][lineIndex] : ""
+                let paddedCell = padCell(lineText, to: width, alignment: alignment)
+
+                if isHeader {
+                    var attrs = cellAttrs
+                    attrs[.backgroundColor] = ResourcePool.Colors.tableHeaderBackground
+                    result.append(NSAttributedString(string: paddedCell, attributes: attrs))
+                } else {
+                    result.append(NSAttributedString(string: paddedCell, attributes: cellAttrs))
+                }
+
                 result.append(NSAttributedString(string: pool.tableVertical, attributes: pool.tableBorderAttributes))
             }
+
+            // Pad remaining columns if row has fewer cells than widths
+            if cells.count < widths.count {
+                for index in cells.count..<widths.count {
+                    let width = widths[index]
+                    let paddedCell = String(repeating: " ", count: width)
+                    result.append(NSAttributedString(string: paddedCell, attributes: cellAttrs))
+                    result.append(NSAttributedString(string: pool.tableVertical, attributes: pool.tableBorderAttributes))
+                }
+            }
+
+            result.append(NSAttributedString(string: "\n", attributes: pool.tableBorderAttributes))
         }
 
-        result.append(NSAttributedString(string: "\n", attributes: pool.tableBorderAttributes))
         return result
     }
 
     private func padCell(_ text: String, to width: Int, alignment: ColumnAlignment) -> String {
         let contentWidth = width - 2 // Account for padding spaces
         let textWidth = visualWidth(text)
-        
-        // Truncate if text is too wide
-        let finalText: String
-        if textWidth > contentWidth {
-            finalText = truncate(text, toVisualWidth: contentWidth)
-        } else {
-            finalText = text
-        }
-        
-        let finalTextWidth = visualWidth(finalText)
-        let padding = contentWidth - finalTextWidth
+        let padding = max(0, contentWidth - textWidth)
 
         switch alignment {
         case .left:
-            return " " + finalText + String(repeating: " ", count: padding) + " "
+            return " " + text + String(repeating: " ", count: padding) + " "
         case .right:
-            return " " + String(repeating: " ", count: padding) + finalText + " "
+            return " " + String(repeating: " ", count: padding) + text + " "
         case .center:
             let leftPad = padding / 2
             let rightPad = padding - leftPad
-            return " " + String(repeating: " ", count: leftPad) + finalText + String(repeating: " ", count: rightPad) + " "
+            return " " + String(repeating: " ", count: leftPad) + text + String(repeating: " ", count: rightPad) + " "
         }
     }
 }

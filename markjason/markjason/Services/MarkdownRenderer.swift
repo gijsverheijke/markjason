@@ -73,8 +73,12 @@ final class MarkdownRenderer {
 
     /// Renders markdown text to NSAttributedString.
     /// Results are cached for instant re-renders.
-    func render(_ markdown: String) -> NSAttributedString {
-        let hash = markdown.hashValue
+    /// - Parameter availableCharWidth: Viewport width in character columns, used to size tables.
+    func render(_ markdown: String, availableCharWidth: Int = 95) -> NSAttributedString {
+        var hasher = Hasher()
+        hasher.combine(markdown)
+        hasher.combine(availableCharWidth)
+        let hash = hasher.finalize()
 
         // Check cache first
         if let cached = cache.get(hash) {
@@ -97,7 +101,7 @@ final class MarkdownRenderer {
         let document = Document(parsing: markdownToParse)
 
         // Walk AST and build attributed string
-        var walker = MarkdownWalker(builder: builder, sourceLineOffset: sourceLineOffset)
+        var walker = MarkdownWalker(builder: builder, sourceLineOffset: sourceLineOffset, availableCharWidth: availableCharWidth)
         walker.visit(document)
         let result = walker.copyResult()
 
@@ -125,13 +129,15 @@ private struct MarkdownWalker: MarkupWalker {
     private let pool = ResourcePool.shared
     private let builder: AttributedStringBuilder
     private let sourceLineOffset: Int
+    private let availableCharWidth: Int
     private var listDepth = 0
     private var orderedListCounter = 0
     private var isInBlockquote = false
 
-    init(builder: AttributedStringBuilder = AttributedStringBuilder(), sourceLineOffset: Int = 0) {
+    init(builder: AttributedStringBuilder = AttributedStringBuilder(), sourceLineOffset: Int = 0, availableCharWidth: Int = 95) {
         self.builder = builder
         self.sourceLineOffset = sourceLineOffset
+        self.availableCharWidth = availableCharWidth
     }
 
     // MARK: - Result
@@ -297,7 +303,7 @@ private struct MarkdownWalker: MarkupWalker {
         builder.ensureNewline()
 
         // Use TableRenderer for proper table rendering
-        let renderedTable = TableRenderer.shared.render(table, sourceLine: sourceLine)
+        let renderedTable = TableRenderer.shared.render(table, sourceLine: sourceLine, availableCharWidth: availableCharWidth)
         builder.append(renderedTable)
     }
 
