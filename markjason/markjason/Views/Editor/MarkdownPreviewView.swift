@@ -245,6 +245,10 @@ struct MarkdownRenderedText: NSViewRepresentable {
     }
 
     class Coordinator {
+        private static let pdfPageSize = NSSize(width: 595, height: 842)
+        private static let pdfPageMargin: CGFloat = 62.5
+        private static let pdfPrintableWidth = pdfPageSize.width - (pdfPageMargin * 2)
+
         weak var textView: DoubleClickTextView?
         weak var scrollView: NSScrollView?
         var documentId: UUID?
@@ -260,7 +264,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private var frameObserver: NSObjectProtocol?
         private var findSelectionObserver: NSObjectProtocol?
         private var findHighlightObserver: NSObjectProtocol?
-        private var copyAsImageObserver: NSObjectProtocol?
+        private var shareAsPDFObserver: NSObjectProtocol?
         private var focusEditorObserver: NSObjectProtocol?
         private var lastFindRanges: [NSRange] = []
         private var lastFindIndex: Int = 0
@@ -279,7 +283,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
             if let observer = findHighlightObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
-            if let observer = copyAsImageObserver {
+            if let observer = shareAsPDFObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
             if let observer = scrollPositionObserver {
@@ -466,16 +470,16 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 textView.applyFindHighlights(ranges: ranges, currentIndex: currentIndex)
             }
 
-            // Observer for Copy as Image
-            copyAsImageObserver = NotificationCenter.default.addObserver(
-                forName: .copyPreviewAsImage,
+            // Observer for Share as PDF
+            shareAsPDFObserver = NotificationCenter.default.addObserver(
+                forName: .sharePreviewAsPDF,
                 object: nil,
                 queue: .main
             ) { [weak self] notification in
                 guard let self = self,
                       let docId = notification.object as? UUID,
                       docId == self.documentId else { return }
-                self.copyAsImage()
+                self.shareAsPDF()
             }
 
             // Observer for heading clicks in read mode
@@ -487,90 +491,138 @@ struct MarkdownRenderedText: NSViewRepresentable {
                       docId == self.documentId,
                       let sourceLine = notification.userInfo?["sourceLine"] as? Int else { return }
                 let offset = notification.userInfo?["offsetWithinLine"] as? CGFloat ?? 0
-                self.scrollToAnchor((sourceLine: sourceLine, offsetWithinLine: offset))
-            }
-        }
-
-        private func copyAsImage() {
-            guard let textView = textView,
-                  let window = textView.window,
-                  !textView.isHiddenOrHasHiddenAncestor else {
-                showFeedback("Preview not ready", isError: true)
-                return
-            }
-
-            // 1. Calculate capture rect
-            let captureHeight = min(textView.bounds.height, 10_000)
-            let wasTruncated = textView.bounds.height > 10_000
-
-            guard captureHeight > 0 else {
-                showFeedback("Nothing to copy", isError: true)
-                return
-            }
-
-            let captureWidth = textView.bounds.width
-            let captureRect = CGRect(
-                x: 0,
-                y: 0,
-                width: captureWidth,
-                height: captureHeight
-            )
-
-            // 2. Store state to restore later
-            let savedSelection = textView.selectedRanges
-            let wasFirstResponder = window.firstResponder === textView
-
-            // 3. Clear selection and resign first responder (prevents caret)
-            textView.setSelectedRange(NSRange(location: 0, length: 0))
-            if wasFirstResponder {
-                window.makeFirstResponder(nil)
-            }
-
-            // 4. Clear find highlights (temporary attributes)
-            if let layoutManager = textView.layoutManager,
-               let textStorage = textView.textStorage {
-                let fullRange = NSRange(location: 0, length: textStorage.length)
-                layoutManager.removeTemporaryAttribute(.backgroundColor, forCharacterRange: fullRange)
-            }
-
-            // 5. Capture to bitmap (AppKit handles flipped coordinates)
-            guard let bitmapRep = textView.bitmapImageRepForCachingDisplay(in: captureRect) else {
-                restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
-                showFeedback("Capture failed", isError: true)
-                return
-            }
-
-            bitmapRep.size = captureRect.size
-            textView.cacheDisplay(in: captureRect, to: bitmapRep)
-
-            // 6. Restore state
-            restoreState(selection: savedSelection, firstResponder: wasFirstResponder, textView: textView, window: window)
-
-            // 7. Copy to clipboard as PNG
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-
-            if let pngData = bitmapRep.representation(using: .png, properties: [:]) {
-                pasteboard.setData(pngData, forType: .png)
-
-                if wasTruncated {
-                    showFeedback("Copied (large doc truncated)")
-                } else {
-                    showFeedback("Copied as image")
+                Task { @MainActor [weak self] in
+                    self?.scrollToAnchor((sourceLine: sourceLine, offsetWithinLine: offset))
                 }
-            } else {
-                showFeedback("Failed to create image", isError: true)
             }
         }
 
-        private func restoreState(selection: [NSValue], firstResponder: Bool, textView: NSTextView, window: NSWindow) {
-            textView.selectedRanges = selection
-            if firstResponder {
-                window.makeFirstResponder(textView)
+        private func shareAsPDF() {
+            let markdown = lastMarkdown
+            guard !markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                showFeedback("Nothing to share", isError: true)
+                return
             }
-            if let textView = textView as? DoubleClickTextView, !lastFindRanges.isEmpty {
-                textView.applyFindHighlights(ranges: lastFindRanges, currentIndex: lastFindIndex)
+
+            let documentTitle = currentDocumentTitle()
+
+            Task { [documentTitle, markdown] in
+                guard let archivedRendered = try? Self.archiveRenderedMarkdown(markdown) else {
+                    await MainActor.run { [weak self] in
+                        self?.showFeedback("Failed to render PDF", isError: true)
+                    }
+                    return
+                }
+
+                await MainActor.run { [weak self] in
+                    guard let self = self else { return }
+                    guard let view = self.textView,
+                          view.window != nil else {
+                        self.showFeedback("Preview not ready", isError: true)
+                        return
+                    }
+
+                    guard let rendered = try? Self.unarchiveRenderedMarkdown(archivedRendered),
+                          let tempURL = try? self.exportPDF(rendered: rendered, documentTitle: documentTitle) else {
+                        self.showFeedback("Failed to create PDF", isError: true)
+                        return
+                    }
+
+                    let visibleRect = view.visibleRect.isEmpty ? view.bounds : view.visibleRect
+                    let anchorRect = NSRect(x: visibleRect.minX, y: visibleRect.minY, width: 1, height: 1)
+                    let picker = NSSharingServicePicker(items: [tempURL])
+                    picker.show(relativeTo: anchorRect, of: view, preferredEdge: .minY)
+                }
             }
+        }
+
+        private func currentDocumentTitle() -> String {
+            guard let documentId,
+                  let document = DocumentManager.shared.document(byId: documentId),
+                  let url = document.url else {
+                return "document"
+            }
+
+            return url.deletingPathExtension().lastPathComponent
+        }
+
+        private static func archiveRenderedMarkdown(_ markdown: String) throws -> Data {
+            let rendered = MarkdownRenderer.shared.render(markdown)
+            return try NSKeyedArchiver.archivedData(withRootObject: rendered, requiringSecureCoding: true)
+        }
+
+        private static func unarchiveRenderedMarkdown(_ data: Data) throws -> NSAttributedString {
+            guard let rendered = try NSKeyedUnarchiver.unarchivedObject(ofClass: NSAttributedString.self, from: data) else {
+                throw CocoaError(.coderReadCorrupt)
+            }
+            return rendered
+        }
+
+        @MainActor
+        private func exportPDF(rendered: NSAttributedString, documentTitle: String) throws -> URL {
+            let tempURL = makeTemporaryPDFURL(documentTitle: documentTitle)
+
+            let printInfo = NSPrintInfo()
+            printInfo.paperSize = Self.pdfPageSize
+            printInfo.leftMargin = Self.pdfPageMargin
+            printInfo.rightMargin = Self.pdfPageMargin
+            printInfo.topMargin = Self.pdfPageMargin
+            printInfo.bottomMargin = Self.pdfPageMargin
+            printInfo.horizontalPagination = .fit
+            printInfo.verticalPagination = .automatic
+            printInfo.isHorizontallyCentered = false
+            printInfo.isVerticallyCentered = false
+            printInfo.jobDisposition = .save
+            printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = tempURL
+
+            let didExport = autoreleasepool { () -> Bool in
+                let offscreen = NSTextView(frame: NSRect(x: 0, y: 0, width: Self.pdfPrintableWidth, height: 1))
+                offscreen.minSize = NSSize(width: Self.pdfPrintableWidth, height: 0)
+                offscreen.maxSize = NSSize(width: Self.pdfPrintableWidth, height: CGFloat.greatestFiniteMagnitude)
+                offscreen.isVerticallyResizable = true
+                offscreen.isHorizontallyResizable = false
+                offscreen.drawsBackground = true
+                offscreen.backgroundColor = Theme.readModeBackgroundColor.nsColor
+                offscreen.textContainerInset = .zero
+                offscreen.textContainer?.containerSize = NSSize(
+                    width: Self.pdfPrintableWidth,
+                    height: CGFloat.greatestFiniteMagnitude
+                )
+                offscreen.textContainer?.widthTracksTextView = true
+                offscreen.textContainer?.heightTracksTextView = false
+                offscreen.textStorage?.setAttributedString(rendered)
+                offscreen.sizeToFit()
+
+                let operation = NSPrintOperation(view: offscreen, printInfo: printInfo)
+                operation.showsPrintPanel = false
+                operation.showsProgressPanel = false
+                return operation.run()
+            }
+
+            guard didExport, FileManager.default.fileExists(atPath: tempURL.path) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+
+            return tempURL
+        }
+
+        private func makeTemporaryPDFURL(documentTitle: String) -> URL {
+            let safeTitle = sanitizedFilename(documentTitle)
+            let uniqueSuffix = String(UUID().uuidString.prefix(8))
+            return FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(safeTitle)-\(uniqueSuffix)")
+                .appendingPathExtension("pdf")
+        }
+
+        private func sanitizedFilename(_ filename: String) -> String {
+            let invalidCharacters = CharacterSet(charactersIn: "/:\\\n\r\t")
+                .union(.controlCharacters)
+            let cleaned = filename
+                .components(separatedBy: invalidCharacters)
+                .joined(separator: "-")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+
+            return cleaned.isEmpty ? "document" : cleaned
         }
 
         private func showFeedback(_ message: String, isError: Bool = false) {
