@@ -70,15 +70,14 @@ struct MarkjasonApp: App {
 
                 Button("Export as PDF...") {
                     if let doc = documentManager.selectedDocument,
-                       doc.documentType == .markdown,
-                       doc.isRenderMode {
+                       doc.documentType == .markdown {
                         NotificationCenter.default.post(name: .sharePreviewAsPDF, object: doc.id)
                     }
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 .disabled({
                     guard let doc = documentManager.selectedDocument else { return true }
-                    return !(doc.documentType == .markdown && doc.isRenderMode)
+                    return doc.documentType != .markdown
                 }())
             }
 

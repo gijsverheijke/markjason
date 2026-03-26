@@ -65,6 +65,7 @@
 		AAA00001073 /* KeyboardShortcutsGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002073 /* KeyboardShortcutsGuideView.swift */; };
 		AAA00001074 /* HelpSidepanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002074 /* HelpSidepanelView.swift */; };
 		AAA00001100 /* UnsavedChangesDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002100 /* UnsavedChangesDialog.swift */; };
+		AAA00001101 /* PDFExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002101 /* PDFExporter.swift */; };
 		AAA0000F001 /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA0000F002 /* ButtonStyles.swift */; };
 		AAA0000G001 /* FileTypeHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA0000G002 /* FileTypeHelper.swift */; };
 		AAA193B0A18103 /* JSONReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62102 /* JSONReadView.swift */; };
@@ -181,6 +182,7 @@
 		AAA00002073 /* KeyboardShortcutsGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcutsGuideView.swift; sourceTree = "<group>"; };
 		AAA00002074 /* HelpSidepanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpSidepanelView.swift; sourceTree = "<group>"; };
 		AAA00002100 /* UnsavedChangesDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsavedChangesDialog.swift; sourceTree = "<group>"; };
+		AAA00002101 /* PDFExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFExporter.swift; sourceTree = "<group>"; };
 		AAA0000F002 /* ButtonStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonStyles.swift; sourceTree = "<group>"; };
 		AAA0000G002 /* FileTypeHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeHelper.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
@@ -375,6 +377,7 @@
 				AAAFLDWAT002 /* FolderWatcherService.swift */,
 				AAABLKQLM002 /* BlockquoteLayoutManager.swift */,
 				AAAHEX002 /* HeadingExtractor.swift */,
+				AAA00002101 /* PDFExporter.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -762,6 +765,7 @@
 				AAA00001070 /* FileNamingState.swift in Sources */,
 				AAA00001071 /* FileNamingDialog.swift in Sources */,
 				AAA00001100 /* UnsavedChangesDialog.swift in Sources */,
+				AAA00001101 /* PDFExporter.swift in Sources */,
 				AAA00001072 /* MarkdownSyntaxGuideView.swift in Sources */,
 				AAA00001073 /* KeyboardShortcutsGuideView.swift in Sources */,
 				AAA00001074 /* HelpSidepanelView.swift in Sources */,

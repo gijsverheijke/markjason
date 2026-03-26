@@ -362,6 +362,12 @@ struct DocumentEditorView: View {
 
     var body: some View {
         mainContent()
+            .onReceive(NotificationCenter.default.publisher(for: .sharePreviewAsPDF)) { notification in
+                guard let docId = notification.object as? UUID,
+                      docId == document.id,
+                      document.documentType == .markdown else { return }
+                handleExportPDF()
+            }
     }
 
     @ViewBuilder
@@ -682,6 +688,42 @@ struct DocumentEditorView: View {
                 initialScrollPercentage: needsScrollRestore ? document.scrollPercentage : nil
             )
             .background(Theme.editorBackgroundColor)
+        }
+    }
+
+    private func handleExportPDF() {
+        let markdown = document.text
+        guard !markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            NotificationCenter.default.post(
+                name: .showCopyFeedback, object: document.id,
+                userInfo: ["message": "Nothing to export", "isError": true]
+            )
+            return
+        }
+
+        let title = document.url?.deletingPathExtension().lastPathComponent ?? "document"
+        let docId = document.id
+
+        Task {
+            do {
+                let tempURL = try await PDFExporter.createPDF(markdown: markdown, documentTitle: title)
+                await MainActor.run {
+                    guard let contentView = NSApp.keyWindow?.contentView else { return }
+                    let anchor = NSRect(
+                        x: contentView.bounds.midX, y: contentView.bounds.midY,
+                        width: 1, height: 1
+                    )
+                    let picker = NSSharingServicePicker(items: [tempURL])
+                    picker.show(relativeTo: anchor, of: contentView, preferredEdge: .minY)
+                }
+            } catch {
+                await MainActor.run {
+                    NotificationCenter.default.post(
+                        name: .showCopyFeedback, object: docId,
+                        userInfo: ["message": "Failed to create PDF", "isError": true]
+                    )
+                }
+            }
         }
     }
 
