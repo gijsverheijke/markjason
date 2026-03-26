@@ -335,7 +335,6 @@ struct KeyboardShortcutsContent: View {
                     ShortcutItem(keys: "⌘\\", description: "Toggle sidebar"),
                     ShortcutItem(keys: "⇧⌘I", description: "File info & token count"),
                     ShortcutItem(keys: "⌘⇧M", description: "Markdown Syntax Guide"),
-                    ShortcutItem(keys: "⇧⌘C", description: "Share as PDF (read mode)"),
                 ]
             )
 
@@ -348,6 +347,7 @@ struct KeyboardShortcutsContent: View {
                     ShortcutItem(keys: "⌘O", description: "Open file"),
                     ShortcutItem(keys: "⌘S", description: "Save"),
                     ShortcutItem(keys: "⌘⇧S", description: "Save As..."),
+                    ShortcutItem(keys: "⇧⌘E", description: "Export as PDF (read mode)"),
                 ]
             )
         }

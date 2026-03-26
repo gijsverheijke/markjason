@@ -65,22 +65,66 @@ struct MarkjasonApp: App {
                     }
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
+
+                Divider()
+
+                Button("Export as PDF...") {
+                    if let doc = documentManager.selectedDocument,
+                       doc.documentType == .markdown,
+                       doc.isRenderMode {
+                        NotificationCenter.default.post(name: .sharePreviewAsPDF, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled({
+                    guard let doc = documentManager.selectedDocument else { return true }
+                    return !(doc.documentType == .markdown && doc.isRenderMode)
+                }())
             }
 
             CommandGroup(after: .sidebar) {
+                // View
                 Button("Toggle Sidebar") {
                     NotificationCenter.default.post(name: .toggleSidebar, object: nil)
                 }
                 .keyboardShortcut("0", modifiers: .command)
 
-                Divider()
-
-                Button("Close Tab") {
+                Button("Toggle Read Mode") {
                     if let doc = documentManager.selectedDocument {
-                        documentManager.closeDocument(id: doc.id)
+                        if doc.documentType == .markdown {
+                            withAnimation(Theme.quickAnimation) {
+                                doc.toggleRenderMode()
+                            }
+                        } else if doc.documentType == .json {
+                            NotificationCenter.default.post(name: .toggleJSONReadMode, object: doc.id)
+                        } else if doc.documentType == .env {
+                            NotificationCenter.default.post(name: .toggleEnvReadMode, object: doc.id)
+                        }
                     }
                 }
-                .keyboardShortcut("w", modifiers: .command)
+                .keyboardShortcut("e", modifiers: .command)
+                .disabled(documentManager.selectedDocument == nil)
+
+                Button("Document Outline") {
+                    NotificationCenter.default.post(name: .toggleOutline, object: nil)
+                }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+
+                Divider()
+
+                // Document
+                Button("Find...") {
+                    if let doc = documentManager.selectedDocument {
+                        NotificationCenter.default.post(name: .showFind, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(documentManager.selectedDocument == nil)
+
+                Button("Quick Open...") {
+                    NotificationCenter.default.post(name: .toggleSearchOverlay, object: nil)
+                }
+                .keyboardShortcut("k", modifiers: .command)
 
                 Button("Rename...") {
                     if let doc = documentManager.selectedDocument, doc.url != nil {
@@ -116,67 +160,13 @@ struct MarkjasonApp: App {
 
                 Divider()
 
-                Button("Toggle Read Mode") {
+                // Tab navigation
+                Button("Close Tab") {
                     if let doc = documentManager.selectedDocument {
-                        if doc.documentType == .markdown {
-                            withAnimation(Theme.quickAnimation) {
-                                doc.toggleRenderMode()
-                            }
-                        } else if doc.documentType == .json {
-                            NotificationCenter.default.post(name: .toggleJSONReadMode, object: doc.id)
-                        } else if doc.documentType == .env {
-                            NotificationCenter.default.post(name: .toggleEnvReadMode, object: doc.id)
-                        }
+                        documentManager.closeDocument(id: doc.id)
                     }
                 }
-                .keyboardShortcut("e", modifiers: .command)
-                .disabled(documentManager.selectedDocument == nil)
-
-                Button("Share as PDF") {
-                    if let doc = documentManager.selectedDocument,
-                       doc.documentType == .markdown,
-                       doc.isRenderMode {
-                        NotificationCenter.default.post(name: .sharePreviewAsPDF, object: doc.id)
-                    }
-                }
-                .keyboardShortcut("c", modifiers: [.command, .shift])
-                .disabled({
-                    guard let doc = documentManager.selectedDocument else { return true }
-                    return !(doc.documentType == .markdown && doc.isRenderMode)
-                }())
-
-                Button("Jump to JSON Error") {
-                    if let doc = documentManager.selectedDocument,
-                       doc.documentType == .json {
-                        NotificationCenter.default.post(name: .jumpToJSONError, object: doc.id)
-                    }
-                }
-                .keyboardShortcut("j", modifiers: [.command, .option])
-                .disabled(documentManager.selectedDocument?.documentType != .json)
-
-                Button("Sort JSON Keys") {
-                    if let doc = documentManager.selectedDocument,
-                       doc.documentType == .json {
-                        NotificationCenter.default.post(name: .sortJSONKeys, object: doc.id)
-                    }
-                }
-                .keyboardShortcut("k", modifiers: [.command, .shift])
-                .disabled(documentManager.selectedDocument?.documentType != .json)
-
-                Button("Find...") {
-                    if let doc = documentManager.selectedDocument {
-                        NotificationCenter.default.post(name: .showFind, object: doc.id)
-                    }
-                }
-                .keyboardShortcut("f", modifiers: .command)
-                .disabled(documentManager.selectedDocument == nil)
-
-                Button("Quick Open...") {
-                    NotificationCenter.default.post(name: .toggleSearchOverlay, object: nil)
-                }
-                .keyboardShortcut("k", modifiers: .command)
-
-                Divider()
+                .keyboardShortcut("w", modifiers: .command)
 
                 Button("Next Tab") {
                     documentManager.selectNextTab()
@@ -197,6 +187,27 @@ struct MarkjasonApp: App {
                     }
                     .keyboardShortcut(KeyEquivalent(Character("\(index)")), modifiers: .command)
                 }
+
+                Divider()
+
+                // JSON-specific
+                Button("Jump to JSON Error") {
+                    if let doc = documentManager.selectedDocument,
+                       doc.documentType == .json {
+                        NotificationCenter.default.post(name: .jumpToJSONError, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("j", modifiers: [.command, .option])
+                .disabled(documentManager.selectedDocument?.documentType != .json)
+
+                Button("Sort JSON Keys") {
+                    if let doc = documentManager.selectedDocument,
+                       doc.documentType == .json {
+                        NotificationCenter.default.post(name: .sortJSONKeys, object: doc.id)
+                    }
+                }
+                .keyboardShortcut("k", modifiers: [.command, .shift])
+                .disabled(documentManager.selectedDocument?.documentType != .json)
             }
 
             CommandGroup(replacing: .help) {
