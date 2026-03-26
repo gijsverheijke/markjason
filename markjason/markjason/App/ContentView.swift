@@ -480,12 +480,14 @@ struct DocumentEditorView: View {
                 let textToSave = document.text
                 docRef.saveVersion += 1
                 let capturedVersion = docRef.saveVersion
+                FileWatcherService.shared.beginInternalSave(documentId: docRef.id)
                 // Delay slightly to allow the spinner animation to render, then write off main
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                     docRef.saveQueue.async {
                         do {
                             try textToSave.write(to: url, atomically: true, encoding: .utf8)
                             DispatchQueue.main.async {
+                                FileWatcherService.shared.endInternalSave(documentId: docRef.id)
                                 guard docRef.saveVersion == capturedVersion else {
                                     svcRef.savingComplete()
                                     return
@@ -499,6 +501,7 @@ struct DocumentEditorView: View {
                             }
                         } catch {
                             DispatchQueue.main.async {
+                                FileWatcherService.shared.endInternalSave(documentId: docRef.id)
                                 docRef.hasUnsavedChanges = true
                                 svcRef.savingComplete()
                             }
@@ -730,10 +733,12 @@ struct DocumentEditorView: View {
             autoSaveService.documentDidChange {
                 docRef.saveVersion += 1
                 let capturedVersion = docRef.saveVersion
+                FileWatcherService.shared.beginInternalSave(documentId: docRef.id)
                 docRef.saveQueue.async {
                     do {
                         try newText.write(to: url, atomically: true, encoding: .utf8)
                         DispatchQueue.main.async {
+                            FileWatcherService.shared.endInternalSave(documentId: docRef.id)
                             guard docRef.saveVersion == capturedVersion else {
                                 svcRef.savingComplete()
                                 return
@@ -747,6 +752,7 @@ struct DocumentEditorView: View {
                         }
                     } catch {
                         DispatchQueue.main.async {
+                            FileWatcherService.shared.endInternalSave(documentId: docRef.id)
                             docRef.hasUnsavedChanges = true
                             svcRef.savingComplete()
                         }

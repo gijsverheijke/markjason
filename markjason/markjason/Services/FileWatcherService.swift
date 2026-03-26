@@ -23,15 +23,9 @@ class FileWatcherService {
         savingDocuments.insert(documentId)
     }
     
-    /// Mark internal save as complete — keeps suppression for a brief cooldown
-    /// to cover the restartWatcher delay after atomic (rename-based) saves
+    /// Mark internal save as complete
     func endInternalSave(documentId: UUID) {
-        // Don't remove immediately — the atomic write's rename event triggers
-        // restartWatcher after 0.1s, which creates a new DispatchSource that
-        // may fire immediately. Keep suppressed for 0.5s to cover this window.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            self?.savingDocuments.remove(documentId)
-        }
+        savingDocuments.remove(documentId)
     }
 
     /// Start watching the specified document's file for changes.
