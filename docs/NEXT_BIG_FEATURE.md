@@ -83,13 +83,25 @@ Three potential directions for the next major feature. Each builds on markjason'
 
 ## Recommendation
 
-**Ship order if doing all three:** Agent Bridge → Remote Editing → Terminal (maybe never)
+~~**Ship order if doing all three:** Agent Bridge → Remote Editing → Terminal (maybe never)~~
 
-Agent Bridge is the most spec-ready and most differentiated. Remote editing layers naturally on top of it (the CLI/hook system works over a network). Terminal is the riskiest and least aligned with markjason's identity.
+### Decision (2026-03-25): Fork cmux
 
-But remote editing has a clear, underserved audience (OpenClaw users) that could drive adoption. Worth exploring Approach C (companion agent) which would naturally emerge from the Agent Bridge CLI work.
+**All three options collapse into one move:** fork cmux (manaflow-ai/cmux), merge markjason's editor into it as a panel type, go open source under AGPL.
+
+- **Terminal:** Done. cmux IS a Ghostty-powered terminal multiplexer.
+- **Agent Bridge:** Builds on cmux's existing Unix socket API + markjason's file watching.
+- **Remote Editing:** Future phase, not blocked by this decision.
+
+See **`PLAN_CMUX_FORK.md`** for the full plan.
+
+Key factors:
+- Ghostty is MIT licensed — fork freely
+- cmux is AGPL — our fork must also be AGPL, which is fine (markjason is not a business)
+- cmux has 206K lines of battle-tested Swift we'd otherwise reimplement
+- An actual markjason user already runs cmux + markjason + lazygit + yazi — this merges their workflow
 
 ---
 
 *Created: 2026-03-16*
-*Decision: TBD*
+*Decision: Fork cmux (2026-03-25)*

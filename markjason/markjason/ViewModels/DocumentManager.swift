@@ -567,62 +567,50 @@ class DocumentManager {
     }
 
     /// The single centralized method for writing document content to disk.
-    /// Handles: watcher suppression, background write, version gating, tracking update, error handling.
-    /// completion is called on main queue with success/failure.
-    func writeDocument(id: UUID, to url: URL? = nil, closeAfter: Bool = false, completion: ((Bool) -> Void)? = nil) {
+    /// Synchronous on main thread — watcher also fires on main, so the entire
+    /// begin → write → updateTracking → end sequence is atomic from its perspective.
+    /// No race conditions possible.
+    @discardableResult
+    func writeDocument(id: UUID, to url: URL? = nil, closeAfter: Bool = false, completion: ((Bool) -> Void)? = nil) -> Bool {
         guard let document = document(byId: id) else {
             completion?(false)
-            return
+            return false
         }
         guard let targetURL = url ?? document.url else {
-            // No URL — trigger save-as panel
             saveDocumentAs(id: id)
             completion?(false)
-            return
+            return false
         }
 
         let textToSave = document.text
-        document.saveVersion += 1
-        let capturedVersion = document.saveVersion
         FileWatcherService.shared.beginInternalSave(documentId: id)
 
-        document.saveQueue.async { [weak self] in
-            do {
-                try textToSave.write(to: targetURL, atomically: true, encoding: .utf8)
-                DispatchQueue.main.async {
-                    defer {
-                        if closeAfter { self?.forceCloseDocument(id: id) }
-                        completion?(true)
-                    }
-                    guard document.saveVersion == capturedVersion else {
-                        // Stale save — still update tracking since file DID change
-                        self?.updateFileTracking(for: document)
-                        FileWatcherService.shared.endInternalSave(documentId: id)
-                        return
-                    }
-                    if url != nil {
-                        document.url = targetURL
-                        // Retarget watcher to new file
-                        FileWatcherService.shared.startWatching(document: document)
-                    }
-                    document.hasUnsavedChanges = false
-                    if document.text == textToSave {
-                        document.originalHash = textToSave.hashValue
-                    }
-                    self?.updateFileTracking(for: document)  // BEFORE ending suppression
-                    FileWatcherService.shared.endInternalSave(documentId: id)
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    document.hasUnsavedChanges = true
-                    FileWatcherService.shared.endInternalSave(documentId: id)
-                    if !closeAfter {
-                        self?.showSaveError(error, for: targetURL)
-                    }
-                    if closeAfter { self?.forceCloseDocument(id: id) }
-                    completion?(false)
-                }
+        do {
+            try textToSave.write(to: targetURL, atomically: true, encoding: .utf8)
+
+            if url != nil {
+                document.url = targetURL
+                FileWatcherService.shared.startWatching(document: document)
             }
+            document.hasUnsavedChanges = false
+            if document.text == textToSave {
+                document.originalHash = textToSave.hashValue
+            }
+            updateFileTracking(for: document)
+            FileWatcherService.shared.endInternalSave(documentId: id)
+
+            if closeAfter { forceCloseDocument(id: id) }
+            completion?(true)
+            return true
+        } catch {
+            document.hasUnsavedChanges = true
+            FileWatcherService.shared.endInternalSave(documentId: id)
+            if !closeAfter {
+                showSaveError(error, for: targetURL)
+            }
+            if closeAfter { forceCloseDocument(id: id) }
+            completion?(false)
+            return false
         }
     }
 
@@ -825,15 +813,9 @@ class OpenDocument: Identifiable {
         return count
     }
 
-    /// Serial queue for serialized background writes — prevents stale saves from overwriting newer content
-    @ObservationIgnored let saveQueue: DispatchQueue
-    /// Monotonically-increasing version incremented before every save; checked after write to skip stale state updates
-    @ObservationIgnored var saveVersion: Int = 0
-
     init(url: URL?, text: String, documentType: DocumentType) {
         let id = UUID()
         self.id = id
-        self.saveQueue = DispatchQueue(label: "com.markjason.save.\(id.uuidString)", qos: .userInitiated)
         self.url = url
         self.text = text
         self.documentType = documentType
