@@ -2,6 +2,7 @@ import AppKit
 
 extension NSAttributedString.Key {
     static let isBlockquote = NSAttributedString.Key("isBlockquote")
+    static let codeBlockBackground = NSAttributedString.Key("codeBlockBackground")
 }
 
 /// Rendering context determines color palette and typography.

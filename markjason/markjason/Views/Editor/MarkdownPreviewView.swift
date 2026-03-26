@@ -590,7 +590,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
             printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = tempURL
 
             let didExport = autoreleasepool { () -> Bool in
-                let offscreen = NSTextView(frame: NSRect(x: 0, y: 0, width: Self.pdfPrintableWidth, height: 1))
+                let offscreen = PDFTextView(frame: NSRect(x: 0, y: 0, width: Self.pdfPrintableWidth, height: 1))
                 offscreen.minSize = NSSize(width: Self.pdfPrintableWidth, height: 0)
                 offscreen.maxSize = NSSize(width: Self.pdfPrintableWidth, height: CGFloat.greatestFiniteMagnitude)
                 offscreen.isVerticallyResizable = true
@@ -605,6 +605,17 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 offscreen.textContainer?.widthTracksTextView = true
                 offscreen.textContainer?.heightTracksTextView = false
                 offscreen.textStorage?.setAttributedString(rendered)
+
+                // Scan for code block background ranges marked by AttributedStringBuilder
+                var codeBlockRanges: [(NSRange, NSColor)] = []
+                let fullRange = NSRange(location: 0, length: rendered.length)
+                rendered.enumerateAttribute(.codeBlockBackground, in: fullRange, options: []) { value, range, _ in
+                    if let color = value as? NSColor {
+                        codeBlockRanges.append((range, color))
+                    }
+                }
+                offscreen.codeBlockRanges = codeBlockRanges
+
                 offscreen.sizeToFit()
 
                 let operation = NSPrintOperation(view: offscreen, printInfo: printInfo)
@@ -774,6 +785,34 @@ struct MarkdownRenderedText: NSViewRepresentable {
             let targetY = lineRect.origin.y + (lineRect.height * anchor.offsetWithinLine) + inset.height + 1
             textView.scroll(NSPoint(x: 0, y: targetY))
         }
+    }
+}
+
+/// NSTextView subclass that draws code block backgrounds as continuous rectangles.
+/// Used only for PDF export — NSTextBlock.backgroundColor and .backgroundColor both
+/// fail to render in NSPrintOperation output.
+class PDFTextView: NSTextView {
+    var codeBlockRanges: [(NSRange, NSColor)] = []
+
+    override func draw(_ rect: NSRect) {
+        guard let layoutManager = self.layoutManager,
+              let textContainer = self.textContainer else {
+            super.draw(rect)
+            return
+        }
+        for (range, color) in codeBlockRanges {
+            let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            let boundingRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: textContainer)
+            let bgRect = NSRect(
+                x: 0,
+                y: boundingRect.origin.y - 6,
+                width: textContainer.containerSize.width,
+                height: boundingRect.size.height + 12
+            )
+            color.setFill()
+            bgRect.fill()
+        }
+        super.draw(rect)
     }
 }
 

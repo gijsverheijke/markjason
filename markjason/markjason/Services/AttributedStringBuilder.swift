@@ -99,15 +99,11 @@ final class AttributedStringBuilder {
         var codeAttrs = pool.codeBlockAttributes
         codeAttrs[.sourceLineNumber] = sourceLine
 
-        // PDF: use NSTextBlock for continuous code block background
-        // (NSAttributedString .backgroundColor renders per-line stripes in PDF)
+        // PDF: use custom attribute for code block background drawing
+        // NSTextBlock.backgroundColor and .backgroundColor both fail in PDF output.
+        // PDFTextView reads .codeBlockBackground to draw continuous rects in draw(_:).
         if pool.isPDF {
-            let textBlock = NSTextBlock()
-            textBlock.backgroundColor = pool.codeBackgroundColor
-            textBlock.setContentWidth(100, type: .percentageValueType)
-            let paraStyle = pool.codeBlockParagraphStyle.mutableCopy() as! NSMutableParagraphStyle
-            paraStyle.textBlocks = [textBlock]
-            codeAttrs[.paragraphStyle] = paraStyle
+            codeAttrs[.codeBlockBackground] = pool.codeBackgroundColor
             codeAttrs.removeValue(forKey: .backgroundColor)
         }
 
