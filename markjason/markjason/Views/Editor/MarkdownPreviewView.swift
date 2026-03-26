@@ -794,6 +794,25 @@ struct MarkdownRenderedText: NSViewRepresentable {
 class PDFTextView: NSTextView {
     var codeBlockRanges: [(NSRange, NSColor)] = []
 
+    override func drawPageBorder(with borderSize: NSSize) {
+        let footerY: CGFloat = 20
+        let iconSize: CGFloat = 14
+        let leftMargin: CGFloat = 62.5
+
+        if let appIcon = NSImage(named: "AppIcon") {
+            let iconRect = NSRect(x: leftMargin, y: footerY - iconSize + 2, width: iconSize, height: iconSize)
+            appIcon.draw(in: iconRect, from: .zero, operation: .sourceOver, fraction: 0.5)
+        }
+
+        let footerText = "Created with markjason"
+        let footerAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 8.5, weight: .regular),
+            .foregroundColor: NSColor(red: 0.55, green: 0.55, blue: 0.55, alpha: 1)
+        ]
+        let textPoint = NSPoint(x: leftMargin + iconSize + 4, y: footerY - 10)
+        footerText.draw(at: textPoint, withAttributes: footerAttrs)
+    }
+
     override func draw(_ rect: NSRect) {
         guard let layoutManager = self.layoutManager,
               let textContainer = self.textContainer else {
