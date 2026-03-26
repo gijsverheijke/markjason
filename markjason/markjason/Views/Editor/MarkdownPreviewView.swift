@@ -258,6 +258,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         var needsInitialFadeIn: Bool = false
         var additionalTopInset: CGFloat = 0
         var renderedText: Binding<String>?
+        var lastAvailableCharWidth: Int = 95
         private var renderTask: Task<Void, Never>?
         private var scrollCaptureObserver: NSObjectProtocol?
         private var scrollPositionObserver: NSObjectProtocol?
@@ -296,17 +297,30 @@ struct MarkdownRenderedText: NSViewRepresentable {
         
         func updateMarginsForWidth(_ width: CGFloat) {
             guard let textView = textView else { return }
-            
+
             // Calculate margins: crisp transition at max content width (700px)
             // Remove the width * 0.7 intermediate behavior - either wide enough or not
             let targetContentWidth = Theme.maxContentWidth
             let horizontalMargin = max(80, (width - targetContentWidth) / 2)
             // Comfortable top margin for reading
             let verticalMargin: CGFloat = 80 + additionalTopInset
-            
+
             let newInset = NSSize(width: horizontalMargin, height: verticalMargin)
             if textView.textContainerInset != newInset {
                 textView.textContainerInset = newInset
+            }
+
+            // Compute available character width for table rendering.
+            // 14pt iAWriterMonoS-Regular measures ~8.4px per character.
+            let monoCharWidth: CGFloat = 8.4
+            let availablePixels = width - 2 * horizontalMargin
+            let newCharWidth = max(40, Int(availablePixels / monoCharWidth))
+
+            if abs(newCharWidth - lastAvailableCharWidth) > 2 {
+                lastAvailableCharWidth = newCharWidth
+                if !lastMarkdown.isEmpty {
+                    scheduleRender(markdown: lastMarkdown, restoreScroll: false)
+                }
             }
         }
 
@@ -641,14 +655,15 @@ struct MarkdownRenderedText: NSViewRepresentable {
 
             renderTask?.cancel()
 
+            let charWidth = lastAvailableCharWidth
             renderTask = Task { [weak self] in
                 guard !Task.isCancelled else { return }
-                
+
                 // Heavy rendering happens OFF main thread
-                let rendered = MarkdownRenderer.shared.render(markdown)
-                
+                let rendered = MarkdownRenderer.shared.render(markdown, availableCharWidth: charWidth)
+
                 guard !Task.isCancelled else { return }
-                
+
                 // Only UI updates on main thread
                 // Note: nonisolated(unsafe) needed because NSAttributedString is non-Sendable
                 nonisolated(unsafe) let sendableRendered = rendered
