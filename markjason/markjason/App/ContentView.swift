@@ -473,40 +473,14 @@ struct DocumentEditorView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .autoSaveEnabled)) { _ in
             // When auto-save is toggled ON, trigger immediate save if there are unsaved changes
-            if document.hasUnsavedChanges, let url = document.url {
+            if document.hasUnsavedChanges, document.url != nil {
                 autoSaveService.isSaving = true
                 let docRef = document
                 let svcRef = autoSaveService
-                let textToSave = document.text
-                docRef.saveVersion += 1
-                let capturedVersion = docRef.saveVersion
-                FileWatcherService.shared.beginInternalSave(documentId: docRef.id)
-                // Delay slightly to allow the spinner animation to render, then write off main
+                // Delay slightly to allow the spinner animation to render
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    docRef.saveQueue.async {
-                        do {
-                            try textToSave.write(to: url, atomically: true, encoding: .utf8)
-                            DispatchQueue.main.async {
-                                FileWatcherService.shared.endInternalSave(documentId: docRef.id)
-                                guard docRef.saveVersion == capturedVersion else {
-                                    svcRef.savingComplete()
-                                    return
-                                }
-                                docRef.hasUnsavedChanges = false
-                                if docRef.text == textToSave {
-                                    docRef.originalHash = textToSave.hashValue
-                                }
-                                DocumentManager.shared.updateFileTracking(for: docRef)
-                                svcRef.savingComplete()
-                            }
-                        } catch {
-                            DispatchQueue.main.async {
-                                FileWatcherService.shared.endInternalSave(documentId: docRef.id)
-                                docRef.hasUnsavedChanges = true
-                                svcRef.savingComplete()
-                            }
-                            print("❌ SAVE FAILED: \(error)")
-                        }
+                    DocumentManager.shared.writeDocument(id: docRef.id) { _ in
+                        svcRef.savingComplete()
                     }
                 }
             }
@@ -727,37 +701,12 @@ struct DocumentEditorView: View {
         // Suppress auto-save during external file reload
         guard !isReloading else { return }
 
-        if let url = document.url {
+        if document.url != nil {
             let docRef = document
             let svcRef = autoSaveService
             autoSaveService.documentDidChange {
-                docRef.saveVersion += 1
-                let capturedVersion = docRef.saveVersion
-                FileWatcherService.shared.beginInternalSave(documentId: docRef.id)
-                docRef.saveQueue.async {
-                    do {
-                        try newText.write(to: url, atomically: true, encoding: .utf8)
-                        DispatchQueue.main.async {
-                            FileWatcherService.shared.endInternalSave(documentId: docRef.id)
-                            guard docRef.saveVersion == capturedVersion else {
-                                svcRef.savingComplete()
-                                return
-                            }
-                            docRef.hasUnsavedChanges = false
-                            if docRef.text == newText {
-                                docRef.originalHash = newText.hashValue
-                            }
-                            DocumentManager.shared.updateFileTracking(for: docRef)
-                            svcRef.savingComplete()
-                        }
-                    } catch {
-                        DispatchQueue.main.async {
-                            FileWatcherService.shared.endInternalSave(documentId: docRef.id)
-                            docRef.hasUnsavedChanges = true
-                            svcRef.savingComplete()
-                        }
-                        print("❌ SAVE FAILED: \(error)")
-                    }
+                DocumentManager.shared.writeDocument(id: docRef.id) { _ in
+                    svcRef.savingComplete()
                 }
             }
         }

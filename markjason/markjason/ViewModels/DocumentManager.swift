@@ -487,42 +487,13 @@ class DocumentManager {
         guard let docId = unsavedChangesState.documentId else { return }
         unsavedChangesState.reset()
 
-        guard let document = document(byId: docId), let url = document.url else {
+        guard let document = document(byId: docId), document.url != nil else {
             // No URL (unsaved scratchpad) — just close
             forceCloseDocument(id: docId)
             return
         }
 
-        let textToSave = document.text
-        document.saveVersion += 1
-        let capturedVersion = document.saveVersion
-        FileWatcherService.shared.beginInternalSave(documentId: docId)
-
-        // Capture document strongly so it stays alive until the write completes,
-        // even after forceCloseDocument removes it from openDocuments.
-        document.saveQueue.async { [weak self] in
-            do {
-                try textToSave.write(to: url, atomically: true, encoding: .utf8)
-                DispatchQueue.main.async {
-                    guard document.saveVersion == capturedVersion else {
-                        FileWatcherService.shared.endInternalSave(documentId: docId)
-                        self?.forceCloseDocument(id: docId)
-                        return
-                    }
-                    document.hasUnsavedChanges = false
-                    document.originalHash = textToSave.hashValue
-                    self?.updateFileTracking(for: document)
-                    FileWatcherService.shared.endInternalSave(documentId: docId)
-                    self?.forceCloseDocument(id: docId)
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    // Save failed — close anyway since user explicitly chose save+close
-                    FileWatcherService.shared.endInternalSave(documentId: docId)
-                    self?.forceCloseDocument(id: docId)
-                }
-            }
-        }
+        writeDocument(id: docId, closeAfter: true)
     }
     
     /// Handle "Don't Save" action from unsaved changes dialog
@@ -595,12 +566,18 @@ class DocumentManager {
         selectedDocumentId = openDocuments[index].id
     }
 
-    /// Save the specified document
-    func saveDocument(id: UUID) {
-        guard let document = document(byId: id) else { return }
-
-        guard let url = document.url else {
+    /// The single centralized method for writing document content to disk.
+    /// Handles: watcher suppression, background write, version gating, tracking update, error handling.
+    /// completion is called on main queue with success/failure.
+    func writeDocument(id: UUID, to url: URL? = nil, closeAfter: Bool = false, completion: ((Bool) -> Void)? = nil) {
+        guard let document = document(byId: id) else {
+            completion?(false)
+            return
+        }
+        guard let targetURL = url ?? document.url else {
+            // No URL — trigger save-as panel
             saveDocumentAs(id: id)
+            completion?(false)
             return
         }
 
@@ -611,27 +588,52 @@ class DocumentManager {
 
         document.saveQueue.async { [weak self] in
             do {
-                try textToSave.write(to: url, atomically: true, encoding: .utf8)
+                try textToSave.write(to: targetURL, atomically: true, encoding: .utf8)
                 DispatchQueue.main.async {
+                    defer {
+                        if closeAfter { self?.forceCloseDocument(id: id) }
+                        completion?(true)
+                    }
                     guard document.saveVersion == capturedVersion else {
+                        // Stale save — still update tracking since file DID change
+                        self?.updateFileTracking(for: document)
                         FileWatcherService.shared.endInternalSave(documentId: id)
                         return
+                    }
+                    if url != nil {
+                        document.url = targetURL
+                        // Retarget watcher to new file
+                        FileWatcherService.shared.startWatching(document: document)
                     }
                     document.hasUnsavedChanges = false
                     if document.text == textToSave {
                         document.originalHash = textToSave.hashValue
                     }
-                    self?.updateFileTracking(for: document)
+                    self?.updateFileTracking(for: document)  // BEFORE ending suppression
                     FileWatcherService.shared.endInternalSave(documentId: id)
                 }
             } catch {
                 DispatchQueue.main.async {
                     document.hasUnsavedChanges = true
-                    self?.showSaveError(error, for: url)
                     FileWatcherService.shared.endInternalSave(documentId: id)
+                    if !closeAfter {
+                        self?.showSaveError(error, for: targetURL)
+                    }
+                    if closeAfter { self?.forceCloseDocument(id: id) }
+                    completion?(false)
                 }
             }
         }
+    }
+
+    /// Save the specified document
+    func saveDocument(id: UUID) {
+        guard let document = document(byId: id) else { return }
+        guard document.url != nil else {
+            saveDocumentAs(id: id)
+            return
+        }
+        writeDocument(id: id)
     }
 
     /// Save the document with a new name
@@ -650,37 +652,7 @@ class DocumentManager {
 
         panel.begin { [weak self] response in
             if response == .OK, let newURL = panel.url {
-                let textToSave = document.text
-                // Do NOT update document.url until write succeeds — avoids pointing to a non-existent file on failure
-                document.saveVersion += 1
-                let capturedVersion = document.saveVersion
-                FileWatcherService.shared.beginInternalSave(documentId: id)
-
-                document.saveQueue.async { [weak self] in
-                    do {
-                        try textToSave.write(to: newURL, atomically: true, encoding: .utf8)
-                        DispatchQueue.main.async {
-                            guard document.saveVersion == capturedVersion else {
-                                FileWatcherService.shared.endInternalSave(documentId: id)
-                                return
-                            }
-                            // Only update URL and state after successful write
-                            document.url = newURL
-                            document.hasUnsavedChanges = false
-                            if document.text == textToSave {
-                                document.originalHash = textToSave.hashValue
-                            }
-                            self?.updateFileTracking(for: document)
-                            FileWatcherService.shared.endInternalSave(documentId: id)
-                        }
-                    } catch {
-                        DispatchQueue.main.async {
-                            document.hasUnsavedChanges = true
-                            self?.showSaveError(error, for: newURL)
-                            FileWatcherService.shared.endInternalSave(documentId: id)
-                        }
-                    }
-                }
+                self?.writeDocument(id: id, to: newURL)
             }
         }
     }

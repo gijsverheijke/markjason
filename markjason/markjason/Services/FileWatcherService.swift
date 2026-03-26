@@ -10,22 +10,28 @@ class FileWatcherService {
     private var activeDocumentId: UUID?
     private var debounceWorkItem: DispatchWorkItem?
 
-    /// Documents currently being saved internally - skip change detection for these
-    private var savingDocuments: Set<UUID> = []
+    /// Reference-counted suppression of external change detection during internal saves.
+    /// Supports overlapping saves: suppression lifts only when all in-flight saves complete.
+    private var savingRefCounts: [UUID: Int] = [:]
 
     /// Callback when the watched file changes
     var onFileChanged: ((UUID) -> Void)?
 
     private init() {}
-    
+
     /// Mark a document as being saved internally (suppresses external change detection)
     func beginInternalSave(documentId: UUID) {
-        savingDocuments.insert(documentId)
+        savingRefCounts[documentId, default: 0] += 1
     }
-    
+
     /// Mark internal save as complete
     func endInternalSave(documentId: UUID) {
-        savingDocuments.remove(documentId)
+        guard let count = savingRefCounts[documentId] else { return }
+        if count <= 1 {
+            savingRefCounts.removeValue(forKey: documentId)
+        } else {
+            savingRefCounts[documentId] = count - 1
+        }
     }
 
     /// Start watching the specified document's file for changes.
@@ -94,7 +100,7 @@ class FileWatcherService {
     
     private func scheduleChangeIfNeeded(documentId: UUID) {
         // Skip if this document is currently being saved internally
-        guard !savingDocuments.contains(documentId) else {
+        guard (savingRefCounts[documentId] ?? 0) == 0 else {
             return
         }
 
