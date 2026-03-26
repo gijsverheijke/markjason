@@ -74,6 +74,7 @@ final class ResourcePool {
     let typeColor: NSColor
     let functionColor: NSColor
     let propertyColor: NSColor
+    let isPDF: Bool
 
     // MARK: - Pre-allocated Strings
 
@@ -161,7 +162,7 @@ final class ResourcePool {
 
         // Code
         static let code = NSColor(red: 0.18, green: 0.31, blue: 0.09, alpha: 1)         // Dark green
-        static let codeBackground = NSColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1) // #f5f5f5
+        static let codeBackground = NSColor(red: 0.91, green: 0.91, blue: 0.91, alpha: 1) // #e8e8e8
         static let inlineCode = NSColor(red: 0.24, green: 0.35, blue: 0.12, alpha: 1)   // Dark olive
 
         // Accents
@@ -195,6 +196,7 @@ final class ResourcePool {
 
     private init(context: RenderingContext) {
         let isPDF = context == .pdf
+        self.isPDF = isPDF
 
         // Font sizes - smaller for A4 print
         let bodySize: CGFloat = isPDF ? 13 : 18
@@ -267,12 +269,12 @@ final class ResourcePool {
 
         // Typography parameters - tighter for print
         let baseLineHeight: CGFloat = isPDF ? 1.45 : 1.65
-        let codeLineHeight: CGFloat = isPDF ? 1.35 : 1.5
+        let codeLineHeight: CGFloat = isPDF ? 1.25 : 1.5
         let bqLineHeight: CGFloat = isPDF ? 1.4 : 1.6
         let listLineHeight: CGFloat = isPDF ? 1.5 : 1.8
         let headingLineHeight: CGFloat = isPDF ? 1.2 : 1.35
         let paraSpacing: CGFloat = isPDF ? 10 : 14
-        let codeSpacing: CGFloat = isPDF ? 12 : 16
+        let codeSpacing: CGFloat = isPDF ? 10 : 16
         let listSpacing: CGFloat = isPDF ? 7 : 10
         let thematicSpacing: CGFloat = isPDF ? 18 : 24
         let kernBase: CGFloat = isPDF ? 0.1 : 0.3

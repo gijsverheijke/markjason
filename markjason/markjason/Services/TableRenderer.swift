@@ -327,6 +327,10 @@ final class TableRenderer {
     // MARK: - Rendering
 
     private func renderParsedTable(_ table: ParsedTable, sourceLine: Int = 0) -> NSAttributedString {
+        if pool.isPDF {
+            return renderParsedTableForPDF(table, sourceLine: sourceLine)
+        }
+
         let result = NSMutableAttributedString()
 
         // Top border
@@ -453,5 +457,89 @@ final class TableRenderer {
             let rightPad = padding - leftPad
             return " " + String(repeating: " ", count: leftPad) + text + String(repeating: " ", count: rightPad) + " "
         }
+    }
+
+    // MARK: - PDF Table Rendering (clean horizontal-rules-only style)
+
+    private func renderParsedTableForPDF(_ table: ParsedTable, sourceLine: Int = 0) -> NSAttributedString {
+        let result = NSMutableAttributedString()
+
+        // Top rule
+        result.append(renderHorizontalRule(widths: table.columnWidths))
+
+        // Header row
+        result.append(renderPDFRow(cells: table.headers, widths: table.columnWidths, alignments: table.alignments, isHeader: true))
+
+        // Header separator
+        result.append(renderHorizontalRule(widths: table.columnWidths))
+
+        // Data rows
+        for row in table.rows {
+            result.append(renderPDFRow(cells: row, widths: table.columnWidths, alignments: table.alignments, isHeader: false))
+        }
+
+        // Bottom rule
+        result.append(renderHorizontalRule(widths: table.columnWidths))
+
+        if result.length > 0 {
+            result.addAttribute(.sourceLineNumber, value: sourceLine, range: NSRange(location: 0, length: result.length))
+        }
+
+        return result
+    }
+
+    private func renderHorizontalRule(widths: [Int]) -> NSAttributedString {
+        let totalWidth = widths.reduce(0, +) + max(0, widths.count - 1) * 2
+        let line = String(repeating: "─", count: totalWidth) + "\n"
+        return NSAttributedString(string: line, attributes: pool.tableBorderAttributes)
+    }
+
+    private func renderPDFRow(cells: [String], widths: [Int], alignments: [ColumnAlignment], isHeader: Bool) -> NSAttributedString {
+        let result = NSMutableAttributedString()
+        let cellAttrs = isHeader ? pool.tableHeaderCellAttributes : pool.tableCellAttributes
+
+        // Pre-compute wrapped lines for each cell
+        let cellLines: [[String]] = cells.enumerated().map { (index, cell) in
+            let columnWidth = index < widths.count ? widths[index] : cell.count + 2
+            let contentWidth = max(1, columnWidth - 2)
+            return wrapLines(cell, toVisualWidth: contentWidth)
+        }
+        let maxLines = cellLines.map { $0.count }.max() ?? 1
+
+        for lineIndex in 0..<maxLines {
+            for (index, _) in cells.enumerated() {
+                let width = index < widths.count ? widths[index] : 3
+                let alignment = index < alignments.count ? alignments[index] : .left
+                let lineText = lineIndex < cellLines[index].count ? cellLines[index][lineIndex] : ""
+                let paddedCell = padCell(lineText, to: width, alignment: alignment)
+
+                if isHeader {
+                    var attrs = cellAttrs
+                    attrs[.backgroundColor] = pool.tableHeaderBackgroundColor
+                    result.append(NSAttributedString(string: paddedCell, attributes: attrs))
+                } else {
+                    result.append(NSAttributedString(string: paddedCell, attributes: cellAttrs))
+                }
+
+                // 2-space gap between columns instead of vertical border
+                if index < cells.count - 1 {
+                    result.append(NSAttributedString(string: "  ", attributes: pool.tableBorderAttributes))
+                }
+            }
+
+            // Pad remaining columns if row has fewer cells than widths
+            if cells.count < widths.count {
+                for index in cells.count..<widths.count {
+                    result.append(NSAttributedString(string: "  ", attributes: pool.tableBorderAttributes))
+                    let width = widths[index]
+                    let paddedCell = String(repeating: " ", count: width)
+                    result.append(NSAttributedString(string: paddedCell, attributes: cellAttrs))
+                }
+            }
+
+            result.append(NSAttributedString(string: "\n", attributes: pool.tableBorderAttributes))
+        }
+
+        return result
     }
 }
