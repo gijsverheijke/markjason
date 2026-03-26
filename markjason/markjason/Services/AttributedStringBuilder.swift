@@ -4,9 +4,10 @@ import AppKit
 /// Uses a single internal buffer that can be reset and reused.
 final class AttributedStringBuilder {
     private var buffer: NSMutableAttributedString
-    private let pool = ResourcePool.shared
+    private let pool: ResourcePool
 
-    init() {
+    init(pool: ResourcePool = .shared) {
+        self.pool = pool
         buffer = NSMutableAttributedString()
     }
 
@@ -89,7 +90,7 @@ final class AttributedStringBuilder {
         ensureNewline()
 
         // Get highlighted code from CodeBlockHighlighter
-        let highlightedCode = CodeBlockHighlighter.shared.highlight(code: code, language: language)
+        let highlightedCode = CodeBlockHighlighter.shared.highlight(code: code, language: language, pool: pool)
 
         // Create the final styled code block
         let styledCode = NSMutableAttributedString()
@@ -133,7 +134,7 @@ final class AttributedStringBuilder {
                 
                 // Ensure background color and source line are applied to highlighted content
                 let fullRange = NSRange(location: 0, length: mutableLine.length)
-                mutableLine.addAttribute(.backgroundColor, value: ResourcePool.Colors.codeBackground, range: fullRange)
+                mutableLine.addAttribute(.backgroundColor, value: pool.codeBackgroundColor, range: fullRange)
                 mutableLine.addAttribute(.sourceLineNumber, value: currentSourceLine, range: fullRange)
                 
                 styledCode.append(mutableLine)
@@ -179,7 +180,7 @@ final class AttributedStringBuilder {
     func appendCheckboxMarker(checked: Bool, depth: Int, sourceLine: Int = 0) {
         let indent = pool.listIndent(depth: depth)
         let marker = checked ? pool.checkboxChecked : pool.checkboxUnchecked
-        let color = checked ? ResourcePool.Colors.checkboxChecked : ResourcePool.Colors.checkboxUnchecked
+        let color = checked ? pool.checkboxCheckedColor : pool.checkboxUncheckedColor
         var attrs = pool.listBulletAttributes
         attrs[.foregroundColor] = color
         attrs[.sourceLineNumber] = sourceLine
@@ -249,7 +250,7 @@ final class AttributedStringBuilder {
     /// Appends a link.
     func appendLink(text: String, url: URL?) {
         var attrs = pool.baseAttributes
-        attrs[.foregroundColor] = ResourcePool.Colors.link
+        attrs[.foregroundColor] = pool.linkColor
         attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue
         if let url = url {
             attrs[.link] = url

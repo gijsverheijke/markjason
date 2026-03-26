@@ -6,7 +6,7 @@ import Markdown
 final class TableRenderer {
     static let shared = TableRenderer()
 
-    private let pool = ResourcePool.shared
+    private let pool: ResourcePool
 
     /// Column alignment extracted from markdown table.
     enum ColumnAlignment {
@@ -23,7 +23,9 @@ final class TableRenderer {
         var columnWidths: [Int]
     }
 
-    private init() {}
+    private init(pool: ResourcePool = .shared) {
+        self.pool = pool
+    }
     
     // MARK: - Visual Width Calculation
     
@@ -195,7 +197,10 @@ final class TableRenderer {
     /// Renders a markdown Table element to an attributed string.
     /// - Parameter availableCharWidth: Total character columns available in the viewport.
     ///   Used to dynamically size columns instead of using a hardcoded constant.
-    func render(_ table: Table, sourceLine: Int = 0, availableCharWidth: Int = 95) -> NSAttributedString {
+    func render(_ table: Table, sourceLine: Int = 0, availableCharWidth: Int = 95, pool overridePool: ResourcePool? = nil) -> NSAttributedString {
+        if let overridePool, overridePool !== self.pool {
+            return TableRenderer(pool: overridePool).render(table, sourceLine: sourceLine, availableCharWidth: availableCharWidth)
+        }
         let parsed = parseTable(table, availableCharWidth: availableCharWidth)
         return renderParsedTable(parsed, sourceLine: sourceLine)
     }
@@ -408,7 +413,7 @@ final class TableRenderer {
 
                 if isHeader {
                     var attrs = cellAttrs
-                    attrs[.backgroundColor] = ResourcePool.Colors.tableHeaderBackground
+                    attrs[.backgroundColor] = pool.tableHeaderBackgroundColor
                     result.append(NSAttributedString(string: paddedCell, attributes: attrs))
                 } else {
                     result.append(NSAttributedString(string: paddedCell, attributes: cellAttrs))

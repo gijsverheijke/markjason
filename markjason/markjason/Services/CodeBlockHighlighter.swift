@@ -6,9 +6,7 @@ import AppKit
 final class CodeBlockHighlighter {
     static let shared = CodeBlockHighlighter()
 
-    private let pool = ResourcePool.shared
-    
-    // Cache for highlighted code blocks (hash of code+language -> result)
+    // Cache for highlighted code blocks (hash of code+language+context -> result)
     private let cache = LRUCache<Int, NSAttributedString>(capacity: 15)
 
     // MARK: - Language Rules
@@ -148,22 +146,23 @@ final class CodeBlockHighlighter {
 
     // MARK: - Highlighting
 
-    func highlight(code: String, language: String?) -> NSAttributedString {
-        // Check cache first
+    func highlight(code: String, language: String?, pool: ResourcePool = .shared) -> NSAttributedString {
+        // Check cache first (include pool identity for PDF vs screen)
         var hasher = Hasher()
         hasher.combine(code)
         hasher.combine(language)
+        hasher.combine(ObjectIdentifier(pool))
         let cacheKey = hasher.finalize()
-        
+
         if let cached = cache.get(cacheKey) {
             return cached
         }
-        
+
         let attributed = NSMutableAttributedString(string: code)
         let fullRange = NSRange(location: 0, length: attributed.length)
 
         attributed.addAttribute(.font, value: pool.monoFont, range: fullRange)
-        attributed.addAttribute(.foregroundColor, value: ResourcePool.Colors.text, range: fullRange)
+        attributed.addAttribute(.foregroundColor, value: pool.textColor, range: fullRange)
 
         guard let lang = language?.lowercased(), let langRules = rules[lang] else {
             cache.set(cacheKey, value: attributed)
@@ -174,47 +173,47 @@ final class CodeBlockHighlighter {
 
         // Apply in precedence order: comments > strings > numbers > keywords > types > functions > properties
         if let pattern = langRules.comments {
-            apply(pattern, to: attributed, color: ResourcePool.Colors.comment, tracked: &highlighted)
+            apply(pattern, to: attributed, color: pool.commentColor, tracked: &highlighted)
         }
 
         // Multi-line comments for C-style languages
         if ["swift", "javascript", "js", "typescript", "ts", "rust", "rs", "go", "golang"].contains(lang) {
-            apply(multiLineComment, to: attributed, color: ResourcePool.Colors.comment, tracked: &highlighted)
+            apply(multiLineComment, to: attributed, color: pool.commentColor, tracked: &highlighted)
         }
 
         if let pattern = langRules.strings {
-            apply(pattern, to: attributed, color: ResourcePool.Colors.string, tracked: &highlighted)
+            apply(pattern, to: attributed, color: pool.stringColor, tracked: &highlighted)
         }
 
         // Additional string patterns for specific languages
         if ["javascript", "js", "typescript", "ts", "python", "py"].contains(lang) {
-            apply(singleQuoteString, to: attributed, color: ResourcePool.Colors.string, tracked: &highlighted)
+            apply(singleQuoteString, to: attributed, color: pool.stringColor, tracked: &highlighted)
         }
         if ["javascript", "js", "typescript", "ts"].contains(lang) {
-            apply(backtickString, to: attributed, color: ResourcePool.Colors.string, tracked: &highlighted)
+            apply(backtickString, to: attributed, color: pool.stringColor, tracked: &highlighted)
         }
         if ["python", "py"].contains(lang) {
-            apply(tripleQuoteString, to: attributed, color: ResourcePool.Colors.string, tracked: &highlighted)
+            apply(tripleQuoteString, to: attributed, color: pool.stringColor, tracked: &highlighted)
         }
 
         if let pattern = langRules.numbers {
-            apply(pattern, to: attributed, color: ResourcePool.Colors.number, tracked: &highlighted)
+            apply(pattern, to: attributed, color: pool.numberColor, tracked: &highlighted)
         }
 
         if let pattern = langRules.keywords {
-            apply(pattern, to: attributed, color: ResourcePool.Colors.keyword, tracked: &highlighted)
+            apply(pattern, to: attributed, color: pool.keywordColor, tracked: &highlighted)
         }
 
         if let pattern = langRules.types {
-            apply(pattern, to: attributed, color: ResourcePool.Colors.type, tracked: &highlighted)
+            apply(pattern, to: attributed, color: pool.typeColor, tracked: &highlighted)
         }
 
         if let pattern = langRules.functions {
-            applyCapture(pattern, to: attributed, color: ResourcePool.Colors.function, tracked: &highlighted)
+            applyCapture(pattern, to: attributed, color: pool.functionColor, tracked: &highlighted)
         }
 
         if let pattern = langRules.properties {
-            applyCapture(pattern, to: attributed, color: ResourcePool.Colors.property, tracked: &highlighted)
+            applyCapture(pattern, to: attributed, color: pool.propertyColor, tracked: &highlighted)
         }
 
         // Cache the result

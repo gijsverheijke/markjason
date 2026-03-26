@@ -111,6 +111,28 @@ final class MarkdownRenderer {
         return result
     }
 
+    /// Renders markdown for PDF export with print-appropriate colors, fonts, and spacing.
+    /// Uses high-contrast colors on white, smaller fonts for A4, and tighter line heights.
+    /// Not cached (PDF export is a one-off operation).
+    func renderForPDF(_ markdown: String, availableCharWidth: Int = 78) -> NSAttributedString {
+        let pool = ResourcePool.pdf
+        let builder = AttributedStringBuilder(pool: pool)
+
+        var markdownToParse = markdown
+        var sourceLineOffset = 0
+
+        if let frontmatter = extractFrontmatter(from: markdown) {
+            builder.appendFrontmatter(frontmatter.content, sourceLine: 1)
+            markdownToParse = frontmatter.remainingMarkdown
+            sourceLineOffset = frontmatter.lineOffset
+        }
+
+        let document = Document(parsing: markdownToParse)
+        var walker = MarkdownWalker(builder: builder, sourceLineOffset: sourceLineOffset, availableCharWidth: availableCharWidth, pool: pool)
+        walker.visit(document)
+        return walker.copyResult()
+    }
+
     /// Clears the render cache.
     func clearCache() {
         cache.clear()
@@ -126,7 +148,7 @@ final class MarkdownRenderer {
 
 /// Walks the Markdown AST and builds an NSAttributedString with proper styling.
 private struct MarkdownWalker: MarkupWalker {
-    private let pool = ResourcePool.shared
+    private let pool: ResourcePool
     private let builder: AttributedStringBuilder
     private let sourceLineOffset: Int
     private let availableCharWidth: Int
@@ -134,7 +156,8 @@ private struct MarkdownWalker: MarkupWalker {
     private var orderedListCounter = 0
     private var isInBlockquote = false
 
-    init(builder: AttributedStringBuilder = AttributedStringBuilder(), sourceLineOffset: Int = 0, availableCharWidth: Int = 95) {
+    init(builder: AttributedStringBuilder = AttributedStringBuilder(), sourceLineOffset: Int = 0, availableCharWidth: Int = 95, pool: ResourcePool = .shared) {
+        self.pool = pool
         self.builder = builder
         self.sourceLineOffset = sourceLineOffset
         self.availableCharWidth = availableCharWidth
@@ -303,7 +326,7 @@ private struct MarkdownWalker: MarkupWalker {
         builder.ensureNewline()
 
         // Use TableRenderer for proper table rendering
-        let renderedTable = TableRenderer.shared.render(table, sourceLine: sourceLine, availableCharWidth: availableCharWidth)
+        let renderedTable = TableRenderer.shared.render(table, sourceLine: sourceLine, availableCharWidth: availableCharWidth, pool: pool)
         builder.append(renderedTable)
     }
 
@@ -342,13 +365,13 @@ private struct MarkdownWalker: MarkupWalker {
         case let inlineCode as InlineCode:
             var codeAttrs = baseAttributes
             codeAttrs[.font] = pool.inlineCodeFont
-            codeAttrs[.foregroundColor] = ResourcePool.Colors.inlineCode
+            codeAttrs[.foregroundColor] = pool.inlineCodeColor
             // No background, no padding - just mono font + color
             result.append(NSAttributedString(string: inlineCode.code, attributes: codeAttrs))
 
         case let link as Markdown.Link:
             var linkAttrs = baseAttributes
-            linkAttrs[.foregroundColor] = ResourcePool.Colors.link
+            linkAttrs[.foregroundColor] = pool.linkColor
             linkAttrs[.underlineStyle] = NSUnderlineStyle.single.rawValue
             if let destination = link.destination, let url = URL(string: destination) {
                 linkAttrs[.link] = url
@@ -359,7 +382,7 @@ private struct MarkdownWalker: MarkupWalker {
 
         case let image as Markdown.Image:
             var linkAttrs = baseAttributes
-            linkAttrs[.foregroundColor] = ResourcePool.Colors.link
+            linkAttrs[.foregroundColor] = pool.linkColor
             let altText = image.plainText.isEmpty ? "[image]" : "[\(image.plainText)]"
             result.append(NSAttributedString(string: altText, attributes: linkAttrs))
 

@@ -561,7 +561,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
         }
 
         private static func archiveRenderedMarkdown(_ markdown: String) throws -> Data {
-            let rendered = MarkdownRenderer.shared.render(markdown)
+            let rendered = MarkdownRenderer.shared.renderForPDF(markdown)
             return try NSKeyedArchiver.archivedData(withRootObject: rendered, requiringSecureCoding: true)
         }
 
@@ -596,7 +596,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 offscreen.isVerticallyResizable = true
                 offscreen.isHorizontallyResizable = false
                 offscreen.drawsBackground = true
-                offscreen.backgroundColor = Theme.readModeBackgroundColor.nsColor
+                offscreen.backgroundColor = .white
                 offscreen.textContainerInset = .zero
                 offscreen.textContainer?.containerSize = NSSize(
                     width: Self.pdfPrintableWidth,
