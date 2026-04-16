@@ -972,7 +972,7 @@ class SyntaxHighlightingTextView: NSTextView {
     
     override func paste(_ sender: Any?) {
         // Only intercept paste for JSON documents
-        guard language == "json" else {
+        guard language == "json" || language == "jsonc" else {
             super.paste(sender)
             return
         }
@@ -1047,7 +1047,7 @@ class SyntaxHighlightingTextView: NSTextView {
         }
         
         // Auto-close quotes for env and json files
-        if (language == "env" || language == "bash" || language == "json") && 
+        if (language == "env" || language == "bash" || language == "json" || language == "jsonc") && 
            (insertString == "\"" || insertString == "'") {
             let selectedRange = self.selectedRange()
             

@@ -45,6 +45,7 @@
 		AAA00001029 /* SyntaxHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002029 /* SyntaxHighlighter.swift */; };
 		AAA00001030 /* MarkdownRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002030 /* MarkdownRenderer.swift */; };
 		AAA00001031 /* JSONValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002031 /* JSONValidator.swift */; };
+		AAAJSCS002 /* JSONCStripper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAJSCS001 /* JSONCStripper.swift */; };
 		AAA00001032 /* AutoSaveService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002032 /* AutoSaveService.swift */; };
 		AAA00001033 /* DefaultAppService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002033 /* DefaultAppService.swift */; };
 		AAA00001034 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002034 /* Constants.swift */; };
@@ -160,6 +161,7 @@
 		AAA00002029 /* SyntaxHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntaxHighlighter.swift; sourceTree = "<group>"; };
 		AAA00002030 /* MarkdownRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownRenderer.swift; sourceTree = "<group>"; };
 		AAA00002031 /* JSONValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidator.swift; sourceTree = "<group>"; };
+		AAAJSCS001 /* JSONCStripper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONCStripper.swift; sourceTree = "<group>"; };
 		AAA00002032 /* AutoSaveService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveService.swift; sourceTree = "<group>"; };
 		AAA00002033 /* DefaultAppService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefaultAppService.swift; sourceTree = "<group>"; };
 		AAA00002034 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
@@ -365,6 +367,7 @@
 				AAA00002029 /* SyntaxHighlighter.swift */,
 				AAA00002030 /* MarkdownRenderer.swift */,
 				AAA00002031 /* JSONValidator.swift */,
+				AAAJSCS001 /* JSONCStripper.swift */,
 				AAA00002032 /* AutoSaveService.swift */,
 				AAA00002033 /* DefaultAppService.swift */,
 				AAA00002060 /* ResourcePool.swift */,
@@ -746,6 +749,7 @@
 				AAA00001029 /* SyntaxHighlighter.swift in Sources */,
 				AAA00001030 /* MarkdownRenderer.swift in Sources */,
 				AAA00001031 /* JSONValidator.swift in Sources */,
+				AAAJSCS002 /* JSONCStripper.swift in Sources */,
 				AAA00001032 /* AutoSaveService.swift in Sources */,
 				AAA00001033 /* DefaultAppService.swift in Sources */,
 				AAA00001034 /* Constants.swift in Sources */,

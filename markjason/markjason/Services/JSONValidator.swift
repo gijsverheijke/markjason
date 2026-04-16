@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 struct JSONValidationResult {
     let isValid: Bool
@@ -32,7 +33,7 @@ class JSONValidator {
 
     private init() {}
 
-    func validate(_ jsonString: String) -> JSONValidationResult {
+    func validate(_ jsonString: String, documentType: DocumentType = .json) -> JSONValidationResult {
         guard !jsonString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return .invalid(JSONValidationError(message: "Empty JSON", line: nil, column: nil))
         }
@@ -45,6 +46,18 @@ class JSONValidator {
             _ = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
             return .valid
         } catch let error as NSError {
+            if documentType == .jsonc {
+                let stripped = JSONCStripper.strip(jsonString)
+                guard let strippedData = stripped.data(using: .utf8) else {
+                    return .invalid(parseJSONError(error, in: jsonString))
+                }
+                do {
+                    _ = try JSONSerialization.jsonObject(with: strippedData, options: [.fragmentsAllowed])
+                    return .valid
+                } catch let strippedError as NSError {
+                    return .invalid(parseJSONError(strippedError, in: stripped))
+                }
+            }
             return .invalid(parseJSONError(error, in: jsonString))
         }
     }
@@ -123,8 +136,9 @@ class JSONValidator {
         return (line, column)
     }
 
-    func format(_ jsonString: String, indent: Int = 2) -> String? {
-        guard let data = jsonString.data(using: .utf8),
+    func format(_ jsonString: String, indent: Int = 2, documentType: DocumentType = .json) -> String? {
+        let textToFormat = documentType == .jsonc ? JSONCStripper.strip(jsonString) : jsonString
+        guard let data = textToFormat.data(using: .utf8),
               let jsonObject = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
         else {
             return nil

@@ -13,7 +13,7 @@ enum FileTypeHelper {
         switch ext {
         case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             return "doc.text"
-        case "json":
+        case "json", "jsonc":
             return "curlybraces"
         case "env":
             return "key.fill"
@@ -35,7 +35,7 @@ enum FileTypeHelper {
         switch ext {
         case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             return "doc.text.fill"
-        case "json":
+        case "json", "jsonc":
             return "curlybraces"
         case "env":
             return "key.fill"
@@ -64,7 +64,7 @@ enum FileTypeHelper {
         switch ext {
         case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             baseColor = Theme.markdownColor
-        case "json":
+        case "json", "jsonc":
             baseColor = Theme.jsonColor
         case "env":
             baseColor = Theme.envColor

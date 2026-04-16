@@ -32,7 +32,7 @@ struct EmptyStateView: View {
     private var iconName: String {
         switch documentType {
         case .markdown: return "doc.text"
-        case .json: return "curlybraces"
+        case .json, .jsonc: return "curlybraces"
         case .env: return "key.fill"
         }
     }
@@ -42,7 +42,7 @@ struct EmptyStateView: View {
         switch documentType {
         case .markdown:
             markdownHints
-        case .json:
+        case .json, .jsonc:
             jsonHints
         case .env:
             envHints

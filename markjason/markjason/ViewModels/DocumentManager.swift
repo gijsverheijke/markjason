@@ -336,7 +336,7 @@ class DocumentManager {
         var contentToUse = clipboardString
         var smartPasteAction: String? = nil
         var smartPasteChanges: [String]? = nil
-        if documentType == .json {
+        if documentType.isJSONLike {
             if let result = JSONPasteHelper.detectAndFormatJSON(text: clipboardString), result.wasModified {
                 contentToUse = result.formatted
                 smartPasteAction = "formatted"
@@ -634,7 +634,11 @@ class DocumentManager {
                 panel.allowedContentTypes = [mdType]
             }
         } else {
-            panel.allowedContentTypes = [.json]
+            if let jsoncType = UTType(filenameExtension: "jsonc") {
+                panel.allowedContentTypes = [.json, jsoncType]
+            } else {
+                panel.allowedContentTypes = [.json]
+            }
         }
         panel.nameFieldStringValue = document.displayName
 

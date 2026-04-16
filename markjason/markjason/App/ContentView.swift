@@ -329,7 +329,7 @@ struct ContentView: View {
 
                 let ext = url.pathExtension.lowercased()
                 let filename = url.lastPathComponent.lowercased()
-                if ext == "md" || ext == "markdown" || ext == "json" || ext == "env" || filename.hasPrefix(".env") {
+                if ext == "md" || ext == "markdown" || ext == "json" || ext == "jsonc" || ext == "env" || filename.hasPrefix(".env") {
                     DispatchQueue.main.async {
                         documentManager.openDocument(at: url)
                     }
@@ -398,7 +398,8 @@ struct DocumentEditorView: View {
             handleHeadingsUpdate()
         }
         .onAppear {
-            if document.documentType == .json {
+            if document.documentType.isJSONLike {
+                jsonValidationViewModel.documentType = document.documentType
                 jsonValidationViewModel.validateImmediately(document.text)
                 // Restore last used mode for JSON
                 isJSONReadMode = AppSettings.shared.jsonReadMode
@@ -418,7 +419,7 @@ struct DocumentEditorView: View {
         .onReceive(NotificationCenter.default.publisher(for: .jumpToJSONError)) { notification in
             guard let docId = notification.object as? UUID,
                   docId == document.id,
-                  document.documentType == .json,
+                  document.documentType.isJSONLike,
                   let error = jsonValidationViewModel.validationResult.error,
                   let line = error.line else { return }
 
@@ -434,7 +435,7 @@ struct DocumentEditorView: View {
         .onReceive(NotificationCenter.default.publisher(for: .toggleJSONReadMode)) { notification in
             guard let docId = notification.object as? UUID,
                   docId == document.id,
-                  document.documentType == .json,
+                  document.documentType.isJSONLike,
                   jsonValidationViewModel.isValid else { return }
 
             withAnimation(Theme.quickAnimation) {
@@ -455,7 +456,7 @@ struct DocumentEditorView: View {
         .onReceive(NotificationCenter.default.publisher(for: .sortJSONKeys)) { notification in
             guard let docId = notification.object as? UUID,
                   docId == document.id,
-                  document.documentType == .json else { return }
+                  document.documentType.isJSONLike else { return }
             
             // Sort the JSON keys — try direct sort first, then attempt repair if invalid
             if let sortedJSON = JSONSortHelper.sortKeys(in: document.text) {
@@ -473,7 +474,8 @@ struct DocumentEditorView: View {
         .onReceive(NotificationCenter.default.publisher(for: .documentDidReload)) { notification in
             guard let docId = notification.object as? UUID, docId == document.id else { return }
             isReloading = false
-            if document.documentType == .json {
+            if document.documentType.isJSONLike {
+                jsonValidationViewModel.documentType = document.documentType
                 jsonValidationViewModel.validateImmediately(document.text)
             }
         }
@@ -602,7 +604,7 @@ struct DocumentEditorView: View {
                 // performKeyEquivalent method. Do NOT remove this or replace with a different editor.
                 syntaxEditor(language: "markdown")
             }
-        case .json:
+        case .json, .jsonc:
             if isJSONReadMode && jsonValidationViewModel.isValid {
                 JSONReadView(
                     text: Binding(
@@ -619,6 +621,7 @@ struct DocumentEditorView: View {
                     ),
                     validationResult: jsonValidationViewModel.validationResult,
                     documentId: document.id,
+                    language: document.documentType == .jsonc ? "jsonc" : "json",
                     initialSmartPasteAction: document.smartPasteAction,
                     initialSmartPasteChanges: document.smartPasteChanges,
                     onSmartPasteShown: {
@@ -752,7 +755,7 @@ struct DocumentEditorView: View {
             }
         }
 
-        if document.documentType == .json {
+        if document.documentType.isJSONLike {
             jsonValidationViewModel.validate(newText)
         }
     }
@@ -1004,7 +1007,7 @@ struct DocumentToolbar: View {
             }
 
             // JSON mode toggle and validity badge
-            if document.documentType == .json {
+            if document.documentType.isJSONLike {
                 // Only show toggle if JSON is valid (can't render invalid JSON)
                 if jsonValidationResult.isValid {
                     ModeToggle(

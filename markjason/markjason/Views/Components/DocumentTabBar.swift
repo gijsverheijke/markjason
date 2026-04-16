@@ -219,7 +219,7 @@ struct DocumentTab: View, Equatable {
         switch document.documentType {
         case .markdown:
             return Theme.markdownColor
-        case .json:
+        case .json, .jsonc:
             return Theme.jsonColor
         case .env:
             return Theme.envColor

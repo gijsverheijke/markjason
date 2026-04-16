@@ -4,6 +4,7 @@ import Foundation
 class JSONValidationViewModel {
     var validationResult: JSONValidationResult = .valid
     var isValidating: Bool = false
+    var documentType: DocumentType = .json
 
     private var validationWorkItem: DispatchWorkItem?
     private let debounceInterval: TimeInterval
@@ -48,16 +49,18 @@ class JSONValidationViewModel {
         let textCopy = jsonString
         
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let result = JSONValidator.shared.validate(textCopy)
+            guard let self = self else { return }
+            let result = JSONValidator.shared.validate(textCopy, documentType: self.documentType)
             DispatchQueue.main.async {
-                self?.validationResult = result
-                self?.isValidating = false
+                self.validationResult = result
+                self.isValidating = false
             }
         }
     }
 
     private func performValidation(_ jsonString: String) {
-        let result = JSONValidator.shared.validate(jsonString)
+        let docType = documentType
+        let result = JSONValidator.shared.validate(jsonString, documentType: docType)
 
         DispatchQueue.main.async { [weak self] in
             self?.validationResult = result
@@ -66,6 +69,6 @@ class JSONValidationViewModel {
     }
 
     func formatJSON(_ jsonString: String) -> String? {
-        return JSONValidator.shared.format(jsonString)
+        return JSONValidator.shared.format(jsonString, documentType: documentType)
     }
 }

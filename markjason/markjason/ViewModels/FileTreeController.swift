@@ -172,6 +172,8 @@ class FileTreeController {
             initialContent = "# "
         case .json:
             initialContent = "{}"
+        case .jsonc:
+            initialContent = "{\n  // JSONC with comments\n}"
         case .env:
             initialContent = ""
         }

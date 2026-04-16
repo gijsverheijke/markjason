@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 enum DocumentType: String, CaseIterable {
     case markdown
     case json
+    case jsonc
     case env
 
     var utType: UTType {
@@ -11,6 +12,8 @@ enum DocumentType: String, CaseIterable {
             return UTType(filenameExtension: "md") ?? .plainText
         case .json:
             return .json
+        case .jsonc:
+            return UTType(filenameExtension: "jsonc") ?? .json
         case .env:
             return UTType(filenameExtension: "env") ?? .plainText
         }
@@ -22,6 +25,8 @@ enum DocumentType: String, CaseIterable {
             return "Markdown"
         case .json:
             return "JSON"
+        case .jsonc:
+            return "JSONC"
         case .env:
             return "Env"
         }
@@ -33,6 +38,8 @@ enum DocumentType: String, CaseIterable {
             return "md"
         case .json:
             return "json"
+        case .jsonc:
+            return "jsonc"
         case .env:
             return "env"
         }
@@ -44,17 +51,33 @@ enum DocumentType: String, CaseIterable {
             return "markdown"
         case .json:
             return "json"
+        case .jsonc:
+            return "jsonc"
         case .env:
-            return "bash"  // Close enough for KEY=value highlighting
+            return "bash"
         }
+    }
+
+    var isJSONLike: Bool {
+        self == .json || self == .jsonc
     }
 
     static func from(utType: UTType?) -> DocumentType {
         guard let utType = utType else { return .markdown }
 
         if utType.conforms(to: .json) {
+            // Check if it's specifically a JSONC type
+            if utType.identifier == "sh.markjason.jsonc" {
+                return .jsonc
+            }
             return .json
         }
+        
+        // Check for JSONC UTType
+        if utType.identifier == "sh.markjason.jsonc" {
+            return .jsonc
+        }
+        
         return .markdown
     }
 
@@ -62,6 +85,8 @@ enum DocumentType: String, CaseIterable {
         switch fileExtension.lowercased() {
         case "json":
             return .json
+        case "jsonc":
+            return .jsonc
         case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn":
             return .markdown
         case "env":
@@ -73,7 +98,6 @@ enum DocumentType: String, CaseIterable {
 
     static func from(url: URL) -> DocumentType {
         let ext = url.pathExtension
-        // Handle .env files (which have no extension but start with dot)
         if url.lastPathComponent.lowercased().hasPrefix(".env") {
             return .env
         }
@@ -81,18 +105,22 @@ enum DocumentType: String, CaseIterable {
     }
 
     /// Detect document type from content (used for clipboard paste)
-    /// Defaults to markdown, detects JSON if valid
+    /// Defaults to markdown, detects JSON/JSONC if valid
     static func from(content: String) -> DocumentType {
-        // Size check - skip JSON detection for large content (>1MB)
         guard content.utf8.count <= 1_000_000 else { return .markdown }
 
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        // JSON detection - must start with { or [ to be valid JSON
-        if (trimmed.hasPrefix("{") || trimmed.hasPrefix("[")),
-           let data = trimmed.data(using: .utf8),
-           (try? JSONSerialization.jsonObject(with: data)) != nil {
-            return .json
+        if (trimmed.hasPrefix("{") || trimmed.hasPrefix("[")) {
+            if let data = trimmed.data(using: .utf8),
+               (try? JSONSerialization.jsonObject(with: data)) != nil {
+                return .json
+            }
+            let stripped = JSONCStripper.strip(trimmed)
+            if let data = stripped.data(using: .utf8),
+               (try? JSONSerialization.jsonObject(with: data)) != nil {
+                return .jsonc
+            }
         }
 
         return .markdown

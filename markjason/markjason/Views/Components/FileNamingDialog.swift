@@ -25,7 +25,7 @@ struct FileNamingDialog: View {
     private var typeIcon: String {
         switch documentType {
         case .markdown: return "#"
-        case .json: return "{}"
+        case .json, .jsonc: return "{}"
         case .env: return "$"
         }
     }
@@ -33,7 +33,7 @@ struct FileNamingDialog: View {
     private var typeColor: Color {
         switch documentType {
         case .markdown: return Color(hex: "3b82f6")  // Blue
-        case .json: return Color(hex: "f59e0b")      // Orange
+        case .json, .jsonc: return Color(hex: "f59e0b")      // Orange
         case .env: return Color(hex: "a78bfa")       // Purple
         }
     }

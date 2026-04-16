@@ -94,6 +94,22 @@
 				<string>env</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>JSONC Document</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>sh.markjason.jsonc</string>
+			</array>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>jsonc</string>
+			</array>
+		</dict>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
@@ -150,6 +166,23 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>env</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>JSONC Document</string>
+			<key>UTTypeIdentifier</key>
+			<string>sh.markjason.jsonc</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>jsonc</string>
 				</array>
 			</dict>
 		</dict>

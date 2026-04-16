@@ -4,6 +4,7 @@ struct JSONEditorView: View {
     @Binding var text: String
     let validationResult: JSONValidationResult
     var documentId: UUID?
+    var language: String = "json"
     
     var initialSmartPasteAction: String? = nil
     var initialSmartPasteChanges: [String]? = nil
@@ -20,7 +21,7 @@ struct JSONEditorView: View {
                 EditorFindOverlay(text: $text, documentId: documentId) { topInset in
                     SyntaxTextView(
                         text: $text,
-                        language: "json",
+                        language: language,
                         documentId: documentId,
                         additionalTopInset: topInset
                     )

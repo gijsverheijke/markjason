@@ -94,7 +94,7 @@ struct MarkjasonApp: App {
                             withAnimation(Theme.quickAnimation) {
                                 doc.toggleRenderMode()
                             }
-                        } else if doc.documentType == .json {
+                        } else if doc.documentType.isJSONLike {
                             NotificationCenter.default.post(name: .toggleJSONReadMode, object: doc.id)
                         } else if doc.documentType == .env {
                             NotificationCenter.default.post(name: .toggleEnvReadMode, object: doc.id)
@@ -192,21 +192,21 @@ struct MarkjasonApp: App {
                 // JSON-specific
                 Button("Jump to JSON Error") {
                     if let doc = documentManager.selectedDocument,
-                       doc.documentType == .json {
+                       doc.documentType.isJSONLike {
                         NotificationCenter.default.post(name: .jumpToJSONError, object: doc.id)
                     }
                 }
                 .keyboardShortcut("j", modifiers: [.command, .option])
-                .disabled(documentManager.selectedDocument?.documentType != .json)
+                .disabled(documentManager.selectedDocument?.documentType.isJSONLike == false)
 
                 Button("Sort JSON Keys") {
                     if let doc = documentManager.selectedDocument,
-                       doc.documentType == .json {
+                       doc.documentType.isJSONLike {
                         NotificationCenter.default.post(name: .sortJSONKeys, object: doc.id)
                     }
                 }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
-                .disabled(documentManager.selectedDocument?.documentType != .json)
+                .disabled(documentManager.selectedDocument?.documentType.isJSONLike == false)
             }
 
             CommandGroup(replacing: .help) {

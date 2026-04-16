@@ -268,7 +268,9 @@ struct JSONReadView: View {
     }
     
     private func updateStringValue(at path: [String], newValue: String) {
-        guard let data = text.data(using: .utf8) else { return }
+        // Strip comments for JSONC before parsing
+        let strippedText = JSONCStripper.strip(text)
+        guard let data = strippedText.data(using: .utf8) else { return }
         
         do {
             // Parse JSON
@@ -322,9 +324,11 @@ struct JSONReadView: View {
         parseTask?.cancel()
         isLoading = true
         let textCopy = text
+        // For JSONC, strip comments before parsing
+        let strippedText = JSONCStripper.strip(textCopy)
 
         parseTask = Task.detached(priority: .userInitiated) {
-            guard let data = textCopy.data(using: .utf8) else {
+            guard let data = strippedText.data(using: .utf8) else {
                 await finishParse(nodes: [], error: "Invalid UTF-8")
                 return
             }

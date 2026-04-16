@@ -1,5 +1,13 @@
 # markjason Development Learnings
 
+## Blank Screen Fix: EDIT→READ Mode Switch - 2026-04-16
+
+- `MarkdownRenderedText` (NSViewRepresentable) had two bugs causing blank screens when switching from EDIT to READ mode:
+  1. **No guaranteed fade-in timeout**: When `scrollView.alphaValue = 0` was set for scroll restoration, there was no safety timeout to restore visibility if `fadeInIfNeeded()` never fired (e.g., coordinator deallocated before async dispatch). The `SyntaxTextView` already had this pattern (`fadeInWorkItem` with 0.5s timeout), but `MarkdownRenderedText` did not.
+  2. **Render task cancellation loop**: `updateNSView` called `scheduleRender()` whenever `lastRenderedAt == nil`, which cancelled the in-progress render Task. If SwiftUI called `updateNSView` multiple times before the async render completed (common during layout), each call cancelled the previous render, preventing content from ever appearing. Fix: added `isRendering` flag — skip `scheduleRender` if content hasn't changed and a render is already in progress.
+- Always add a defensive `alphaValue < 1.0 && !needsInitialFadeIn` check in `updateNSView` for NSViewRepresentable views that start hidden — this catches race conditions where alpha gets stuck at 0.
+- When `SyntaxTextView` already has safety mechanisms (timeout, defensive alpha check), mirror those patterns in any similar NSViewRepresentable views like `MarkdownRenderedText`.
+
 ## Share as PDF Review - 2026-03-25
 
 - `dataWithPDF(inside:)` on an off-screen `NSTextView` produces a valid PDF, but it captures the entire view as one oversized page; for shareable markdown exports, use `NSPrintOperation` with an A4 `NSPrintInfo` and `jobSavingURL` so long documents paginate correctly.

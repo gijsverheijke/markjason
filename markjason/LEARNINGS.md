@@ -1,3 +1,4 @@
 - Added AppDelegate open handlers for open URLs/openFile/openFiles and a shared filter to catch `.env` dotfiles.
 - Registered `.env` as a custom UTI in `Info.plist` and set it as a default handler via `DefaultAppService`.
 - Build may fail in this sandbox due to Xcode DerivedData permission restrictions (Sparkle package artifacts).
+- Blank screen on Edit→Read mode switch: caused by (1) `.equatable()` on MarkdownPreviewView skipping SwiftUI updates, (2) `isSelected` guard in makeNSView preventing render when view mounts, (3) `alphaValue=0` fade-in not recovering if render is skipped. Fix: remove `.equatable()`, always render in `makeNSView`, add blank-screen recovery in `updateNSView`, ensure `alphaValue` resets to 1 in non-restore render path.

@@ -68,6 +68,10 @@ final class SyntaxHighlighter {
     private let setextFencePattern: NSRegularExpression
     private let setextListPattern: NSRegularExpression
 
+    // Pre-compiled regex patterns for JSONC
+    private let jsoncLineComment: NSRegularExpression
+    private let jsoncBlockComment: NSRegularExpression
+
     // Pre-compiled regex patterns for .env files
     private let envComment: NSRegularExpression
     private let envExport: NSRegularExpression
@@ -134,6 +138,10 @@ final class SyntaxHighlighter {
         setextFencePattern = try! NSRegularExpression(pattern: #"^[\s]{0,3}(`{3,}|~{3,})"#)
         setextListPattern = try! NSRegularExpression(pattern: #"^[\s]*(?:[-*+]|\d+\.)\s"#)
 
+        // Pre-compile JSONC comment patterns
+        jsoncLineComment = try! NSRegularExpression(pattern: #"//.*$"#, options: .anchorsMatchLines)
+        jsoncBlockComment = try! NSRegularExpression(pattern: #"/\*[\s\S]*?\*/"#)
+
         // Pre-compile all .env patterns
         envComment = try! NSRegularExpression(pattern: #"^#.*$"#, options: .anchorsMatchLines)
         envExport = try! NSRegularExpression(pattern: #"^export\s+"#, options: [.anchorsMatchLines, .caseInsensitive])
@@ -157,6 +165,7 @@ final class SyntaxHighlighter {
         let result: NSAttributedString
         switch language {
         case "json": result = highlightJSON(code)
+        case "jsonc": result = highlightJSONC(code)
         case "markdown": result = highlightMarkdown(code)
         case "env", "bash": result = highlightEnv(code)
         default: result = plainText(code)
@@ -246,6 +255,34 @@ final class SyntaxHighlighter {
         applyRegex(jsonNull, to: attributed, color: Colors.jsonNull)
         
         // Structural elements (dimmed)
+        applyRegex(jsonBracket, to: attributed, color: Colors.jsonBracket)
+        applyRegex(jsonPunctuation, to: attributed, color: Colors.jsonPunctuation)
+
+        return attributed
+    }
+
+    func highlightJSONC(_ code: String) -> NSAttributedString {
+        let attributed = NSMutableAttributedString(string: code)
+        let fullRange = NSRange(location: 0, length: attributed.length)
+
+        attributed.addAttribute(.font, value: monoFont, range: fullRange)
+        attributed.addAttribute(.foregroundColor, value: Colors.text, range: fullRange)
+
+        // Comments first (so they override other patterns inside them)
+        // Line comments: // ...
+        applyRegex(jsoncLineComment, to: attributed, color: Colors.jsoncComment)
+        // Block comments: /* ... */
+        applyRegex(jsoncBlockComment, to: attributed, color: Colors.jsoncComment)
+
+        // Same JSON token patterns, but we need to skip ranges inside comments
+        // Since comments are applied first and override, re-applying JSON patterns
+        // won't affect comment ranges (they'll just fail to match across comment boundaries)
+        applyRegex(jsonString, to: attributed, color: Colors.jsonString)
+        applyRegexWithFont(jsonKey, to: attributed, color: Colors.jsonKey, font: monoBoldFont)
+        applyRegex(jsonNumber, to: attributed, color: Colors.jsonNumber)
+        applyRegex(jsonTrue, to: attributed, color: Colors.jsonTrue)
+        applyRegex(jsonFalse, to: attributed, color: Colors.jsonFalse)
+        applyRegex(jsonNull, to: attributed, color: Colors.jsonNull)
         applyRegex(jsonBracket, to: attributed, color: Colors.jsonBracket)
         applyRegex(jsonPunctuation, to: attributed, color: Colors.jsonPunctuation)
 
@@ -496,6 +533,9 @@ final class SyntaxHighlighter {
         static let jsonBracket = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 0.7) // Dimmed brackets
         static let jsonPunctuation = NSColor(red: 0.50, green: 0.48, blue: 0.45, alpha: 0.5) // Very dimmed : and ,
         
+        // JSONC colors
+        static let jsoncComment = NSColor(red: 0.50, green: 0.55, blue: 0.45, alpha: 1)  // Muted olive-green
+
         // Env file colors
         static let envComment = NSColor(red: 0.45, green: 0.65, blue: 0.90, alpha: 1)  // Blue like markdown headings
         static let envKey = NSColor(red: 0.65, green: 0.55, blue: 0.98, alpha: 1)      // Purple (env color)
