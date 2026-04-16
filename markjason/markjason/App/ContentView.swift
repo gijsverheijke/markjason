@@ -597,7 +597,6 @@ struct DocumentEditorView: View {
                     initialSourceLine: document.scrollSourceLine,
                     isSelected: isSelected
                 )
-                .equatable()
             } else {
                 // ⚠️ IMPORTANT: Keyboard shortcuts (Cmd+B/I/K) are handled in SyntaxTextView's
                 // performKeyEquivalent method. Do NOT remove this or replace with a different editor.

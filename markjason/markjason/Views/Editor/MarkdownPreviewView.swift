@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-struct MarkdownPreviewView: View, Equatable {
+struct MarkdownPreviewView: View {
     let text: String
     var documentId: UUID?
     var initialSourceLine: Int = 0
@@ -13,13 +13,6 @@ struct MarkdownPreviewView: View, Equatable {
     @State private var currentMatchIndex: Int = 0
     @State private var isFindVisible: Bool = false
     @FocusState private var isSearchFocused: Bool
-
-    static func == (lhs: MarkdownPreviewView, rhs: MarkdownPreviewView) -> Bool {
-        lhs.text == rhs.text &&
-        lhs.isSelected == rhs.isSelected &&
-        lhs.documentId == rhs.documentId &&
-        lhs.initialSourceLine == rhs.initialSourceLine
-    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -199,10 +192,16 @@ struct MarkdownRenderedText: NSViewRepresentable {
             .cursor: NSCursor.pointingHand
         ]
 
-        // Start hidden if we need to restore scroll position
         let needsScrollRestore = initialSourceLine > 1
         if needsScrollRestore {
             scrollView.alphaValue = 0
+            context.coordinator.needsInitialFadeIn = true
+
+            let fadeInWork = DispatchWorkItem { [weak coordinator = context.coordinator] in
+                coordinator?.fadeInScrollView()
+            }
+            context.coordinator.fadeInWorkItem = fadeInWork
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: fadeInWork)
         }
 
         scrollView.contentView.postsBoundsChangedNotifications = true
@@ -211,15 +210,11 @@ struct MarkdownRenderedText: NSViewRepresentable {
         context.coordinator.scrollView = scrollView
         context.coordinator.documentId = documentId
         context.coordinator.initialSourceLine = initialSourceLine
-        context.coordinator.needsInitialFadeIn = needsScrollRestore
         context.coordinator.additionalTopInset = additionalTopInset
         context.coordinator.renderedText = $renderedText
         context.coordinator.setupScrollCaptureObserver()
         
-        // Only render if selected
-        if isSelected {
-            context.coordinator.scheduleRender(markdown: markdown, restoreScroll: true)
-        }
+        context.coordinator.scheduleRender(markdown: markdown, restoreScroll: true)
 
         return scrollView
     }
@@ -227,16 +222,18 @@ struct MarkdownRenderedText: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.additionalTopInset = additionalTopInset
         context.coordinator.renderedText = $renderedText
-        // Update margins based on width
         context.coordinator.updateMarginsForWidth(scrollView.frame.width)
         
-        // Render if selected AND (content changed OR not rendered yet)
-        if isSelected {
-            if context.coordinator.lastMarkdown != markdown {
-                context.coordinator.scheduleRender(markdown: markdown, restoreScroll: false)
-            } else if context.coordinator.lastRenderedAt == nil {
-                context.coordinator.scheduleRender(markdown: markdown, restoreScroll: true)
-            }
+        let storageLength = (scrollView.documentView as? NSTextView)?.textStorage?.length ?? 0
+        
+        if context.coordinator.lastMarkdown != markdown {
+            context.coordinator.scheduleRender(markdown: markdown, restoreScroll: false)
+        } else if context.coordinator.lastRenderedAt == nil || (isSelected && storageLength == 0) {
+            context.coordinator.scheduleRender(markdown: markdown, restoreScroll: true)
+        }
+
+        if scrollView.alphaValue < 1.0 && !context.coordinator.needsInitialFadeIn {
+            scrollView.alphaValue = 1.0
         }
     }
 
@@ -256,6 +253,8 @@ struct MarkdownRenderedText: NSViewRepresentable {
         var renderedText: Binding<String>?
         var lastAvailableCharWidth: Int = 95
         private var renderTask: Task<Void, Never>?
+        private var isRendering: Bool = false
+        var fadeInWorkItem: DispatchWorkItem?
         private var scrollCaptureObserver: NSObjectProtocol?
         private var scrollPositionObserver: NSObjectProtocol?
         private var frameObserver: NSObjectProtocol?
@@ -267,6 +266,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
 
         deinit {
             renderTask?.cancel()
+            fadeInWorkItem?.cancel()
             if let observer = scrollCaptureObserver {
                 NotificationCenter.default.removeObserver(observer)
             }
@@ -492,23 +492,33 @@ struct MarkdownRenderedText: NSViewRepresentable {
         }
 
         func scheduleRender(markdown: String, restoreScroll: Bool) {
+            let contentChanged = markdown != lastMarkdown
             lastMarkdown = markdown
 
+            if !contentChanged && isRendering {
+                return
+            }
+
             renderTask?.cancel()
+            isRendering = true
 
             let charWidth = lastAvailableCharWidth
             renderTask = Task { [weak self] in
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    await MainActor.run { self?.isRendering = false }
+                    return
+                }
 
-                // Heavy rendering happens OFF main thread
                 let rendered = MarkdownRenderer.shared.render(markdown, availableCharWidth: charWidth)
 
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    await MainActor.run { self?.isRendering = false }
+                    return
+                }
 
-                // Only UI updates on main thread
-                // Note: nonisolated(unsafe) needed because NSAttributedString is non-Sendable
                 nonisolated(unsafe) let sendableRendered = rendered
                 await MainActor.run { [weak self] in
+                    self?.isRendering = false
                     self?.applyRenderedContent(sendableRendered, restoreScroll: restoreScroll)
                 }
             }
@@ -536,8 +546,6 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 }
 
                 if anchor.sourceLine > 1 {
-                    // PROTECTED: This async dispatch must fire AFTER all synchronous layout work
-                    // (including updateMatches) to preserve scroll position on mode switch.
                     DispatchQueue.main.async { [weak self] in
                         self?.scrollToAnchor(anchor)
                         self?.fadeInIfNeeded()
@@ -547,6 +555,7 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 }
             } else {
                 textView.enclosingScrollView?.documentView?.scroll(currentScrollPosition)
+                fadeInScrollView()
             }
         }
 
@@ -554,11 +563,32 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private func fadeInIfNeeded() {
             guard needsInitialFadeIn, let scrollView = scrollView else { return }
             needsInitialFadeIn = false
+            fadeInWorkItem?.cancel()
 
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.2
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 scrollView.animator().alphaValue = 1
+            }
+        }
+
+        @MainActor
+        func fadeInScrollView() {
+            guard let scrollView = scrollView else { return }
+
+            fadeInWorkItem?.cancel()
+
+            if scrollView.alphaValue >= 1.0 {
+                needsInitialFadeIn = false
+                return
+            }
+
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.2
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                scrollView.animator().alphaValue = 1
+            } completionHandler: { [weak self] in
+                self?.needsInitialFadeIn = false
             }
         }
 
