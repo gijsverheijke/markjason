@@ -597,6 +597,7 @@ class DocumentManager {
                 document.originalHash = textToSave.hashValue
             }
             updateFileTracking(for: document)
+            AgentBridgeService.shared.noteHumanSaved(document: document)
             FileWatcherService.shared.endInternalSave(documentId: id)
 
             if closeAfter { forceCloseDocument(id: id) }

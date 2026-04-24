@@ -10,8 +10,9 @@ struct SyntaxTextView: NSViewRepresentable {
     var additionalTopInset: CGFloat = 0
     var initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil
     var initialScrollPercentage: CGFloat? = nil
+    var bridgeReview: AgentBridgeInlineReview? = nil
 
-    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0, initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil, initialScrollPercentage: CGFloat? = nil) {
+    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0, initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil, initialScrollPercentage: CGFloat? = nil, bridgeReview: AgentBridgeInlineReview? = nil) {
         self._text = text
         self.language = language
         self.reloadToken = reloadToken
@@ -20,6 +21,7 @@ struct SyntaxTextView: NSViewRepresentable {
         self.additionalTopInset = additionalTopInset
         self.initialScrollAnchor = initialScrollAnchor
         self.initialScrollPercentage = initialScrollPercentage
+        self.bridgeReview = bridgeReview
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -54,7 +56,7 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.delegate = context.coordinator
 
         // Editor settings
-        textView.isEditable = isEditable
+        textView.isEditable = isEditable && bridgeReview == nil
         textView.isSelectable = true
         textView.allowsUndo = true
         textView.isRichText = false
@@ -90,7 +92,8 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.language = language
 
         // Set initial text (without highlighting to avoid blocking)
-        textView.setTextWithoutNotification(text)
+        textView.bridgeReview = bridgeReview
+        textView.setTextWithoutNotification(bridgeReview?.displayText ?? text)
 
         scrollView.contentView.postsBoundsChangedNotifications = true
         scrollView.documentView = textView
@@ -140,19 +143,33 @@ struct SyntaxTextView: NSViewRepresentable {
             textView.applyHighlighting()
         }
 
+        let oldReviewId = textView.bridgeReview?.id
+        let newReviewId = bridgeReview?.id
+        if oldReviewId != newReviewId {
+            textView.bridgeReview = bridgeReview
+            textView.isEditable = isEditable && bridgeReview == nil
+            textView.setTextWithoutNotification(bridgeReview?.displayText ?? text)
+            textView.applyHighlighting()
+            textView.postAccessibilityValueChanged()
+            return
+        }
+
+        textView.isEditable = isEditable && bridgeReview == nil
+
         // Force refresh after an external reload, even if the editor is "editing".
         if context.coordinator.lastReloadToken != reloadToken {
             context.coordinator.lastReloadToken = reloadToken
-            textView.setTextWithoutNotification(text)
+            textView.setTextWithoutNotification(bridgeReview?.displayText ?? text)
             textView.applyHighlighting()
             textView.postAccessibilityValueChanged()
         }
 
         // Only update text if it's different and not currently being edited (or force update is set)
-        let textDiffers = textView.currentText != text
+        let visibleText = bridgeReview?.displayText ?? text
+        let textDiffers = textView.currentText != visibleText
         let shouldUpdate = textDiffers && (!context.coordinator.isEditing || context.coordinator.forceNextUpdate)
         if shouldUpdate {
-            textView.setTextWithoutNotification(text)
+            textView.setTextWithoutNotification(visibleText)
             textView.applyHighlighting()
             context.coordinator.forceNextUpdate = false
         }
@@ -601,6 +618,7 @@ struct SyntaxTextView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? SyntaxHighlightingTextView else { return }
+            guard parent.bridgeReview == nil else { return }
 
             let newText = textView.currentText
             if parent.text != newText {
@@ -611,13 +629,14 @@ struct SyntaxTextView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
-            return parent.isEditable
+            return parent.isEditable && parent.bridgeReview == nil
         }
     }
 }
 
 class SyntaxHighlightingTextView: NSTextView {
     var language: String = "markdown"
+    var bridgeReview: AgentBridgeInlineReview?
 
     private var highlightWorkItem: DispatchWorkItem?
 
@@ -910,6 +929,57 @@ class SyntaxHighlightingTextView: NSTextView {
         }
     }
 
+    func applyBridgeReviewStyles() {
+        guard let review = bridgeReview,
+              let textStorage = textStorage,
+              !review.lineRoles.isEmpty else { return }
+
+        let fullText = textStorage.string as NSString
+        var location = 0
+
+        for role in review.lineRoles {
+            guard location < fullText.length else { break }
+
+            var lineEnd = location
+            while lineEnd < fullText.length && fullText.character(at: lineEnd) != 10 {
+                lineEnd += 1
+            }
+
+            let includesNewline = lineEnd < fullText.length
+            let range = NSRange(
+                location: location,
+                length: max(0, lineEnd - location + (includesNewline ? 1 : 0))
+            )
+
+            switch role {
+            case .unchanged:
+                break
+            case .deleted:
+                textStorage.addAttributes([
+                    .foregroundColor: Theme.errorColor.nsColor.withAlphaComponent(0.9),
+                    .backgroundColor: Theme.errorColor.nsColor.withAlphaComponent(0.16)
+                ], range: range)
+                applyBridgePrefixStyle(in: range)
+            case .inserted:
+                textStorage.addAttributes([
+                    .foregroundColor: Theme.successColor.nsColor.withAlphaComponent(0.95),
+                    .backgroundColor: Theme.successColor.nsColor.withAlphaComponent(0.14)
+                ], range: range)
+                applyBridgePrefixStyle(in: range)
+            }
+
+            location = range.location + range.length
+        }
+    }
+
+    private func applyBridgePrefixStyle(in lineRange: NSRange) {
+        guard let textStorage = textStorage,
+              lineRange.length >= 2 else { return }
+        textStorage.addAttributes([
+            .font: Theme.editorNSFontBold
+        ], range: NSRange(location: lineRange.location, length: 2))
+    }
+
     func scheduleHighlighting() {
         highlightWorkItem?.cancel()
 
@@ -965,6 +1035,10 @@ class SyntaxHighlightingTextView: NSTextView {
         // Re-apply find highlights that were wiped by syntax highlighting
         if !findHighlightRanges.isEmpty {
             applyFindHighlights(ranges: findHighlightRanges, currentIndex: findHighlightCurrentIndex)
+        }
+
+        if bridgeReview != nil {
+            applyBridgeReviewStyles()
         }
     }
     

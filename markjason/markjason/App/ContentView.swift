@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var activeHelpPanel: HelpPanelContent? = nil
     @State private var searchOverlayViewModel = SearchOverlayViewModel()
     @State private var showFirstRunOnboarding = !AppSettings.shared.hasSeenOnboarding
+    @State private var bridgeService = AgentBridgeService.shared
 
     // External file change detection state
     @State private var showExternalChangeBanner = false
@@ -15,6 +16,7 @@ struct ContentView: View {
 
     var body: some View {
         @Bindable var bindableManager = documentManager
+        @Bindable var bindableBridge = bridgeService
 
         ZStack {
             // Main content wrapped in HStack for sidepanel layout
@@ -43,6 +45,9 @@ struct ContentView: View {
                                             pendingReloadWorkItem?.cancel()
                                             pendingReloadWorkItem = nil
                                             documentManager.reloadDocumentFromDisk(id: conflictId)
+                                            if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
+                                                bridgeService.acceptChange(for: doc)
+                                            }
                                             showExternalChangeBanner = false
                                             conflictDocumentId = nil
                                         },
@@ -50,6 +55,7 @@ struct ContentView: View {
                                             // Keep local changes, update file tracking to avoid re-prompting
                                             if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
                                                 documentManager.updateFileTracking(for: doc)
+                                                bridgeService.keepLocalChange(for: doc)
                                             }
                                             pendingReloadWorkItem?.cancel()
                                             pendingReloadWorkItem = nil
@@ -130,6 +136,21 @@ struct ContentView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
 
+            if let notification = bindableBridge.activeNotification {
+                VStack {
+                    HStack {
+                        Spacer()
+                        BridgeNotificationToast(notification: notification) {
+                            bridgeService.activeNotification = nil
+                        }
+                        .padding(.top, 44)
+                        .padding(.trailing, Theme.largePadding)
+                    }
+                    Spacer()
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+
             // Unsaved changes dialog overlay
             if documentManager.unsavedChangesState.isPresented {
                 Color.black.opacity(0.4)
@@ -201,6 +222,7 @@ struct ContentView: View {
 
                 // Start watching new document
                 FileWatcherService.shared.startWatching(document: document)
+                bridgeService.syncOpenDocuments(documentManager.openDocuments)
             }
 
             // CRITICAL: Transfer focus to the newly selected tab's editor
@@ -210,6 +232,9 @@ struct ContentView: View {
                     NotificationCenter.default.post(name: .focusEditor, object: newId)
                 }
             }
+        }
+        .onChange(of: documentManager.openDocuments.compactMap { $0.url?.standardizedFileURL.path }) { _, _ in
+            bridgeService.syncOpenDocuments(documentManager.openDocuments)
         }
         .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
             if let url = notification.object as? URL {
@@ -253,6 +278,8 @@ struct ContentView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            bridgeService.startIfNeeded()
+            bridgeService.syncOpenDocuments(documentManager.openDocuments)
             // Check for file changes when app becomes active (user switched back from another app)
             if let document = documentManager.selectedDocument {
                 if documentManager.checkFileChanged(document: document) {
@@ -269,23 +296,78 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            // Set up file watcher callback
-            FileWatcherService.shared.onFileChanged = { [self] documentId in
-                guard let document = documentManager.openDocuments.first(where: { $0.id == documentId }) else { return }
-                handleExternalChange(document: document)
-            }
+            bridgeService.startIfNeeded()
+            bridgeService.syncOpenDocuments(documentManager.openDocuments)
+            configureExternalChangeCallbacks()
 
             // Start watching the initially selected document if any
             if let document = documentManager.selectedDocument {
                 FileWatcherService.shared.startWatching(document: document)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .acceptBridgeChange)) { notification in
+            guard let document = documentForBridgeCommand(notification) else { return }
+            acceptBridgeChange(for: document)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .keepLocalBridgeChange)) { notification in
+            guard let document = documentForBridgeCommand(notification) else { return }
+            keepLocalBridgeChange(for: document)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .dismissBridgeDiff)) { notification in
+            guard let document = documentForBridgeCommand(notification) else { return }
+            bridgeService.dismissPendingChange(for: document)
+        }
+    }
+
+    private func configureExternalChangeCallbacks() {
+        bridgeService.onExternalFileChanged = { url in
+            guard let document = openDocument(for: url) else { return }
+            handleExternalChange(document: document)
+        }
+
+        FileWatcherService.shared.onFileChanged = { documentId in
+            guard let document = openDocument(id: documentId) else { return }
+            handleExternalChange(document: document)
+        }
+    }
+
+    private func openDocument(for url: URL) -> OpenDocument? {
+        let changedPath = url.standardizedFileURL.path
+        for document in documentManager.openDocuments {
+            if document.url?.standardizedFileURL.path == changedPath {
+                return document
+            }
+        }
+        return nil
+    }
+
+    private func openDocument(id: UUID) -> OpenDocument? {
+        for document in documentManager.openDocuments {
+            if document.id == id {
+                return document
+            }
+        }
+        return nil
+    }
+
+    private func documentForBridgeCommand(_ notification: Notification) -> OpenDocument? {
+        if let documentId = notification.object as? UUID {
+            return openDocument(id: documentId)
+        }
+        return documentManager.selectedDocument
     }
 
     /// Handle external file changes based on auto-save state and local edits
     private func handleExternalChange(document: OpenDocument) {
         // Avoid stacking prompts while a conflict banner is already visible
         if showExternalChangeBanner {
+            return
+        }
+
+        if bridgeService.isTracked(url: document.url) {
+            bridgeService.recordExternalChange(for: document) { _ in
+                handleBridgeAwareExternalChange(document: document)
+            }
             return
         }
 
@@ -298,6 +380,36 @@ struct ContentView: View {
         // DELAYED CONFLICT: If local edits are pending, wait for auto-save debounce.
         // If the document becomes clean, reload automatically. Otherwise show banner.
         scheduleReloadCheck(for: document)
+    }
+
+    private func handleBridgeAwareExternalChange(document: OpenDocument) {
+        let mode = AgentBridgeExternalChangeMode(rawValue: AppSettings.shared.agentBridgeExternalChangeMode) ?? .showDiff
+
+        if !document.hasUnsavedChanges {
+            if mode == .autoAccept {
+                documentManager.reloadDocumentFromDisk(id: document.id)
+                bridgeService.acceptChange(for: document)
+            }
+            return
+        }
+
+        scheduleReloadCheck(for: document)
+    }
+
+    private func acceptBridgeChange(for document: OpenDocument) {
+        guard bridgeService.pendingChange(for: document) != nil else { return }
+        documentManager.reloadDocumentFromDisk(id: document.id)
+        bridgeService.acceptChange(for: document)
+    }
+
+    private func keepLocalBridgeChange(for document: OpenDocument) {
+        guard bridgeService.pendingChange(for: document) != nil else { return }
+        document.hasUnsavedChanges = true
+        documentManager.updateFileTracking(for: document)
+        bridgeService.keepLocalChange(for: document)
+        if AppSettings.shared.autoSaveEnabled {
+            documentManager.writeDocument(id: document.id)
+        }
     }
 
     private func scheduleReloadCheck(for document: OpenDocument) {
@@ -349,6 +461,7 @@ struct DocumentEditorView: View {
     @State private var isEnvReadMode = false
     @State private var showSaveError = false
     @State private var saveErrorMessage = ""
+    @State private var bridgeService = AgentBridgeService.shared
     /// Flag to suppress auto-save during external file reload
     @State private var isReloading = false
     /// Current viewport top line for outline highlighting
@@ -382,6 +495,22 @@ struct DocumentEditorView: View {
                     isJSONReadMode: $isJSONReadMode,
                     isEnvReadMode: $isEnvReadMode
                 )
+
+                if let pendingChange = bridgeService.pendingChange(for: document) {
+                    BridgeInlineReviewBar(
+                        fileName: document.url?.lastPathComponent ?? pendingChange.inlineReview.path,
+                        onAcceptExternal: {
+                            NotificationCenter.default.post(name: .acceptBridgeChange, object: document.id)
+                        },
+                        onKeepLocal: {
+                            NotificationCenter.default.post(name: .keepLocalBridgeChange, object: document.id)
+                        },
+                        onDismiss: {
+                            NotificationCenter.default.post(name: .dismissBridgeDiff, object: document.id)
+                        }
+                    )
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
                 
                 // Editor content takes remaining space
                 editorWithOutline
@@ -392,6 +521,7 @@ struct DocumentEditorView: View {
             }
         }
         .animation(Theme.quickAnimation, value: document.suggestEnvExtension)
+        .animation(Theme.quickAnimation, value: bridgeService.pendingChange(for: document)?.id)
         .background(Theme.editorBackgroundColor)
         .onChange(of: document.text) { _, newValue in
             handleTextChange(newValue)
@@ -409,6 +539,10 @@ struct DocumentEditorView: View {
                 isEnvReadMode = AppSettings.shared.envReadMode
             }
             handleHeadingsUpdate()
+            forceEditModeForBridgeDiffIfNeeded()
+        }
+        .onChange(of: bridgeService.pendingChange(for: document)?.id) { _, _ in
+            forceEditModeForBridgeDiffIfNeeded()
         }
         .onChange(of: jsonValidationViewModel.isValid) { _, isValid in
             // Switch back to raw mode if JSON becomes invalid
@@ -590,9 +724,11 @@ struct DocumentEditorView: View {
 
     @ViewBuilder
     private var editorContent: some View {
+        let bridgeReview = bridgeService.pendingChange(for: document)?.inlineReview
+
         switch document.documentType {
         case .markdown:
-            if document.isRenderMode {
+            if document.isRenderMode && bridgeReview == nil {
                 MarkdownPreviewView(
                     text: document.text,
                     documentId: document.id,
@@ -602,10 +738,10 @@ struct DocumentEditorView: View {
             } else {
                 // ⚠️ IMPORTANT: Keyboard shortcuts (Cmd+B/I/K) are handled in SyntaxTextView's
                 // performKeyEquivalent method. Do NOT remove this or replace with a different editor.
-                syntaxEditor(language: "markdown")
+                syntaxEditor(language: "markdown", bridgeReview: bridgeReview)
             }
         case .json, .jsonc:
-            if isJSONReadMode && jsonValidationViewModel.isValid {
+            if isJSONReadMode && jsonValidationViewModel.isValid && bridgeReview == nil {
                 JSONReadView(
                     text: Binding(
                         get: { document.text },
@@ -622,6 +758,7 @@ struct DocumentEditorView: View {
                     validationResult: jsonValidationViewModel.validationResult,
                     documentId: document.id,
                     language: document.documentType == .jsonc ? "jsonc" : "json",
+                    bridgeReview: bridgeReview,
                     initialSmartPasteAction: document.smartPasteAction,
                     initialSmartPasteChanges: document.smartPasteChanges,
                     onSmartPasteShown: {
@@ -631,10 +768,10 @@ struct DocumentEditorView: View {
                 )
             }
         case .env:
-            if isEnvReadMode {
+            if isEnvReadMode && bridgeReview == nil {
                 EnvReadView(text: document.text, documentId: document.id)
             } else {
-                syntaxEditor(language: "bash")
+                syntaxEditor(language: "bash", bridgeReview: bridgeReview)
             }
         }
     }
@@ -666,7 +803,7 @@ struct DocumentEditorView: View {
     // 1. Apply appropriate syntax highlighting
     // 2. Enable keyboard shortcuts (Cmd+B/I/K) for markdown files only
     // The reloadToken parameter on SyntaxTextView handles external file reloads via updateNSView().
-    private func syntaxEditor(language: String) -> some View {
+    private func syntaxEditor(language: String, bridgeReview: AgentBridgeInlineReview? = nil) -> some View {
         // Always hide/fade for markdown Read→Edit to prevent flash at any scroll position
         let needsScrollRestore = language == "markdown"
 
@@ -687,7 +824,8 @@ struct DocumentEditorView: View {
                 documentId: document.id,
                 additionalTopInset: topInset,
                 initialScrollAnchor: needsScrollRestore ? document.scrollAnchor : nil,
-                initialScrollPercentage: needsScrollRestore ? document.scrollPercentage : nil
+                initialScrollPercentage: needsScrollRestore ? document.scrollPercentage : nil,
+                bridgeReview: bridgeReview
             )
             .background(Theme.editorBackgroundColor)
         }
@@ -738,6 +876,22 @@ struct DocumentEditorView: View {
             && document.headings.count >= 3
             && document.text.components(separatedBy: "\n").count >= 100 {
             document.outlineVisible = true
+        }
+    }
+
+    private func forceEditModeForBridgeDiffIfNeeded() {
+        guard bridgeService.pendingChange(for: document) != nil else { return }
+        if document.documentType == .markdown && document.isRenderMode {
+            document.isRenderMode = false
+            AppSettings.shared.markdownPreviewMode = false
+        }
+        if document.documentType == .env && isEnvReadMode {
+            isEnvReadMode = false
+            AppSettings.shared.envReadMode = false
+        }
+        if document.documentType.isJSONLike && isJSONReadMode {
+            isJSONReadMode = false
+            AppSettings.shared.jsonReadMode = false
         }
     }
 
@@ -795,6 +949,104 @@ struct DocumentEditorView: View {
             print("Failed to rename file to .env: \(error)")
             document.suggestEnvExtension = false
         }
+    }
+}
+
+struct BridgeInlineReviewBar: View {
+    let fileName: String
+    let onAcceptExternal: () -> Void
+    let onKeepLocal: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: Theme.mediumPadding) {
+            HStack(spacing: Theme.smallPadding) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Theme.accentColor)
+
+                Text("External change")
+                    .font(Theme.uiFont.weight(.semibold))
+                    .foregroundColor(Theme.primaryTextColor)
+
+                Text(fileName)
+                    .font(Theme.uiFont)
+                    .foregroundColor(Theme.tertiaryTextColor)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .layoutPriority(1)
+
+            Spacer(minLength: Theme.mediumPadding)
+
+            Button {
+                onKeepLocal()
+            } label: {
+                Label("Keep Local", systemImage: "doc")
+            }
+            .buttonStyle(BridgeReviewButtonStyle())
+            .help("Keep Local")
+
+            Button {
+                onAcceptExternal()
+            } label: {
+                Label("Accept External", systemImage: "checkmark")
+            }
+            .buttonStyle(BridgeReviewButtonStyle(isPrimary: true))
+            .help("Accept External")
+
+            Button {
+                onDismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .frame(width: 22, height: 22)
+            }
+            .buttonStyle(BridgeReviewIconButtonStyle())
+            .help("Dismiss")
+        }
+        .padding(.horizontal, Theme.mediumPadding)
+        .frame(height: 42)
+        .background(Theme.secondaryBackgroundColor)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Theme.borderColor)
+                .frame(height: 1)
+        }
+    }
+}
+
+private struct BridgeReviewButtonStyle: ButtonStyle {
+    var isPrimary = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.uiFont.weight(.semibold))
+            .foregroundColor(isPrimary ? Theme.backgroundColor : Theme.secondaryTextColor)
+            .labelStyle(.titleAndIcon)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(isPrimary ? Theme.accentColor : Theme.tertiaryBackgroundColor)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .stroke(isPrimary ? Theme.accentColor.opacity(0.25) : Theme.borderColor, lineWidth: 1)
+            )
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+private struct BridgeReviewIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(Theme.tertiaryTextColor)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.smallRadius)
+                    .fill(configuration.isPressed ? Theme.tertiaryBackgroundColor : Color.clear)
+            )
+            .contentShape(Rectangle())
     }
 }
 
@@ -1287,6 +1539,10 @@ extension Notification.Name {
     static let toggleOutline = Notification.Name("toggleOutline")
     static let cursorPositionChanged = Notification.Name("cursorPositionChanged")
     static let scrollPositionChanged = Notification.Name("scrollPositionChanged")
+    // Agent Bridge
+    static let acceptBridgeChange = Notification.Name("acceptBridgeChange")
+    static let keepLocalBridgeChange = Notification.Name("keepLocalBridgeChange")
+    static let dismissBridgeDiff = Notification.Name("dismissBridgeDiff")
 }
 
 #Preview {

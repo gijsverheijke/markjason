@@ -4,6 +4,7 @@ struct DocumentTabBar: View {
     @Bindable var documentManager: DocumentManager
     @State private var showCloseAllConfirmation = false
     @State private var visibleTabCount: Int = 0
+    @State private var bridgeService = AgentBridgeService.shared
 
     private var hasUnsavedDocuments: Bool {
         documentManager.openDocuments.contains { $0.hasUnsavedChanges }
@@ -51,6 +52,7 @@ struct DocumentTabBar: View {
                             isSelected: documentManager.selectedDocumentId == doc.id,
                             isCompact: isCompact,
                             tabWidth: tabWidth,
+                            hasBridgeChange: bridgeService.hasPendingChange(url: doc.url),
                             onSelect: {
                                 documentManager.selectedDocumentId = doc.id
                             },
@@ -194,6 +196,7 @@ struct DocumentTab: View, Equatable {
     let isSelected: Bool
     let isCompact: Bool
     let tabWidth: CGFloat
+    let hasBridgeChange: Bool
     let onSelect: () -> Void
     let onClose: () -> Void
     let onRename: () -> Void
@@ -207,7 +210,8 @@ struct DocumentTab: View, Equatable {
         lhs.document.id == rhs.document.id &&
         lhs.document.displayName == rhs.document.displayName &&
         lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
-        lhs.document.documentType == rhs.document.documentType
+        lhs.document.documentType == rhs.document.documentType &&
+        lhs.hasBridgeChange == rhs.hasBridgeChange
     }
 
     private var canRename: Bool {
@@ -261,7 +265,12 @@ struct DocumentTab: View, Equatable {
             Spacer(minLength: 4)
 
             // Unsaved indicator or close button
-            if document.hasUnsavedChanges && !isHovering {
+            if hasBridgeChange && !isHovering {
+                Circle()
+                    .fill(Theme.ledGradient(color: .warning, radius: 3))
+                    .frame(width: 6, height: 6)
+                    .apolloGlow(outerRadius: 4, innerRadius: 2, color: .warning)
+            } else if document.hasUnsavedChanges && !isHovering {
                 // Red Apollo LED for unsaved changes
                 Circle()
                     .fill(Theme.ledGradient(color: .error, radius: 3))
