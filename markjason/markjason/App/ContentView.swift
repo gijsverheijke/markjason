@@ -329,7 +329,7 @@ struct ContentView: View {
 
                 let ext = url.pathExtension.lowercased()
                 let filename = url.lastPathComponent.lowercased()
-                if ext == "md" || ext == "markdown" || ext == "json" || ext == "jsonc" || ext == "env" || filename.hasPrefix(".env") {
+                if ext == "md" || ext == "markdown" || ext == "json" || ext == "jsonc" || ext == "env" || DocumentType.isEnvFilename(filename) {
                     DispatchQueue.main.async {
                         documentManager.openDocument(at: url)
                     }

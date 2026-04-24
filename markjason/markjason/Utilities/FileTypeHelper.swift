@@ -18,7 +18,7 @@ enum FileTypeHelper {
         case "env":
             return "key.fill"
         default:
-            if filename.hasPrefix(".env") {
+            if DocumentType.isEnvFilename(filename) {
                 return "key.fill"
             }
             return "doc"
@@ -40,7 +40,7 @@ enum FileTypeHelper {
         case "env":
             return "key.fill"
         default:
-            if filename.hasPrefix(".env") {
+            if DocumentType.isEnvFilename(filename) {
                 return "key.fill"
             }
             return "doc.fill"
@@ -69,7 +69,7 @@ enum FileTypeHelper {
         case "env":
             baseColor = Theme.envColor
         default:
-            if filename.hasPrefix(".env") {
+            if DocumentType.isEnvFilename(filename) {
                 baseColor = Theme.envColor
             } else {
                 return opacity < 1.0 ? Theme.tertiaryTextColor : Theme.secondaryTextColor

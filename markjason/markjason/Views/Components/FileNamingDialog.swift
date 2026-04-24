@@ -18,6 +18,14 @@ struct FileNamingDialog: View {
         selectedType
     }
 
+    private var filenameSuffix: String? {
+        documentType.usesFullFilenameInNamingUI ? nil : ".\(documentType.fileExtension)"
+    }
+
+    private var filenamePlaceholder: String {
+        documentType == .env ? ".env.local" : "filename"
+    }
+
     private var title: String {
         isCreateMode ? "New File" : "Rename"
     }
@@ -89,7 +97,7 @@ struct FileNamingDialog: View {
             // Filename input
             VStack(alignment: .leading, spacing: Theme.smallPadding) {
                 HStack(spacing: 0) {
-                    TextField("filename", text: $state.filename)
+                    TextField(filenamePlaceholder, text: $state.filename)
                         .textFieldStyle(.plain)
                         .font(.system(size: 15, weight: .regular, design: .monospaced))
                         .foregroundColor(Theme.primaryTextColor)
@@ -98,9 +106,11 @@ struct FileNamingDialog: View {
                             confirmAction()
                         }
 
-                    Text(".\(documentType.fileExtension)")
-                        .font(.system(size: 15, weight: .regular, design: .monospaced))
-                        .foregroundColor(typeColor)
+                    if let filenameSuffix {
+                        Text(filenameSuffix)
+                            .font(.system(size: 15, weight: .regular, design: .monospaced))
+                            .foregroundColor(typeColor)
+                    }
                 }
                 .padding(.horizontal, Theme.mediumPadding)
                 .padding(.vertical, Theme.mediumPadding)
@@ -189,7 +199,7 @@ struct FileNamingDialog: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.return, modifiers: [])
-                .disabled(state.filename.isEmpty)
+                .disabled(state.filename.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(Theme.largePadding * 1.5)
@@ -207,13 +217,18 @@ struct FileNamingDialog: View {
                 isTextFieldFocused = true
             }
         }
-        .onChange(of: selectedType) { _, newType in
+        .onChange(of: selectedType) { oldType, newType in
+            state.filename = migratedFilenameInput(from: oldType, to: newType, currentInput: state.filename)
+            refreshValidationMessage()
             // Update the state when type changes
             if isCreateMode {
                 state.mode = .create(type: newType)
             }
             // Always update selectedType so DocumentManager can access it
             state.selectedType = newType
+        }
+        .onChange(of: state.filename) { _, _ in
+            refreshValidationMessage()
         }
         .animation(Theme.quickAnimation, value: state.errorMessage)
         .animation(Theme.quickAnimation, value: willMoveFile)
@@ -248,8 +263,39 @@ struct FileNamingDialog: View {
     }
 
     private func confirmAction() {
-        guard !state.filename.isEmpty else { return }
+        guard !state.filename.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         onConfirm(state.filename)
+    }
+
+    private func refreshValidationMessage() {
+        state.errorMessage = documentType.validateNamingInput(state.filename)
+    }
+
+    private func migratedFilenameInput(from oldType: DocumentType, to newType: DocumentType, currentInput: String) -> String {
+        let trimmed = currentInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard oldType != newType else { return currentInput }
+        guard !trimmed.isEmpty else { return newType.defaultNamingInput }
+
+        if oldType.usesFullFilenameInNamingUI == newType.usesFullFilenameInNamingUI {
+            return currentInput
+        }
+
+        if newType.usesFullFilenameInNamingUI {
+            if trimmed == oldType.defaultNamingInput {
+                return newType.defaultNamingInput
+            }
+            return newType.resolvedFilename(from: trimmed)
+        }
+
+        if trimmed == oldType.defaultNamingInput {
+            return newType.defaultNamingInput
+        }
+
+        let basename = URL(fileURLWithPath: trimmed).deletingPathExtension().lastPathComponent
+        if basename.isEmpty || basename.hasPrefix(".") {
+            return newType.defaultNamingInput
+        }
+        return basename
     }
 
     private func chooseFolder() {

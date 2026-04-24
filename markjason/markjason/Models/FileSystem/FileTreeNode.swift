@@ -41,7 +41,7 @@ class FileTreeNode: NSObject {
             } else if ext == "json" {
                 self.fileType = .json
                 self.isSupportedFile = true
-            } else if ext == "env" || filename.hasPrefix(".env") {
+            } else if ext == "env" || DocumentType.isEnvFilename(filename) {
                 self.fileType = .env
                 self.isSupportedFile = true
             } else {

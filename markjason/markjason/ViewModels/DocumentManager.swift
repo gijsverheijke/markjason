@@ -131,19 +131,19 @@ class DocumentManager {
         }
         
         fileNamingState.mode = .create(type: type)
-        fileNamingState.filename = "Untitled"
+        fileNamingState.filename = type.defaultNamingInput
         fileNamingState.folderURL = folder
         fileNamingState.targetFolderURL = folder  // Initialize target to allow changing location
         fileNamingState.errorMessage = nil
+        fileNamingState.selectedType = type
         fileNamingState.isPresented = true
     }
 
     /// Start rename flow - shows the naming dialog for an existing document
     func startRename(document: OpenDocument) {
         guard let url = document.url else { return }
-        let nameWithoutExtension = url.deletingPathExtension().lastPathComponent
         fileNamingState.mode = .rename(documentId: document.id, currentName: url.lastPathComponent)
-        fileNamingState.filename = nameWithoutExtension
+        fileNamingState.filename = document.documentType.editableFilename(for: url)
         fileNamingState.folderURL = url.deletingLastPathComponent()
         fileNamingState.selectedType = document.documentType
         fileNamingState.errorMessage = nil
@@ -153,17 +153,17 @@ class DocumentManager {
     /// Confirm file creation - validates and creates the file on disk
     func confirmFileCreation(filename: String) {
         guard case .create(let type) = fileNamingState.mode else { return }
+        let normalizedFilename = filename.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Validate filename
-        if let error = validateFilename(filename) {
+        if let error = validateFilename(normalizedFilename, for: type) {
             fileNamingState.errorMessage = error
             return
         }
 
         // Use targetFolderURL (which user can change), fallback to folderURL, then default
         let folder = fileNamingState.targetFolderURL ?? fileNamingState.folderURL ?? defaultDocumentsURL()
-        let ext = type.fileExtension
-        let fullFilename = "\(filename).\(ext)"
+        let fullFilename = type.resolvedFilename(from: normalizedFilename)
         let fileURL = folder.appendingPathComponent(fullFilename)
 
         // Check if file exists
@@ -220,9 +220,11 @@ class DocumentManager {
         guard case .rename(let documentId, _) = fileNamingState.mode,
               let document = document(byId: documentId),
               let oldURL = document.url else { return }
+        let newType = fileNamingState.selectedType ?? document.documentType
+        let normalizedFilename = newFilename.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Validate filename
-        if let error = validateFilename(newFilename) {
+        if let error = validateFilename(normalizedFilename, for: newType) {
             fileNamingState.errorMessage = error
             return
         }
@@ -232,9 +234,7 @@ class DocumentManager {
         let targetFolder = fileNamingState.targetFolderURL ?? originalFolder
         
         // Use selected type from dialog if available, otherwise preserve original extension
-        let newType = fileNamingState.selectedType ?? document.documentType
-        let ext = newType.fileExtension
-        let fullFilename = "\(newFilename).\(ext)"
+        let fullFilename = newType.resolvedFilename(from: normalizedFilename)
         let newURL = targetFolder.appendingPathComponent(fullFilename)
 
         // Check if we're renaming to the same path (no changes)
@@ -279,21 +279,8 @@ class DocumentManager {
         fileNamingState.reset()
     }
 
-    private func validateFilename(_ filename: String) -> String? {
-        if filename.isEmpty {
-            return "Filename cannot be empty"
-        }
-
-        let invalidChars = CharacterSet(charactersIn: "/\\:*?\"<>|")
-        if filename.unicodeScalars.contains(where: { invalidChars.contains($0) }) {
-            return "Filename contains invalid characters"
-        }
-
-        if filename.hasPrefix(".") {
-            return "Filename cannot start with a dot"
-        }
-
-        return nil
+    private func validateFilename(_ filename: String, for type: DocumentType) -> String? {
+        type.validateNamingInput(filename)
     }
 
     private func defaultDocumentsURL() -> URL {
