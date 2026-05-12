@@ -14,11 +14,11 @@ The Apache-2.0 license covers the source code. It does not grant rights to use t
 
 If you fork or distribute a modified build, use a clearly different name and icon so users do not confuse it with the official markjason app.
 
-See [TRADEMARKS.md](TRADEMARKS.md) for the brand usage policy.
+See [TRADEMARKS.md](TRADEMARKS.md) for the brand usage policy and [ASSET_LICENSE.md](ASSET_LICENSE.md) for asset licensing notes.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines, [SUPPORT.md](SUPPORT.md) for support scope, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
 
 Security-sensitive reports should follow [SECURITY.md](SECURITY.md).
 
