@@ -26,7 +26,7 @@ struct ExternalChangeResolutionUndo: Identifiable, Equatable {
 final class ExternalChangeReviewService {
     static let shared = ExternalChangeReviewService()
 
-    var pendingChangesByPath: [String: ExternalChangePendingChange] = [:]
+    var externalChangeNoticesByPath: [String: ExternalChangeNotice] = [:]
     var unseenChangedPaths: Set<String> = []
     var visibleReviewPaths: Set<String> = []
     var resolutionUndoByPath: [String: ExternalChangeResolutionUndo] = [:]
@@ -63,7 +63,7 @@ final class ExternalChangeReviewService {
     func syncOpenDocuments(_ documents: [OpenDocument]) {
         let paths = Set(documents.compactMap { $0.url?.standardizedFileURL.path })
         openFilePaths = paths
-        pendingChangesByPath = pendingChangesByPath.filter { paths.contains($0.key) }
+        externalChangeNoticesByPath = externalChangeNoticesByPath.filter { paths.contains($0.key) }
         unseenChangedPaths = unseenChangedPaths.intersection(paths)
         visibleReviewPaths = visibleReviewPaths.intersection(paths)
         resolutionUndoByPath = resolutionUndoByPath.filter { paths.contains($0.key) }
@@ -78,7 +78,7 @@ final class ExternalChangeReviewService {
               let url = document.url,
               isSupported(url: url) else { return }
         let path = url.standardizedFileURL.path
-        guard pendingChangesByPath[path] == nil else { return }
+        guard externalChangeNoticesByPath[path] == nil else { return }
         if force || knownTextByPath[path] == nil {
             knownTextByPath[path] = document.text
             knownFingerprints[path] = fingerprint(for: url)
@@ -90,9 +90,9 @@ final class ExternalChangeReviewService {
         return openFilePaths.contains(url.standardizedFileURL.path)
     }
 
-    func hasPendingChange(url: URL?) -> Bool {
+    func hasExternalChangeNotice(url: URL?) -> Bool {
         guard let url else { return false }
-        return pendingChangesByPath[url.standardizedFileURL.path] != nil
+        return externalChangeNoticesByPath[url.standardizedFileURL.path] != nil
     }
 
     func hasUnseenChange(url: URL?) -> Bool {
@@ -100,9 +100,9 @@ final class ExternalChangeReviewService {
         return unseenChangedPaths.contains(url.standardizedFileURL.path)
     }
 
-    func pendingChange(for document: OpenDocument) -> ExternalChangePendingChange? {
+    func externalChangeNotice(for document: OpenDocument) -> ExternalChangeNotice? {
         guard let path = document.url?.standardizedFileURL.path else { return nil }
-        return pendingChangesByPath[path]
+        return externalChangeNoticesByPath[path]
     }
 
     func resolutionUndo(for document: OpenDocument) -> ExternalChangeResolutionUndo? {
@@ -113,7 +113,7 @@ final class ExternalChangeReviewService {
     func visibleReview(for document: OpenDocument) -> ExternalChangeInlineReview? {
         guard let path = document.url?.standardizedFileURL.path,
               visibleReviewPaths.contains(path) else { return nil }
-        return pendingChangesByPath[path]?.inlineReview
+        return externalChangeNoticesByPath[path]?.inlineReview
     }
 
     func markSeen(for document: OpenDocument) {
@@ -123,14 +123,9 @@ final class ExternalChangeReviewService {
 
     func showReview(for document: OpenDocument) {
         guard let path = document.url?.standardizedFileURL.path,
-              pendingChangesByPath[path] != nil else { return }
+              externalChangeNoticesByPath[path] != nil else { return }
         visibleReviewPaths.insert(path)
         unseenChangedPaths.remove(path)
-    }
-
-    func hideReview(for document: OpenDocument) {
-        guard let path = document.url?.standardizedFileURL.path else { return }
-        visibleReviewPaths.remove(path)
     }
 
     func noteHumanSaved(document: OpenDocument) {
@@ -140,24 +135,24 @@ final class ExternalChangeReviewService {
         knownFingerprints[path] = fingerprint(for: url)
         unseenChangedPaths.remove(path)
         visibleReviewPaths.remove(path)
-        pendingChangesByPath.removeValue(forKey: path)
+        externalChangeNoticesByPath.removeValue(forKey: path)
     }
 
-    func recordExternalChange(for document: OpenDocument, completion: @escaping (ExternalChangePendingChange?) -> Void) {
+    func recordExternalChange(for document: OpenDocument, completion: @escaping (ExternalChangeNotice?) -> Void) {
         guard let url = document.url, isTracked(url: url) else {
             completion(nil)
             return
         }
 
         let path = url.standardizedFileURL.path
-        let oldText = pendingChangesByPath[path]?.oldText ?? knownTextByPath[path] ?? document.text
+        let oldText = externalChangeNoticesByPath[path]?.oldText ?? knownTextByPath[path] ?? document.text
         readText(url: url) { [weak self] newText in
             guard let self, let newText else {
                 DispatchQueue.main.async { completion(nil) }
                 return
             }
 
-            if let existing = self.pendingChangesByPath[path],
+            if let existing = self.externalChangeNoticesByPath[path],
                existing.newText == newText {
                 DispatchQueue.main.async {
                     self.knownFingerprints[path] = self.fingerprint(for: url)
@@ -171,6 +166,7 @@ final class ExternalChangeReviewService {
                     self.resolutionUndoByPath.removeValue(forKey: path)
                     self.knownTextByPath[path] = newText
                     self.knownFingerprints[path] = self.fingerprint(for: url)
+                    self.clearNotice(path: path)
                     completion(nil)
                 }
                 return
@@ -187,7 +183,7 @@ final class ExternalChangeReviewService {
 
                 DispatchQueue.main.async {
                     self.resolutionUndoByPath.removeValue(forKey: path)
-                    let pending = ExternalChangePendingChange(
+                    let notice = ExternalChangeNotice(
                         event: event,
                         oldText: oldText,
                         newText: newText,
@@ -200,28 +196,38 @@ final class ExternalChangeReviewService {
                     )
                     self.knownTextByPath[path] = newText
                     self.knownFingerprints[path] = self.fingerprint(for: url)
-                    self.pendingChangesByPath[path] = pending
+                    self.externalChangeNoticesByPath[path] = notice
                     self.unseenChangedPaths.insert(path)
                     self.visibleReviewPaths.remove(path)
-                    completion(pending)
+                    completion(notice)
                 }
             }
         }
     }
 
-    func acceptChange(
+    /// Latest external text has been applied to the document. This updates tracking only;
+    /// the optional inspection notice remains visible until the user reviews, dismisses,
+    /// edits onward, or another external edit supersedes it.
+    func markLatestExternalTextLoaded(for document: OpenDocument) {
+        guard let url = document.url else { return }
+        let path = url.standardizedFileURL.path
+        knownTextByPath[path] = document.text
+        knownFingerprints[path] = fingerprint(for: url)
+    }
+
+    func acceptNotice(
         for document: OpenDocument,
         createUndo: Bool = false,
         undoShouldWriteImmediately: Bool = false
     ) {
         guard let url = document.url else { return }
         let path = url.standardizedFileURL.path
-        if createUndo, let pending = pendingChangesByPath[path] {
+        if createUndo, let notice = externalChangeNoticesByPath[path] {
             resolutionUndoByPath[path] = ExternalChangeResolutionUndo(
                 id: UUID(),
                 kind: .restoreLocalAfterAccept,
                 path: path,
-                restoreText: pending.oldText,
+                restoreText: notice.oldText,
                 restoreDocumentType: document.documentType,
                 restoreURL: document.url,
                 shouldWriteImmediately: undoShouldWriteImmediately,
@@ -230,12 +236,12 @@ final class ExternalChangeReviewService {
         } else if !createUndo {
             resolutionUndoByPath.removeValue(forKey: path)
         }
-        clearPending(path: path)
+        clearNotice(path: path)
         knownTextByPath[path] = document.text
         knownFingerprints[path] = fingerprint(for: url)
     }
 
-    func keepLocalChange(
+    func keepLocalContent(
         for document: OpenDocument,
         createUndo: Bool = false,
         undoShouldWriteImmediately: Bool = false,
@@ -243,12 +249,12 @@ final class ExternalChangeReviewService {
     ) {
         guard let url = document.url else { return }
         let path = url.standardizedFileURL.path
-        if createUndo, let pending = pendingChangesByPath[path] {
+        if createUndo, let notice = externalChangeNoticesByPath[path] {
             resolutionUndoByPath[path] = ExternalChangeResolutionUndo(
                 id: UUID(),
                 kind: .restoreExternalAfterKeepLocal,
                 path: path,
-                restoreText: pending.newText,
+                restoreText: notice.newText,
                 restoreDocumentType: document.documentType,
                 restoreURL: document.url,
                 shouldWriteImmediately: undoShouldWriteImmediately,
@@ -259,7 +265,23 @@ final class ExternalChangeReviewService {
         }
         knownTextByPath[path] = document.text
         knownFingerprints[path] = fingerprint(for: url)
-        clearPending(path: path)
+        clearNotice(path: path)
+    }
+
+    func dismissNotice(for document: OpenDocument) {
+        guard let url = document.url else { return }
+        let path = url.standardizedFileURL.path
+        resolutionUndoByPath.removeValue(forKey: path)
+        clearNotice(path: path)
+        knownTextByPath[path] = document.text
+        knownFingerprints[path] = fingerprint(for: url)
+    }
+
+    func dismissNoticeAfterUserEdit(for document: OpenDocument) {
+        // Product rule: once the user types after an external auto-load, they are
+        // continuing from the latest disk text. The notice is only an inspection
+        // affordance, so clearing it must never pause autosave.
+        dismissNotice(for: document)
     }
 
     func clearResolutionUndo(for document: OpenDocument) {
@@ -267,10 +289,10 @@ final class ExternalChangeReviewService {
         resolutionUndoByPath.removeValue(forKey: path)
     }
 
-    private func clearPending(path: String) {
+    private func clearNotice(path: String) {
         unseenChangedPaths.remove(path)
         visibleReviewPaths.remove(path)
-        pendingChangesByPath.removeValue(forKey: path)
+        externalChangeNoticesByPath.removeValue(forKey: path)
     }
 
     private func poll() {

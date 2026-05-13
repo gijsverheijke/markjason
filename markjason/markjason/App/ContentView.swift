@@ -9,11 +9,6 @@ struct ContentView: View {
     @State private var showFirstRunOnboarding = !AppSettings.shared.hasSeenOnboarding
     @State private var externalChangeService = ExternalChangeReviewService.shared
 
-    // External file change detection state
-    @State private var showExternalChangeBanner = false
-    @State private var conflictDocumentId: UUID?
-    @State private var pendingReloadWorkItem: DispatchWorkItem?
-
     var body: some View {
         @Bindable var bindableManager = documentManager
 
@@ -33,40 +28,8 @@ struct ContentView: View {
                         .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
                     } detail: {
                         // Cache all open document views - just toggle visibility for instant switching
-                        GeometryReader { detailGeometry in
-                            let horizontalMargin = max(60, (detailGeometry.size.width - Theme.maxContentWidth) / 2)
-
+                        GeometryReader { _ in
                             VStack(spacing: 0) {
-                                // External change banner - shown when auto-save OFF + unsaved local edits + external change
-                                if showExternalChangeBanner, let conflictId = conflictDocumentId {
-                                    ExternalChangeBanner(
-                                        onReload: {
-                                            pendingReloadWorkItem?.cancel()
-                                            pendingReloadWorkItem = nil
-                                            documentManager.reloadDocumentFromDisk(id: conflictId)
-                                            if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
-                                                externalChangeService.acceptChange(for: doc)
-                                            }
-                                            showExternalChangeBanner = false
-                                            conflictDocumentId = nil
-                                        },
-                                        onKeepLocal: {
-                                            // Keep local changes, update file tracking to avoid re-prompting
-                                            if let doc = documentManager.openDocuments.first(where: { $0.id == conflictId }) {
-                                                documentManager.updateFileTracking(for: doc)
-                                                externalChangeService.keepLocalChange(for: doc)
-                                            }
-                                            pendingReloadWorkItem?.cancel()
-                                            pendingReloadWorkItem = nil
-                                            showExternalChangeBanner = false
-                                            conflictDocumentId = nil
-                                        }
-                                    )
-                                    .padding(.top, Theme.mediumPadding)
-                                    .padding(.horizontal, horizontalMargin)
-                                    .transition(.move(edge: .top).combined(with: .opacity))
-                                }
-
                                 ZStack {
                                     // Keep ALL document views alive in the stack
                                     ForEach(documentManager.openDocuments) { document in
@@ -88,7 +51,6 @@ struct ContentView: View {
                                     }
                                 }
                             }
-                            .animation(Theme.quickAnimation, value: showExternalChangeBanner)
                         } // GeometryReader
                     }
                 }
@@ -189,11 +151,6 @@ struct ContentView: View {
             handleDrop(providers: providers)
         }
         .onChange(of: documentManager.selectedDocumentId) { oldId, newId in
-            pendingReloadWorkItem?.cancel()
-            pendingReloadWorkItem = nil
-            showExternalChangeBanner = false
-            conflictDocumentId = nil
-
             // Stop watching old document
             FileWatcherService.shared.stopWatching()
 
@@ -303,9 +260,9 @@ struct ContentView: View {
             guard let document = documentForExternalChangeCommand(notification) else { return }
             undoExternalChangeResolution(for: document)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .hideExternalChangeReview)) { notification in
+        .onReceive(NotificationCenter.default.publisher(for: .dismissExternalChangeNotice)) { notification in
             guard let document = documentForExternalChangeCommand(notification) else { return }
-            externalChangeService.hideReview(for: document)
+            externalChangeService.dismissNotice(for: document)
         }
     }
 
@@ -342,32 +299,20 @@ struct ContentView: View {
         return documentManager.selectedDocument
     }
 
-    /// Handle external file changes based on auto-save state and local edits
+    /// Handle external file changes as forward progress: load latest disk text immediately,
+    /// while retaining an optional inspection notice for supported document types.
     private func handleExternalChange(document: OpenDocument) {
-        // Avoid stacking prompts while a conflict banner is already visible
-        if showExternalChangeBanner {
-            return
-        }
-
         if externalChangeService.isTracked(url: document.url) {
-            externalChangeService.recordExternalChange(for: document) { pendingChange in
-                if let pendingChange {
-                    applyExternalChange(pendingChange, to: document)
+            externalChangeService.recordExternalChange(for: document) { notice in
+                if let notice {
+                    applyExternalChange(notice, to: document)
                 }
                 handleReviewAwareExternalChange(document: document)
             }
             return
         }
 
-        // SEAMLESS RELOAD: No local edits
-        if !document.hasUnsavedChanges {
-            documentManager.reloadDocumentFromDisk(id: document.id)
-            return
-        }
-
-        // DELAYED CONFLICT: If local edits are pending, wait for auto-save debounce.
-        // If the document becomes clean, reload automatically. Otherwise show banner.
-        scheduleReloadCheck(for: document)
+        documentManager.reloadDocumentFromDisk(id: document.id)
     }
 
     private func handleReviewAwareExternalChange(document: OpenDocument) {
@@ -376,43 +321,37 @@ struct ContentView: View {
         }
     }
 
-    private func applyExternalChange(_ pendingChange: ExternalChangePendingChange, to document: OpenDocument) {
+    private func applyExternalChange(_ notice: ExternalChangeNotice, to document: OpenDocument) {
         NotificationCenter.default.post(name: .documentWillReload, object: document.id)
-        document.text = pendingChange.newText
-        document.originalHash = pendingChange.newText.hashValue
+        document.text = notice.newText
+        document.originalHash = notice.newText.hashValue
         document.hasUnsavedChanges = false
         if let url = document.url {
             document.documentType = DocumentType.from(url: url)
         }
         document.reloadToken = UUID()
         documentManager.updateFileTracking(for: document)
+        externalChangeService.markLatestExternalTextLoaded(for: document)
         NotificationCenter.default.post(name: .documentDidReload, object: document.id)
     }
 
     private func acceptExternalChange(for document: OpenDocument) {
-        guard let pendingChange = externalChangeService.pendingChange(for: document) else { return }
-        NotificationCenter.default.post(name: .documentWillReload, object: document.id)
-        document.text = pendingChange.newText
-        document.originalHash = pendingChange.newText.hashValue
-        document.hasUnsavedChanges = false
-        document.reloadToken = UUID()
-        documentManager.updateFileTracking(for: document)
-        externalChangeService.acceptChange(
+        guard externalChangeService.externalChangeNotice(for: document) != nil else { return }
+        externalChangeService.acceptNotice(
             for: document,
             createUndo: true,
             undoShouldWriteImmediately: AppSettings.shared.autoSaveEnabled
         )
-        NotificationCenter.default.post(name: .documentDidReload, object: document.id)
     }
 
     private func keepLocalExternalChange(for document: OpenDocument) {
-        guard let pendingChange = externalChangeService.pendingChange(for: document) else { return }
+        guard let notice = externalChangeService.externalChangeNotice(for: document) else { return }
         NotificationCenter.default.post(name: .documentWillReload, object: document.id)
-        document.text = pendingChange.oldText
-        document.originalHash = pendingChange.newText.hashValue
+        document.text = notice.oldText
+        document.originalHash = notice.newText.hashValue
         document.hasUnsavedChanges = true
         document.reloadToken = UUID()
-        externalChangeService.keepLocalChange(
+        externalChangeService.keepLocalContent(
             for: document,
             createUndo: true,
             undoShouldWriteImmediately: AppSettings.shared.autoSaveEnabled,
@@ -442,25 +381,6 @@ struct ContentView: View {
         if undo.shouldWriteImmediately {
             documentManager.writeDocument(id: document.id, allowExternalOverwrite: true)
         }
-    }
-
-    private func scheduleReloadCheck(for document: OpenDocument) {
-        pendingReloadWorkItem?.cancel()
-
-        let workItem = DispatchWorkItem { [self] in
-            guard let doc = documentManager.openDocuments.first(where: { $0.id == document.id }) else { return }
-            if !doc.hasUnsavedChanges {
-                documentManager.reloadDocumentFromDisk(id: doc.id)
-            } else {
-                showExternalChangeBanner = true
-                conflictDocumentId = doc.id
-            }
-        }
-        pendingReloadWorkItem = workItem
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + Constants.autoSaveDebounceInterval,
-            execute: workItem
-        )
     }
 
     private func handleDrop(providers: [NSItemProvider]) -> Bool {
@@ -496,6 +416,7 @@ struct DocumentEditorView: View {
     @State private var externalChangeService = ExternalChangeReviewService.shared
     /// Flag to suppress auto-save during external file reload
     @State private var isReloading = false
+    @State private var programmaticReloadText: String?
     /// Current viewport top line for outline highlighting
     @State private var currentViewportLine: Int = 1
 
@@ -528,7 +449,7 @@ struct DocumentEditorView: View {
                     isEnvReadMode: $isEnvReadMode
                 )
 
-                if externalChangeService.pendingChange(for: document) != nil {
+                if externalChangeService.externalChangeNotice(for: document) != nil {
                     if externalChangeService.visibleReview(for: document) != nil {
                         ExternalChangeReviewBar(
                             onAcceptExternal: {
@@ -538,7 +459,7 @@ struct DocumentEditorView: View {
                                 NotificationCenter.default.post(name: .keepLocalExternalChange, object: document.id)
                             },
                             onDismiss: {
-                                NotificationCenter.default.post(name: .hideExternalChangeReview, object: document.id)
+                                NotificationCenter.default.post(name: .dismissExternalChangeNotice, object: document.id)
                             }
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -573,7 +494,7 @@ struct DocumentEditorView: View {
             }
         }
         .animation(Theme.quickAnimation, value: document.suggestEnvExtension)
-        .animation(Theme.quickAnimation, value: externalChangeService.pendingChange(for: document)?.id)
+        .animation(Theme.quickAnimation, value: externalChangeService.externalChangeNotice(for: document)?.id)
         .animation(Theme.quickAnimation, value: externalChangeService.visibleReview(for: document)?.id)
         .background(Theme.editorBackgroundColor)
         .onChange(of: document.text) { _, newValue in
@@ -661,6 +582,7 @@ struct DocumentEditorView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .documentDidReload)) { notification in
             guard let docId = notification.object as? UUID, docId == document.id else { return }
+            programmaticReloadText = document.text
             isReloading = false
             if document.documentType.isJSONLike {
                 jsonValidationViewModel.documentType = document.documentType
@@ -954,8 +876,13 @@ struct DocumentEditorView: View {
         // Suppress auto-save during external file reload
         guard !isReloading else { return }
 
-        if externalChangeService.pendingChange(for: document) != nil {
-            externalChangeService.acceptChange(for: document)
+        if programmaticReloadText == newText {
+            programmaticReloadText = nil
+            return
+        }
+
+        if externalChangeService.externalChangeNotice(for: document) != nil {
+            externalChangeService.dismissNoticeAfterUserEdit(for: document)
         }
         externalChangeService.clearResolutionUndo(for: document)
 
@@ -1110,7 +1037,7 @@ struct ExternalChangeReviewBar: View {
             ExternalChangeCloseAction {
                 onDismiss()
             }
-            .help("Hide review")
+            .help("Dismiss external change notice")
 
             Spacer(minLength: 0)
         }
@@ -1683,7 +1610,7 @@ extension Notification.Name {
     static let acceptExternalChange = Notification.Name("acceptExternalChange")
     static let keepLocalExternalChange = Notification.Name("keepLocalExternalChange")
     static let undoExternalChangeResolution = Notification.Name("undoExternalChangeResolution")
-    static let hideExternalChangeReview = Notification.Name("hideExternalChangeReview")
+    static let dismissExternalChangeNotice = Notification.Name("dismissExternalChangeNotice")
 }
 
 #Preview {

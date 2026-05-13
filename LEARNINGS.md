@@ -1,5 +1,11 @@
 # markjason Development Learnings
 
+## External Change Review Notice Model - 2026-05-13
+
+- External disk edits are forward progress, not conflicts: load the latest text into the editor immediately and keep review state only as an optional inspection notice.
+- Do not clear the inspection notice during programmatic reload. Clear it only on explicit accept/dismiss, explicit Keep Local revert, close/sync cleanup, superseding external content, or the first real user edit after reload.
+- When a second external edit arrives before review, keep the original pre-external text as the baseline and compare it to the newest disk text.
+
 ## Blank Screen Fix: EDIT→READ Mode Switch - 2026-04-16
 
 - `MarkdownRenderedText` (NSViewRepresentable) had two bugs causing blank screens when switching from EDIT to READ mode:

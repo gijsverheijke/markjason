@@ -51,44 +51,72 @@ final class ExternalChangeHistoryStoreTests: XCTestCase {
         }
     }
 
-    func testExplicitAcceptCanCreateUndoForPreviousLocalText() throws {
-        let (service, document, baseURL) = try makeServiceWithPendingExternalChange()
+    func testRecordExternalEditCreatesInspectionNotice() throws {
+        let (service, document, baseURL) = try makeServiceWithExternalChangeNotice()
         defer { try? FileManager.default.removeItem(at: baseURL) }
 
-        guard let pending = service.pendingChange(for: document) else {
-            return XCTFail("Expected pending external change")
+        guard let notice = service.externalChangeNotice(for: document) else {
+            return XCTFail("Expected external change notice")
         }
-        document.text = pending.newText
 
-        service.acceptChange(for: document, createUndo: true, undoShouldWriteImmediately: false)
+        XCTAssertEqual(notice.oldText, "old\n")
+        XCTAssertEqual(notice.newText, "new\n")
+        XCTAssertEqual(notice.inlineReview.displayText, "- old\n+ new")
+    }
+
+    func testLoadingExternalContentDoesNotClearInspectionNotice() throws {
+        let (service, document, baseURL) = try makeServiceWithExternalChangeNotice()
+        defer { try? FileManager.default.removeItem(at: baseURL) }
+
+        guard let notice = service.externalChangeNotice(for: document) else {
+            return XCTFail("Expected external change notice")
+        }
+
+        document.text = notice.newText
+        service.markLatestExternalTextLoaded(for: document)
+
+        XCTAssertEqual(service.externalChangeNotice(for: document)?.oldText, "old\n")
+        XCTAssertEqual(service.externalChangeNotice(for: document)?.newText, "new\n")
+    }
+
+    func testExplicitAcceptCanCreateUndoForPreviousLocalText() throws {
+        let (service, document, baseURL) = try makeServiceWithExternalChangeNotice()
+        defer { try? FileManager.default.removeItem(at: baseURL) }
+
+        guard let notice = service.externalChangeNotice(for: document) else {
+            return XCTFail("Expected external change notice")
+        }
+        document.text = notice.newText
+
+        service.acceptNotice(for: document, createUndo: true, undoShouldWriteImmediately: false)
 
         let undo = service.resolutionUndo(for: document)
-        XCTAssertNil(service.pendingChange(for: document))
+        XCTAssertNil(service.externalChangeNotice(for: document))
         XCTAssertEqual(undo?.kind, .restoreLocalAfterAccept)
         XCTAssertEqual(undo?.restoreText, "old\n")
         XCTAssertEqual(undo?.shouldWriteImmediately, false)
     }
 
-    func testImplicitAcceptClearsPendingWithoutUndo() throws {
-        let (service, document, baseURL) = try makeServiceWithPendingExternalChange()
+    func testDismissClearsInspectionNoticeWithoutUndo() throws {
+        let (service, document, baseURL) = try makeServiceWithExternalChangeNotice()
         defer { try? FileManager.default.removeItem(at: baseURL) }
 
-        service.acceptChange(for: document)
+        service.dismissNotice(for: document)
 
-        XCTAssertNil(service.pendingChange(for: document))
+        XCTAssertNil(service.externalChangeNotice(for: document))
         XCTAssertNil(service.resolutionUndo(for: document))
     }
 
     func testExplicitKeepLocalCanCreateUndoForExternalText() throws {
-        let (service, document, baseURL) = try makeServiceWithPendingExternalChange()
+        let (service, document, baseURL) = try makeServiceWithExternalChangeNotice()
         defer { try? FileManager.default.removeItem(at: baseURL) }
 
-        guard let pending = service.pendingChange(for: document) else {
-            return XCTFail("Expected pending external change")
+        guard let notice = service.externalChangeNotice(for: document) else {
+            return XCTFail("Expected external change notice")
         }
-        document.text = pending.oldText
+        document.text = notice.oldText
 
-        service.keepLocalChange(
+        service.keepLocalContent(
             for: document,
             createUndo: true,
             undoShouldWriteImmediately: true,
@@ -96,13 +124,43 @@ final class ExternalChangeHistoryStoreTests: XCTestCase {
         )
 
         let undo = service.resolutionUndo(for: document)
-        XCTAssertNil(service.pendingChange(for: document))
+        XCTAssertNil(service.externalChangeNotice(for: document))
         XCTAssertEqual(undo?.kind, .restoreExternalAfterKeepLocal)
         XCTAssertEqual(undo?.restoreText, "new\n")
         XCTAssertEqual(undo?.shouldWriteImmediately, true)
     }
 
-    private func makeServiceWithPendingExternalChange() throws -> (ExternalChangeReviewService, OpenDocument, URL) {
+    func testSubsequentExternalEditSupersedesNoticeFromOriginalBaseline() throws {
+        let (service, document, baseURL) = try makeServiceWithExternalChangeNotice()
+        defer { try? FileManager.default.removeItem(at: baseURL) }
+
+        document.text = "new\n"
+        let fileURL = try XCTUnwrap(document.url)
+        try "newest\n".write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let notice = try recordExternalChange(service: service, document: document)
+
+        XCTAssertEqual(notice?.oldText, "old\n")
+        XCTAssertEqual(notice?.newText, "newest\n")
+        XCTAssertEqual(service.externalChangeNotice(for: document)?.oldText, "old\n")
+        XCTAssertEqual(service.externalChangeNotice(for: document)?.newText, "newest\n")
+    }
+
+    func testUserEditDismissalClearsNoticeBeforeSaveTracking() throws {
+        let (service, document, baseURL) = try makeServiceWithExternalChangeNotice()
+        defer { try? FileManager.default.removeItem(at: baseURL) }
+
+        document.text = "new\ncontinued\n"
+
+        service.dismissNoticeAfterUserEdit(for: document)
+        service.noteHumanSaved(document: document)
+
+        XCTAssertNil(service.externalChangeNotice(for: document))
+        XCTAssertNil(service.resolutionUndo(for: document))
+        XCTAssertFalse(service.hasExternalChangeNotice(url: document.url))
+    }
+
+    private func makeServiceWithExternalChangeNotice() throws -> (ExternalChangeReviewService, OpenDocument, URL) {
         let baseURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("ExternalChangeReviewServiceTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: baseURL, withIntermediateDirectories: true)
@@ -118,13 +176,22 @@ final class ExternalChangeHistoryStoreTests: XCTestCase {
 
         try "new\n".write(to: fileURL, atomically: true, encoding: .utf8)
 
+        _ = try recordExternalChange(service: service, document: document)
+
+        return (service, document, baseURL)
+    }
+
+    private func recordExternalChange(
+        service: ExternalChangeReviewService,
+        document: OpenDocument
+    ) throws -> ExternalChangeNotice? {
         let expectation = expectation(description: "record external change")
-        service.recordExternalChange(for: document) { pending in
-            XCTAssertNotNil(pending)
+        var recordedNotice: ExternalChangeNotice?
+        service.recordExternalChange(for: document) { notice in
+            recordedNotice = notice
             expectation.fulfill()
         }
         wait(for: [expectation], timeout: 2)
-
-        return (service, document, baseURL)
+        return recordedNotice
     }
 }

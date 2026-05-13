@@ -174,8 +174,8 @@ struct MarkjasonApp: App {
                     return ExternalChangeReviewService.shared.visibleReview(for: doc) == nil
                 }())
 
-                Button("Hide External Change Review") {
-                    NotificationCenter.default.post(name: .hideExternalChangeReview, object: nil)
+                Button("Dismiss External Change Notice") {
+                    NotificationCenter.default.post(name: .dismissExternalChangeNotice, object: nil)
                 }
                 .keyboardShortcut(.escape, modifiers: [])
                 .disabled({

@@ -71,7 +71,7 @@ struct ExternalChangeInlineReview: Equatable, Identifiable {
     let lineRoles: [ExternalChangeDiffLineRole]
 }
 
-struct ExternalChangePendingChange: Identifiable, Equatable {
+struct ExternalChangeNotice: Identifiable, Equatable {
     let event: ExternalChangeHistoryEvent
     let oldText: String
     let newText: String
