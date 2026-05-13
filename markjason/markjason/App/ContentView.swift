@@ -1024,15 +1024,15 @@ struct ExternalChangeReviewBar: View {
                 .font(Theme.uiFont.weight(.semibold))
                 .foregroundColor(Theme.primaryTextColor)
 
-            ExternalChangeCompactGhostAction("Keep local") {
+            ExternalChangeCompactGhostAction("Revert changes") {
                 onKeepLocal()
             }
-            .help("Keep local changes")
+            .help("Revert to the previous local version")
 
-            ExternalChangeCompactGhostAction("Accept external") {
+            ExternalChangeCompactGhostAction("Keep changes") {
                 onAcceptExternal()
             }
-            .help("Accept external changes")
+            .help("Keep the externally edited version")
 
             ExternalChangeCloseAction {
                 onDismiss()
