@@ -713,7 +713,83 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "APP_BUNDLE=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nSPARKLE_FRAMEWORK=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/Sparkle.framework\"\n\n# Skip for CI/unsigned builds\nif [ \"${CODE_SIGNING_ALLOWED}\" = \"NO\" ]; then\n  echo \"Code signing disabled, skipping Sparkle re-signing\"\n  exit 0\nfi\n\nSIGN_IDENTITY=\"Developer ID Application\"\n\necho \"Re-signing Sparkle with identity: $SIGN_IDENTITY\"\n\nif [ -d \"$APP_BUNDLE\" ]; then\n  xattr -cr \"$APP_BUNDLE\"\nfi\n\nif [ -d \"$SPARKLE_FRAMEWORK\" ]; then\n  xattr -cr \"$SPARKLE_FRAMEWORK\"\n\n  for autoupdate in \"$SPARKLE_FRAMEWORK\"/Versions/*/Autoupdate; do\n    if [ -f \"$autoupdate\" ]; then\n      echo \"Signing: $autoupdate\"\n      codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$autoupdate\"\n    fi\n  done\n\n  for xpc in \"$SPARKLE_FRAMEWORK\"/Versions/*/XPCServices/*.xpc; do\n    if [ -d \"$xpc\" ]; then\n      echo \"Signing: $xpc\"\n      codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$xpc\"\n    fi\n  done\n\n  for app in \"$SPARKLE_FRAMEWORK\"/Versions/*/*.app; do\n    if [ -d \"$app\" ]; then\n      echo \"Signing: $app\"\n      codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$app\"\n    fi\n  done\n\n  echo \"Signing: $SPARKLE_FRAMEWORK\"\n  codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$SPARKLE_FRAMEWORK\"\nfi\n\nif [ -d \"$APP_BUNDLE\" ]; then\n  xattr -cr \"$APP_BUNDLE\"\n\n  # Sign debug dylibs (Xcode Previews) that are built unsigned\n  for dylib in \"$APP_BUNDLE\"/Contents/MacOS/*.dylib; do\n    if [ -f \"$dylib\" ]; then\n      echo \"Signing: $dylib\"\n      codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$dylib\"\n    fi\n  done\n\n  echo \"Signing app bundle: $APP_BUNDLE\"\n  codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$APP_BUNDLE\"\nfi\n";
+			shellScript = "APP_BUNDLE=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"
+SPARKLE_FRAMEWORK=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/Sparkle.framework\"
+
+# Skip for CI/unsigned builds
+if [ \"${CODE_SIGNING_ALLOWED}\" = \"NO\" ]; then
+  echo \"Code signing disabled, skipping Sparkle re-signing\"
+  exit 0
+fi
+
+if [ \"${CONFIGURATION}\" = \"Debug\" ]; then
+  SIGN_IDENTITY=\"${EXPANDED_CODE_SIGN_IDENTITY_NAME:-Apple Development}\"
+else
+  SIGN_IDENTITY=\"Developer ID Application\"
+fi
+
+sign_item() {
+  item=\"$1\"
+  if [ \"${CONFIGURATION}\" = \"Debug\" ]; then
+    codesign --force --sign \"$SIGN_IDENTITY\" \"$item\"
+  else
+    codesign --force --timestamp --options runtime --sign \"$SIGN_IDENTITY\" \"$item\"
+  fi
+}
+
+echo \"Re-signing Sparkle with identity: $SIGN_IDENTITY (${CONFIGURATION})\"
+
+if [ -d \"$APP_BUNDLE\" ]; then
+  xattr -cr \"$APP_BUNDLE\"
+fi
+
+if [ -d \"$SPARKLE_FRAMEWORK\" ]; then
+  xattr -cr \"$SPARKLE_FRAMEWORK\"
+
+  for autoupdate in \"$SPARKLE_FRAMEWORK\"/Versions/*/Autoupdate; do
+    if [ -f \"$autoupdate\" ]; then
+      echo \"Signing: $autoupdate\"
+      sign_item \"$autoupdate\"
+    fi
+  done
+
+  for xpc in \"$SPARKLE_FRAMEWORK\"/Versions/*/XPCServices/*.xpc; do
+    if [ -d \"$xpc\" ]; then
+      echo \"Signing: $xpc\"
+      sign_item \"$xpc\"
+    fi
+  done
+
+  for app in \"$SPARKLE_FRAMEWORK\"/Versions/*/*.app; do
+    if [ -d \"$app\" ]; then
+      echo \"Signing: $app\"
+      sign_item \"$app\"
+    fi
+  done
+
+  echo \"Signing: $SPARKLE_FRAMEWORK\"
+  sign_item \"$SPARKLE_FRAMEWORK\"
+fi
+
+if [ -d \"$APP_BUNDLE\" ]; then
+  xattr -cr \"$APP_BUNDLE\"
+
+  # Sign debug dylibs (Xcode Previews) that are built unsigned
+  for dylib in \"$APP_BUNDLE\"/Contents/MacOS/*.dylib; do
+    if [ -f \"$dylib\" ]; then
+      echo \"Signing: $dylib\"
+      sign_item \"$dylib\"
+    fi
+  done
+
+  if [ \"${CONFIGURATION}\" = \"Debug\" ]; then
+    echo \"Leaving Debug app bundle signature to Xcode so LLDB can attach\"
+  else
+    echo \"Signing app bundle: $APP_BUNDLE\"
+    sign_item \"$APP_BUNDLE\"
+  fi
+fi
+";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -967,8 +1043,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_ENTITLEMENTS = markjason/markjason.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Developer ID Application";
-				CODE_SIGN_STYLE = Manual;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 12;
 				DEAD_CODE_STRIPPING = YES;
@@ -977,7 +1053,7 @@
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = MB5DVTQ3VK;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
-				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
