@@ -569,10 +569,6 @@ class DocumentManager {
             completion?(false)
             return false
         }
-        guard allowExternalOverwrite || !ExternalChangeReviewService.shared.hasBlockingPendingChange(for: document, targetURL: targetURL) else {
-            completion?(false)
-            return false
-        }
 
         let textToSave = document.text
         FileWatcherService.shared.beginInternalSave(documentId: id)

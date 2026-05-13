@@ -526,3 +526,4 @@ Used `Timer.scheduledTimer(withTimeInterval:repeats:)` instead of `DispatchQueue
 - Inline external-change review UI should follow existing Markjason status patterns: amber Apollo LED, concise state text, and compact ghost actions that match `ExternalChangeBanner`.
 - Keep external-change actions close to the status copy and omit the filename in the inline banner; the active tab already supplies file context.
 - Avoid accent-filled CTAs for inline editor state. Reserve primary/secondary button styles for dialogs and welcome flows.
+- External-change review is advisory, not blocking: load the latest disk text into the editor immediately, keep the diff available only as an optional review affordance, and clear the pending review when the user continues editing.

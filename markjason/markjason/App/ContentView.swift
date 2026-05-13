@@ -299,6 +299,10 @@ struct ContentView: View {
             guard let document = documentForExternalChangeCommand(notification) else { return }
             keepLocalExternalChange(for: document)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .undoExternalChangeResolution)) { notification in
+            guard let document = documentForExternalChangeCommand(notification) else { return }
+            undoExternalChangeResolution(for: document)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .hideExternalChangeReview)) { notification in
             guard let document = documentForExternalChangeCommand(notification) else { return }
             externalChangeService.hideReview(for: document)
@@ -346,7 +350,10 @@ struct ContentView: View {
         }
 
         if externalChangeService.isTracked(url: document.url) {
-            externalChangeService.recordExternalChange(for: document) { _ in
+            externalChangeService.recordExternalChange(for: document) { pendingChange in
+                if let pendingChange {
+                    applyExternalChange(pendingChange, to: document)
+                }
                 handleReviewAwareExternalChange(document: document)
             }
             return
@@ -369,6 +376,19 @@ struct ContentView: View {
         }
     }
 
+    private func applyExternalChange(_ pendingChange: ExternalChangePendingChange, to document: OpenDocument) {
+        NotificationCenter.default.post(name: .documentWillReload, object: document.id)
+        document.text = pendingChange.newText
+        document.originalHash = pendingChange.newText.hashValue
+        document.hasUnsavedChanges = false
+        if let url = document.url {
+            document.documentType = DocumentType.from(url: url)
+        }
+        document.reloadToken = UUID()
+        documentManager.updateFileTracking(for: document)
+        NotificationCenter.default.post(name: .documentDidReload, object: document.id)
+    }
+
     private func acceptExternalChange(for document: OpenDocument) {
         guard let pendingChange = externalChangeService.pendingChange(for: document) else { return }
         NotificationCenter.default.post(name: .documentWillReload, object: document.id)
@@ -377,15 +397,49 @@ struct ContentView: View {
         document.hasUnsavedChanges = false
         document.reloadToken = UUID()
         documentManager.updateFileTracking(for: document)
-        externalChangeService.acceptChange(for: document)
+        externalChangeService.acceptChange(
+            for: document,
+            createUndo: true,
+            undoShouldWriteImmediately: AppSettings.shared.autoSaveEnabled
+        )
         NotificationCenter.default.post(name: .documentDidReload, object: document.id)
     }
 
     private func keepLocalExternalChange(for document: OpenDocument) {
-        guard externalChangeService.pendingChange(for: document) != nil else { return }
+        guard let pendingChange = externalChangeService.pendingChange(for: document) else { return }
+        NotificationCenter.default.post(name: .documentWillReload, object: document.id)
+        document.text = pendingChange.oldText
+        document.originalHash = pendingChange.newText.hashValue
         document.hasUnsavedChanges = true
-        externalChangeService.keepLocalChange(for: document)
+        document.reloadToken = UUID()
+        externalChangeService.keepLocalChange(
+            for: document,
+            createUndo: true,
+            undoShouldWriteImmediately: AppSettings.shared.autoSaveEnabled,
+            undoRestoresCurrentDiskBaseline: !AppSettings.shared.autoSaveEnabled
+        )
+        NotificationCenter.default.post(name: .documentDidReload, object: document.id)
         if AppSettings.shared.autoSaveEnabled {
+            documentManager.writeDocument(id: document.id, allowExternalOverwrite: true)
+        }
+    }
+
+    private func undoExternalChangeResolution(for document: OpenDocument) {
+        guard let undo = externalChangeService.resolutionUndo(for: document) else { return }
+        NotificationCenter.default.post(name: .documentWillReload, object: document.id)
+        document.url = undo.restoreURL
+        document.documentType = undo.restoreDocumentType
+        document.text = undo.restoreText
+        document.originalHash = undo.restoredTextIsCurrentDiskBaseline ? undo.restoreText.hashValue : document.originalHash
+        document.hasUnsavedChanges = !undo.restoredTextIsCurrentDiskBaseline
+        document.reloadToken = UUID()
+        if undo.restoredTextIsCurrentDiskBaseline {
+            documentManager.updateFileTracking(for: document)
+        }
+        externalChangeService.clearResolutionUndo(for: document)
+        NotificationCenter.default.post(name: .documentDidReload, object: document.id)
+
+        if undo.shouldWriteImmediately {
             documentManager.writeDocument(id: document.id, allowExternalOverwrite: true)
         }
     }
@@ -497,6 +551,17 @@ struct DocumentEditorView: View {
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
                     }
+                } else if let undo = externalChangeService.resolutionUndo(for: document) {
+                    ExternalChangeUndoBar(
+                        undo: undo,
+                        onUndo: {
+                            NotificationCenter.default.post(name: .undoExternalChangeResolution, object: document.id)
+                        },
+                        onDismiss: {
+                            externalChangeService.clearResolutionUndo(for: document)
+                        }
+                    )
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 
                 // Editor content takes remaining space
@@ -747,6 +812,7 @@ struct DocumentEditorView: View {
                     validationResult: jsonValidationViewModel.validationResult,
                     documentId: document.id,
                     language: document.documentType == .jsonc ? "jsonc" : "json",
+                    reloadToken: document.reloadToken,
                     externalChangeReview: externalChangeReview,
                     initialSmartPasteAction: document.smartPasteAction,
                     initialSmartPasteChanges: document.smartPasteChanges,
@@ -889,12 +955,9 @@ struct DocumentEditorView: View {
         guard !isReloading else { return }
 
         if externalChangeService.pendingChange(for: document) != nil {
-            autoSaveService.cancelPendingSave(resetState: true)
-            if document.documentType.isJSONLike {
-                jsonValidationViewModel.validate(newText)
-            }
-            return
+            externalChangeService.acceptChange(for: document)
         }
+        externalChangeService.clearResolutionUndo(for: document)
 
         if document.url != nil {
             let docRef = document
@@ -956,7 +1019,7 @@ struct ShowExternalChangesBar: View {
         HStack(spacing: Theme.smallPadding) {
             ExternalChangeWarningLED()
 
-            Text("File changed on disk")
+            Text("File externally edited")
                 .font(Theme.uiFont.weight(.semibold))
                 .foregroundColor(Theme.primaryTextColor)
 
@@ -973,6 +1036,49 @@ struct ShowExternalChangesBar: View {
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(Theme.borderColor)
+                .frame(height: 1)
+        }
+    }
+}
+
+struct ExternalChangeUndoBar: View {
+    let undo: ExternalChangeResolutionUndo
+    let onUndo: () -> Void
+    let onDismiss: () -> Void
+
+    private var title: String {
+        switch undo.kind {
+        case .restoreLocalAfterAccept:
+            return "External changes accepted"
+        case .restoreExternalAfterKeepLocal:
+            return "Local version restored"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: Theme.smallPadding) {
+            Text(title)
+                .font(Theme.uiFont.weight(.medium))
+                .foregroundColor(Theme.secondaryTextColor)
+
+            ExternalChangeCompactGhostAction("Undo") {
+                onUndo()
+            }
+            .help("Undo external change resolution")
+
+            ExternalChangeCloseAction {
+                onDismiss()
+            }
+            .help("Dismiss")
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Theme.mediumPadding)
+        .frame(height: 34)
+        .background(Theme.secondaryBackgroundColor.opacity(0.86))
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Theme.borderColor.opacity(0.7))
                 .frame(height: 1)
         }
     }
@@ -1576,6 +1682,7 @@ extension Notification.Name {
     // External change review
     static let acceptExternalChange = Notification.Name("acceptExternalChange")
     static let keepLocalExternalChange = Notification.Name("keepLocalExternalChange")
+    static let undoExternalChangeResolution = Notification.Name("undoExternalChangeResolution")
     static let hideExternalChangeReview = Notification.Name("hideExternalChangeReview")
 }
 

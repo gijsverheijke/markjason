@@ -6,6 +6,22 @@ private struct ExternalChangeFileFingerprint: Equatable {
     let size: Int?
 }
 
+enum ExternalChangeResolutionUndoKind: String, Equatable {
+    case restoreLocalAfterAccept
+    case restoreExternalAfterKeepLocal
+}
+
+struct ExternalChangeResolutionUndo: Identifiable, Equatable {
+    let id: UUID
+    let kind: ExternalChangeResolutionUndoKind
+    let path: String
+    let restoreText: String
+    let restoreDocumentType: DocumentType
+    let restoreURL: URL?
+    let shouldWriteImmediately: Bool
+    let restoredTextIsCurrentDiskBaseline: Bool
+}
+
 @Observable
 final class ExternalChangeReviewService {
     static let shared = ExternalChangeReviewService()
@@ -13,6 +29,7 @@ final class ExternalChangeReviewService {
     var pendingChangesByPath: [String: ExternalChangePendingChange] = [:]
     var unseenChangedPaths: Set<String> = []
     var visibleReviewPaths: Set<String> = []
+    var resolutionUndoByPath: [String: ExternalChangeResolutionUndo] = [:]
 
     private let store: ExternalChangeHistoryStore
     private let fileManager = FileManager.default
@@ -49,6 +66,7 @@ final class ExternalChangeReviewService {
         pendingChangesByPath = pendingChangesByPath.filter { paths.contains($0.key) }
         unseenChangedPaths = unseenChangedPaths.intersection(paths)
         visibleReviewPaths = visibleReviewPaths.intersection(paths)
+        resolutionUndoByPath = resolutionUndoByPath.filter { paths.contains($0.key) }
 
         for document in documents {
             prime(document: document)
@@ -85,6 +103,11 @@ final class ExternalChangeReviewService {
     func pendingChange(for document: OpenDocument) -> ExternalChangePendingChange? {
         guard let path = document.url?.standardizedFileURL.path else { return nil }
         return pendingChangesByPath[path]
+    }
+
+    func resolutionUndo(for document: OpenDocument) -> ExternalChangeResolutionUndo? {
+        guard let path = document.url?.standardizedFileURL.path else { return nil }
+        return resolutionUndoByPath[path]
     }
 
     func visibleReview(for document: OpenDocument) -> ExternalChangeInlineReview? {
@@ -145,6 +168,7 @@ final class ExternalChangeReviewService {
 
             if oldText == newText {
                 DispatchQueue.main.async {
+                    self.resolutionUndoByPath.removeValue(forKey: path)
                     self.knownTextByPath[path] = newText
                     self.knownFingerprints[path] = self.fingerprint(for: url)
                     completion(nil)
@@ -162,6 +186,7 @@ final class ExternalChangeReviewService {
                 )
 
                 DispatchQueue.main.async {
+                    self.resolutionUndoByPath.removeValue(forKey: path)
                     let pending = ExternalChangePendingChange(
                         event: event,
                         oldText: oldText,
@@ -184,24 +209,62 @@ final class ExternalChangeReviewService {
         }
     }
 
-    func acceptChange(for document: OpenDocument) {
-        guard let url = document.url else { return }
-        clearPending(path: url.standardizedFileURL.path)
-        knownTextByPath[url.standardizedFileURL.path] = document.text
-        knownFingerprints[url.standardizedFileURL.path] = fingerprint(for: url)
-    }
-
-    func keepLocalChange(for document: OpenDocument) {
+    func acceptChange(
+        for document: OpenDocument,
+        createUndo: Bool = false,
+        undoShouldWriteImmediately: Bool = false
+    ) {
         guard let url = document.url else { return }
         let path = url.standardizedFileURL.path
+        if createUndo, let pending = pendingChangesByPath[path] {
+            resolutionUndoByPath[path] = ExternalChangeResolutionUndo(
+                id: UUID(),
+                kind: .restoreLocalAfterAccept,
+                path: path,
+                restoreText: pending.oldText,
+                restoreDocumentType: document.documentType,
+                restoreURL: document.url,
+                shouldWriteImmediately: undoShouldWriteImmediately,
+                restoredTextIsCurrentDiskBaseline: false
+            )
+        } else if !createUndo {
+            resolutionUndoByPath.removeValue(forKey: path)
+        }
+        clearPending(path: path)
+        knownTextByPath[path] = document.text
+        knownFingerprints[path] = fingerprint(for: url)
+    }
+
+    func keepLocalChange(
+        for document: OpenDocument,
+        createUndo: Bool = false,
+        undoShouldWriteImmediately: Bool = false,
+        undoRestoresCurrentDiskBaseline: Bool = false
+    ) {
+        guard let url = document.url else { return }
+        let path = url.standardizedFileURL.path
+        if createUndo, let pending = pendingChangesByPath[path] {
+            resolutionUndoByPath[path] = ExternalChangeResolutionUndo(
+                id: UUID(),
+                kind: .restoreExternalAfterKeepLocal,
+                path: path,
+                restoreText: pending.newText,
+                restoreDocumentType: document.documentType,
+                restoreURL: document.url,
+                shouldWriteImmediately: undoShouldWriteImmediately,
+                restoredTextIsCurrentDiskBaseline: undoRestoresCurrentDiskBaseline
+            )
+        } else if !createUndo {
+            resolutionUndoByPath.removeValue(forKey: path)
+        }
         knownTextByPath[path] = document.text
         knownFingerprints[path] = fingerprint(for: url)
         clearPending(path: path)
     }
 
-    func hasBlockingPendingChange(for document: OpenDocument, targetURL: URL? = nil) -> Bool {
-        guard let url = targetURL ?? document.url else { return false }
-        return pendingChangesByPath[url.standardizedFileURL.path] != nil
+    func clearResolutionUndo(for document: OpenDocument) {
+        guard let path = document.url?.standardizedFileURL.path else { return }
+        resolutionUndoByPath.removeValue(forKey: path)
     }
 
     private func clearPending(path: String) {

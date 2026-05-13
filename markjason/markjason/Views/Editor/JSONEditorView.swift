@@ -5,6 +5,7 @@ struct JSONEditorView: View {
     let validationResult: JSONValidationResult
     var documentId: UUID?
     var language: String = "json"
+    var reloadToken: UUID = UUID()
     var externalChangeReview: ExternalChangeInlineReview? = nil
     
     var initialSmartPasteAction: String? = nil
@@ -23,6 +24,7 @@ struct JSONEditorView: View {
                     SyntaxTextView(
                         text: $text,
                         language: language,
+                        reloadToken: reloadToken,
                         documentId: documentId,
                         additionalTopInset: topInset,
                         externalChangeReview: externalChangeReview
