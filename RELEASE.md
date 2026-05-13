@@ -93,41 +93,105 @@ Tell Gijs the DMG is ready at `~/projects/markjason-$VERSION/markjason-$VERSION.
 
 ## Phase 2: Release (after Gijs approves)
 
-### 1. Upload DMG to GitHub release
+### 1. Create a versioned GitHub release
+
+Create one GitHub release per app version. Do **not** upload new DMGs into the old
+legacy `0.27` release anymore.
+
+Critical Sparkle rule: every new release that can become GitHub's **Latest** release
+must include `appcast.xml`, because installed apps check:
+
+```text
+https://github.com/gijsverheijke/markjason-landing/releases/latest/download/appcast.xml
+```
+
+If the newest release does not contain `appcast.xml`, auto-updates can break.
+
+Create the release as a draft first so the DMG and appcast can be uploaded before it
+becomes latest:
 
 ```bash
-VERSION=X.XX  # e.g. 0.29
-gh release upload 0.27 ~/projects/markjason-$VERSION/markjason-$VERSION.dmg \
+VERSION=X.XX  # e.g. 0.34
+gh release create "$VERSION" \
+  --repo gijsverheijke/markjason-landing \
+  --title "markjason $VERSION" \
+  --notes-file ~/projects/markjason/releasenotes/v$VERSION.md \
+  --draft
+```
+
+### 2. Upload DMG to the draft release
+
+```bash
+VERSION=X.XX
+gh release upload "$VERSION" ~/projects/markjason-$VERSION/markjason-$VERSION.dmg \
   --repo gijsverheijke/markjason-landing --clobber
 ```
 
-### 2. Generate Sparkle signature
+### 3. Generate Sparkle signature
 
 ```bash
 ~/projects/markjason/tools/sparkle/bin/sign_update ~/projects/markjason-$VERSION/markjason-$VERSION.dmg
 ```
 
-Save the `edSignature` and `length` values.
+Save the `edSignature` and `length` values. This is not a new GitHub-release
+requirement; Sparkle already requires it for every rebuilt DMG.
 
-### 3. Update appcast.xml
+### 4. Update appcast.xml
 
 Edit `~/projects/markjason-landing/appcast.xml` with new version, build number, date, signature, length.
 
-Download URL format: `https://github.com/gijsverheijke/markjason-landing/releases/download/0.27/markjason-$VERSION.dmg`
+Download URL format: `https://github.com/gijsverheijke/markjason-landing/releases/download/$VERSION/markjason-$VERSION.dmg`
 
-Upload to release:
-```bash
-gh release delete-asset 0.27 appcast.xml --repo gijsverheijke/markjason-landing -y
-gh release upload 0.27 appcast.xml --repo gijsverheijke/markjason-landing
+Example for 0.34:
+
+```xml
+<enclosure
+    url="https://github.com/gijsverheijke/markjason-landing/releases/download/0.34/markjason-0.34.dmg"
+    sparkle:edSignature="..."
+    length="..."
+    type="application/octet-stream" />
 ```
 
-### 4. Update landing page & README
+Upload `appcast.xml` to the **same versioned draft release**:
+
+```bash
+VERSION=X.XX
+gh release upload "$VERSION" ~/projects/markjason-landing/appcast.xml \
+  --repo gijsverheijke/markjason-landing --clobber
+```
+
+### 5. Publish the draft release
+
+Only publish after both required assets are present:
+
+```bash
+VERSION=X.XX
+gh release view "$VERSION" --repo gijsverheijke/markjason-landing \
+  --json assets --jq '.assets[].name'
+```
+
+Required output includes:
+
+```text
+markjason-X.XX.dmg
+appcast.xml
+```
+
+Then publish:
+
+```bash
+VERSION=X.XX
+gh release edit "$VERSION" --repo gijsverheijke/markjason-landing --draft=false
+```
+
+### 6. Update landing page & README
 
 In `~/projects/markjason-landing/`:
 - `index.html`: search/replace old version → new version, old DMG filename → new
 - `README.md`: update download link
+- Use the versioned release URL: `https://github.com/gijsverheijke/markjason-landing/releases/download/$VERSION/markjason-$VERSION.dmg`
 
-### 5. Commit & push
+### 7. Commit & push
 
 ```bash
 cd ~/projects/markjason-landing
@@ -136,11 +200,13 @@ git commit -m "Release vX.XX"
 git push
 ```
 
-### 6. Verify
+### 8. Verify
 
 - [ ] DMG downloads from markjason.sh
+- [ ] `https://github.com/gijsverheijke/markjason-landing/releases/latest/download/appcast.xml` downloads the new appcast
 - [ ] App opens without Gatekeeper warning
 - [ ] Version shows correctly in app's About
+- [ ] Sparkle update path works from previous version
 
 ---
 
@@ -153,6 +219,12 @@ git push
 | README | `~/projects/markjason-landing/README.md` |
 | Appcast | `~/projects/markjason-landing/appcast.xml` |
 | GitHub repo | `gijsverheijke/markjason-landing` |
-| Release tag | `0.27` |
+| Release tag | One tag per version, e.g. `0.34` |
 | Notarytool profile | `notarytool` (in keychain) |
 | Signing identity | `Developer ID Application: Geleijn Cornelis Verheijke (MB5DVTQ3VK)` |
+
+## Legacy release note
+
+Versions 0.27 through 0.33 were uploaded as assets on the legacy `0.27` release.
+Do not delete or move those assets. The release title was renamed to avoid implying
+that 0.27 is the latest app version. Starting with 0.34, use versioned releases.
