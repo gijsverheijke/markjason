@@ -520,3 +520,9 @@ Used `Timer.scheduledTimer(withTimeInterval:repeats:)` instead of `DispatchQueue
 - Inline review still needs visible local actions; keep Accept External, Keep Local, and Dismiss adjacent to the editor content so pointer users are not forced to discover menu-only commands.
 - Do not expose a per-file watch toggle in the primary editor toolbar. Open supported files are tracked by default; the tab unseen-change marker is the right per-file signal.
 - The review state needs separate pending, visible, and unseen flags: selecting a tab clears only unseen state, while the pending diff remains available until Accept External or Keep Local resolves it.
+
+## 2026-05-13 - External Change Review Polish
+
+- Inline external-change review UI should follow existing Markjason status patterns: amber Apollo LED, concise state text, and compact ghost actions that match `ExternalChangeBanner`.
+- Keep external-change actions close to the status copy and omit the filename in the inline banner; the active tab already supplies file context.
+- Avoid accent-filled CTAs for inline editor state. Reserve primary/secondary button styles for dialogs and welcome flows.

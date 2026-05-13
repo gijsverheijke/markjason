@@ -474,10 +474,9 @@ struct DocumentEditorView: View {
                     isEnvReadMode: $isEnvReadMode
                 )
 
-                if let pendingChange = externalChangeService.pendingChange(for: document) {
+                if externalChangeService.pendingChange(for: document) != nil {
                     if externalChangeService.visibleReview(for: document) != nil {
                         ExternalChangeReviewBar(
-                            fileName: document.url?.lastPathComponent ?? pendingChange.inlineReview.path,
                             onAcceptExternal: {
                                 NotificationCenter.default.post(name: .acceptExternalChange, object: document.id)
                             },
@@ -491,7 +490,6 @@ struct DocumentEditorView: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                     } else {
                         ShowExternalChangesBar(
-                            fileName: document.url?.lastPathComponent ?? pendingChange.inlineReview.path,
                             onShow: {
                                 externalChangeService.showReview(for: document)
                                 forceEditModeForExternalChangeReviewIfNeeded()
@@ -952,40 +950,25 @@ struct DocumentEditorView: View {
 }
 
 struct ShowExternalChangesBar: View {
-    let fileName: String
     let onShow: () -> Void
 
     var body: some View {
-        HStack(spacing: Theme.mediumPadding) {
-            HStack(spacing: Theme.smallPadding) {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.accentColor)
+        HStack(spacing: Theme.smallPadding) {
+            ExternalChangeWarningLED()
 
-                Text("External changes available")
-                    .font(Theme.uiFont.weight(.semibold))
-                    .foregroundColor(Theme.primaryTextColor)
+            Text("File changed on disk")
+                .font(Theme.uiFont.weight(.semibold))
+                .foregroundColor(Theme.primaryTextColor)
 
-                Text(fileName)
-                    .font(Theme.uiFont)
-                    .foregroundColor(Theme.tertiaryTextColor)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .layoutPriority(1)
-
-            Spacer(minLength: Theme.mediumPadding)
-
-            Button {
+            ExternalChangeCompactGhostAction("Review") {
                 onShow()
-            } label: {
-                Label("Show external changes", systemImage: "doc.text.magnifyingglass")
             }
-            .buttonStyle(ExternalChangeReviewButtonStyle(isPrimary: true))
-            .help("Show external changes")
+            .help("Review external changes")
+
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Theme.mediumPadding)
-        .frame(height: 42)
+        .frame(height: 38)
         .background(Theme.secondaryBackgroundColor)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -996,59 +979,37 @@ struct ShowExternalChangesBar: View {
 }
 
 struct ExternalChangeReviewBar: View {
-    let fileName: String
     let onAcceptExternal: () -> Void
     let onKeepLocal: () -> Void
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: Theme.mediumPadding) {
-            HStack(spacing: Theme.smallPadding) {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Theme.accentColor)
+        HStack(spacing: Theme.smallPadding) {
+            ExternalChangeWarningLED()
 
-                Text("External change")
-                    .font(Theme.uiFont.weight(.semibold))
-                    .foregroundColor(Theme.primaryTextColor)
+            Text("Reviewing external changes")
+                .font(Theme.uiFont.weight(.semibold))
+                .foregroundColor(Theme.primaryTextColor)
 
-                Text(fileName)
-                    .font(Theme.uiFont)
-                    .foregroundColor(Theme.tertiaryTextColor)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .layoutPriority(1)
-
-            Spacer(minLength: Theme.mediumPadding)
-
-            Button {
+            ExternalChangeCompactGhostAction("Keep local") {
                 onKeepLocal()
-            } label: {
-                Label("Keep Local", systemImage: "doc")
             }
-            .buttonStyle(ExternalChangeReviewButtonStyle())
-            .help("Keep Local")
+            .help("Keep local changes")
 
-            Button {
+            ExternalChangeCompactGhostAction("Accept external") {
                 onAcceptExternal()
-            } label: {
-                Label("Accept External", systemImage: "checkmark")
             }
-            .buttonStyle(ExternalChangeReviewButtonStyle(isPrimary: true))
-            .help("Accept External")
+            .help("Accept external changes")
 
-            Button {
+            ExternalChangeCloseAction {
                 onDismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .frame(width: 22, height: 22)
             }
-            .buttonStyle(ExternalChangeReviewIconButtonStyle())
             .help("Hide review")
+
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Theme.mediumPadding)
-        .frame(height: 42)
+        .frame(height: 38)
         .background(Theme.secondaryBackgroundColor)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -1058,38 +1019,68 @@ struct ExternalChangeReviewBar: View {
     }
 }
 
-private struct ExternalChangeReviewButtonStyle: ButtonStyle {
-    var isPrimary = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Theme.uiFont.weight(.semibold))
-            .foregroundColor(isPrimary ? Theme.backgroundColor : Theme.secondaryTextColor)
-            .labelStyle(.titleAndIcon)
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .fill(isPrimary ? Theme.accentColor : Theme.tertiaryBackgroundColor)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .stroke(isPrimary ? Theme.accentColor.opacity(0.25) : Theme.borderColor, lineWidth: 1)
-            )
-            .opacity(configuration.isPressed ? 0.75 : 1)
+private struct ExternalChangeWarningLED: View {
+    var body: some View {
+        Circle()
+            .fill(Theme.ledGradient(color: .warning, radius: 5))
+            .frame(width: 10, height: 10)
+            .apolloGlow(outerRadius: 6, innerRadius: 2, color: .warning)
+            .padding(.trailing, 2)
     }
 }
 
-private struct ExternalChangeReviewIconButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundColor(Theme.tertiaryTextColor)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.smallRadius)
-                    .fill(configuration.isPressed ? Theme.tertiaryBackgroundColor : Color.clear)
-            )
-            .contentShape(Rectangle())
+private struct ExternalChangeCompactGhostAction: View {
+    let title: String
+    let action: () -> Void
+
+    init(_ title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(Theme.secondaryTextColor)
+                .padding(.horizontal, Theme.smallPadding + 2)
+                .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+        .background(Theme.tertiaryBackgroundColor)
+        .cornerRadius(Theme.smallRadius)
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .stroke(Theme.borderColor, lineWidth: 1)
+        )
+    }
+}
+
+private struct ExternalChangeCloseAction: View {
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(Theme.tertiaryTextColor)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .fill(isHovering ? Theme.tertiaryBackgroundColor : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.smallRadius)
+                .stroke(Color.clear, lineWidth: 1)
+        )
+        .onHover { hovering in
+            isHovering = hovering
+        }
     }
 }
 
