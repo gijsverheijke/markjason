@@ -76,9 +76,8 @@
 		AAAENV001 /* EnvReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENV002 /* EnvReadView.swift */; };
 		AAAENVSUG001 /* EnvSuggestionBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAENVSUG002 /* EnvSuggestionBanner.swift */; };
 		AAAEXTCHG001 /* ExternalChangeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAEXTCHG002 /* ExternalChangeBanner.swift */; };
-		AAABRIDGE001 /* AgentBridgeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAABRIDGE002 /* AgentBridgeService.swift */; };
-		AAABRIDGE003 /* BridgeHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAABRIDGE004 /* BridgeHistoryStore.swift */; };
-		AAABRIDGE005 /* BridgeDiffPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAABRIDGE006 /* BridgeDiffPanel.swift */; };
+		AAABRIDGE001 /* ExternalChangeReviewService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAABRIDGE002 /* ExternalChangeReviewService.swift */; };
+		AAABRIDGE003 /* ExternalChangeHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAABRIDGE004 /* ExternalChangeHistoryStore.swift */; };
 		AAAFILEWAT001 /* FileWatcherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFILEWAT002 /* FileWatcherService.swift */; };
 		AAAFLDWAT001 /* FolderWatcherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFLDWAT002 /* FolderWatcherService.swift */; };
 		AAAFRONB001 /* FirstRunOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFRONB002 /* FirstRunOnboarding.swift */; };
@@ -99,7 +98,7 @@
 		BBB00001003 /* JSONValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002003 /* JSONValidatorTests.swift */; };
 		BBB00001004 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002004 /* SnapshotTests.swift */; };
 		BBB00001005 /* FileWatcherServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002005 /* FileWatcherServiceTests.swift */; };
-		BBB00001014 /* AgentBridgeHistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002014 /* AgentBridgeHistoryStoreTests.swift */; };
+		BBB00001014 /* ExternalChangeHistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002014 /* ExternalChangeHistoryStoreTests.swift */; };
 		BBB00001013 /* JSONFindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002013 /* JSONFindTests.swift */; };
 		BFNSFBFTC001 /* FileTreeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTC001 /* FileTreeController.swift */; };
 		BFNSFBFTN000 /* FileTreeNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = NSFBFTN000 /* FileTreeNode.swift */; };
@@ -198,9 +197,8 @@
 		AAAENV002 /* EnvReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvReadView.swift; sourceTree = "<group>"; };
 		AAAENVSUG002 /* EnvSuggestionBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvSuggestionBanner.swift; sourceTree = "<group>"; };
 		AAAEXTCHG002 /* ExternalChangeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalChangeBanner.swift; sourceTree = "<group>"; };
-		AAABRIDGE002 /* AgentBridgeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentBridgeService.swift; sourceTree = "<group>"; };
-		AAABRIDGE004 /* BridgeHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeHistoryStore.swift; sourceTree = "<group>"; };
-		AAABRIDGE006 /* BridgeDiffPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeDiffPanel.swift; sourceTree = "<group>"; };
+		AAABRIDGE002 /* ExternalChangeReviewService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalChangeReviewService.swift; sourceTree = "<group>"; };
+		AAABRIDGE004 /* ExternalChangeHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalChangeHistoryStore.swift; sourceTree = "<group>"; };
 		AAAFILEWAT002 /* FileWatcherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcherService.swift; sourceTree = "<group>"; };
 		AAAFLDWAT002 /* FolderWatcherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderWatcherService.swift; sourceTree = "<group>"; };
 		AAAFRONB002 /* FirstRunOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunOnboarding.swift; sourceTree = "<group>"; };
@@ -221,7 +219,7 @@
 		BBB00002003 /* JSONValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidatorTests.swift; sourceTree = "<group>"; };
 		BBB00002004 /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
 		BBB00002005 /* FileWatcherServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileWatcherServiceTests.swift; sourceTree = "<group>"; };
-		BBB00002014 /* AgentBridgeHistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentBridgeHistoryStoreTests.swift; sourceTree = "<group>"; };
+		BBB00002014 /* ExternalChangeHistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalChangeHistoryStoreTests.swift; sourceTree = "<group>"; };
 		BBB00002013 /* JSONFindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONFindTests.swift; sourceTree = "<group>"; };
 		BBB00002039 /* markjasonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = markjasonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00002001 /* MarkjasonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkjasonUITests.swift; sourceTree = "<group>"; };
@@ -384,8 +382,8 @@
 				0A671958DED945038942F0F3 /* TokenEstimator.swift */,
 				AAA00002063 /* TableRenderer.swift */,
 				AAA00002064 /* LRUCache.swift */,
-				AAABRIDGE002 /* AgentBridgeService.swift */,
-				AAABRIDGE004 /* BridgeHistoryStore.swift */,
+				AAABRIDGE002 /* ExternalChangeReviewService.swift */,
+				AAABRIDGE004 /* ExternalChangeHistoryStore.swift */,
 				AAAFILEWAT002 /* FileWatcherService.swift */,
 				AAAFLDWAT002 /* FolderWatcherService.swift */,
 				AAABLKQLM002 /* BlockquoteLayoutManager.swift */,
@@ -480,7 +478,6 @@
 				AAA00002025 /* JSONValidityBadge.swift */,
 				AAAENVSUG002 /* EnvSuggestionBanner.swift */,
 				AAAEXTCHG002 /* ExternalChangeBanner.swift */,
-				AAABRIDGE006 /* BridgeDiffPanel.swift */,
 				AAA00002026 /* ModeToggle.swift */,
 				AAAMSE002 /* MultilineStringEditor.swift */,
 				AAASPB002 /* SmartPasteBanner.swift */,
@@ -537,7 +534,7 @@
 				BBB00002003 /* JSONValidatorTests.swift */,
 				BBB00002004 /* SnapshotTests.swift */,
 				BBB00002005 /* FileWatcherServiceTests.swift */,
-				BBB00002014 /* AgentBridgeHistoryStoreTests.swift */,
+				BBB00002014 /* ExternalChangeHistoryStoreTests.swift */,
 				BBB00002013 /* JSONFindTests.swift */,
 			);
 			path = markjasonTests;
@@ -778,8 +775,8 @@
 				AAA00001062 /* CodeBlockHighlighter.swift in Sources */,
 				AAA00001063 /* TableRenderer.swift in Sources */,
 				AAA00001064 /* LRUCache.swift in Sources */,
-				AAABRIDGE001 /* AgentBridgeService.swift in Sources */,
-				AAABRIDGE003 /* BridgeHistoryStore.swift in Sources */,
+				AAABRIDGE001 /* ExternalChangeReviewService.swift in Sources */,
+				AAABRIDGE003 /* ExternalChangeHistoryStore.swift in Sources */,
 				AAA00001070 /* FileNamingState.swift in Sources */,
 				AAA00001071 /* FileNamingDialog.swift in Sources */,
 				AAA00001100 /* UnsavedChangesDialog.swift in Sources */,
@@ -788,7 +785,6 @@
 				AAA00001073 /* KeyboardShortcutsGuideView.swift in Sources */,
 				AAA00001074 /* HelpSidepanelView.swift in Sources */,
 				AAAEXTCHG001 /* ExternalChangeBanner.swift in Sources */,
-				AAABRIDGE005 /* BridgeDiffPanel.swift in Sources */,
 				AAAFILEWAT001 /* FileWatcherService.swift in Sources */,
 				AAAFLDWAT001 /* FolderWatcherService.swift in Sources */,
 				AAABLKQLM001 /* BlockquoteLayoutManager.swift in Sources */,
@@ -812,7 +808,7 @@
 				BBB00001003 /* JSONValidatorTests.swift in Sources */,
 				BBB00001004 /* SnapshotTests.swift in Sources */,
 				BBB00001005 /* FileWatcherServiceTests.swift in Sources */,
-				BBB00001014 /* AgentBridgeHistoryStoreTests.swift in Sources */,
+				BBB00001014 /* ExternalChangeHistoryStoreTests.swift in Sources */,
 				BBB00001013 /* JSONFindTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

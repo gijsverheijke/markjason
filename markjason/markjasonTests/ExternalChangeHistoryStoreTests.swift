@@ -1,9 +1,9 @@
 import XCTest
 @testable import markjason
 
-final class AgentBridgeHistoryStoreTests: XCTestCase {
+final class ExternalChangeHistoryStoreTests: XCTestCase {
     func testUnifiedDiffIncludesChangedLines() {
-        let diff = AgentBridgeUnifiedDiff.make(
+        let diff = ExternalChangeUnifiedDiff.make(
             old: "one\ntwo\nthree\n",
             new: "one\nTWO\nthree\n",
             path: "/tmp/memory.md"
@@ -16,7 +16,7 @@ final class AgentBridgeHistoryStoreTests: XCTestCase {
     }
 
     func testInlineReviewMarksChangedLines() {
-        let review = AgentBridgeInlineDiffBuilder.make(
+        let review = ExternalChangeInlineDiffBuilder.make(
             path: "/tmp/memory.md",
             oldText: "one\ntwo\nthree\n",
             newText: "one\nTWO\nthree\n",
@@ -29,10 +29,10 @@ final class AgentBridgeHistoryStoreTests: XCTestCase {
 
     func testRecordChangeWritesHistoryAndSnapshot() throws {
         let baseURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AgentBridgeHistoryStoreTests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("ExternalChangeHistoryStoreTests-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: baseURL) }
 
-        let store = BridgeHistoryStore(baseURL: baseURL)
+        let store = ExternalChangeHistoryStore(baseURL: baseURL)
         let event = store.recordChange(
             path: "/tmp/memory.md",
             oldText: "old\n",

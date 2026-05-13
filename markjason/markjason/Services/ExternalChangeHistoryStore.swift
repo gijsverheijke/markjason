@@ -1,6 +1,6 @@
 import Foundation
 
-struct AgentBridgeHistoryEvent: Codable, Identifiable, Equatable {
+struct ExternalChangeHistoryEvent: Codable, Identifiable, Equatable {
     let id: UUID
     let type: String
     let path: String
@@ -10,7 +10,7 @@ struct AgentBridgeHistoryEvent: Codable, Identifiable, Equatable {
     let snapshotFileName: String?
 }
 
-struct AgentBridgeUnifiedDiff {
+struct ExternalChangeUnifiedDiff {
     static func make(old oldText: String, new newText: String, path: String) -> String {
         if oldText == newText {
             return "--- \(path)\n+++ \(path)\n"
@@ -58,32 +58,32 @@ struct AgentBridgeUnifiedDiff {
     }
 }
 
-enum AgentBridgeDiffLineRole: String, Equatable {
+enum ExternalChangeDiffLineRole: String, Equatable {
     case unchanged
     case deleted
     case inserted
 }
 
-struct AgentBridgeInlineReview: Equatable, Identifiable {
+struct ExternalChangeInlineReview: Equatable, Identifiable {
     let id: UUID
     let path: String
     let displayText: String
-    let lineRoles: [AgentBridgeDiffLineRole]
+    let lineRoles: [ExternalChangeDiffLineRole]
 }
 
-struct AgentBridgePendingChange: Identifiable, Equatable {
-    let event: AgentBridgeHistoryEvent
+struct ExternalChangePendingChange: Identifiable, Equatable {
+    let event: ExternalChangeHistoryEvent
     let oldText: String
     let newText: String
-    let inlineReview: AgentBridgeInlineReview
+    let inlineReview: ExternalChangeInlineReview
 
     var id: UUID {
         event.id
     }
 }
 
-struct AgentBridgeInlineDiffBuilder {
-    static func make(path: String, oldText: String, newText: String, eventId: UUID) -> AgentBridgeInlineReview {
+struct ExternalChangeInlineDiffBuilder {
+    static func make(path: String, oldText: String, newText: String, eventId: UUID) -> ExternalChangeInlineReview {
         let oldLines = splitLines(oldText)
         let newLines = splitLines(newText)
         var prefix = 0
@@ -104,7 +104,7 @@ struct AgentBridgeInlineDiffBuilder {
         }
 
         var displayLines: [String] = []
-        var roles: [AgentBridgeDiffLineRole] = []
+        var roles: [ExternalChangeDiffLineRole] = []
 
         append(lines: Array(oldLines.prefix(prefix)), role: .unchanged, prefix: "", to: &displayLines, roles: &roles)
 
@@ -120,7 +120,7 @@ struct AgentBridgeInlineDiffBuilder {
             append(lines: Array(oldLines[(oldSuffix + 1)...]), role: .unchanged, prefix: "", to: &displayLines, roles: &roles)
         }
 
-        return AgentBridgeInlineReview(
+        return ExternalChangeInlineReview(
             id: eventId,
             path: path,
             displayText: displayLines.joined(separator: "\n"),
@@ -130,10 +130,10 @@ struct AgentBridgeInlineDiffBuilder {
 
     private static func append(
         lines: [String],
-        role: AgentBridgeDiffLineRole,
+        role: ExternalChangeDiffLineRole,
         prefix: String,
         to displayLines: inout [String],
-        roles: inout [AgentBridgeDiffLineRole]
+        roles: inout [ExternalChangeDiffLineRole]
     ) {
         for line in lines {
             displayLines.append(prefix + line)
@@ -151,27 +151,23 @@ struct AgentBridgeInlineDiffBuilder {
     }
 }
 
-final class BridgeHistoryStore {
-    static let shared = BridgeHistoryStore()
+final class ExternalChangeHistoryStore {
+    static let shared = ExternalChangeHistoryStore()
 
     private let fileManager = FileManager.default
     private let maxSnapshotBytes = 1_000_000
     private let maxEvents = 250
     private let encoder: JSONEncoder
 
-    let bridgeFolderURL: URL
+    let reviewFolderURL: URL
     let historyFolderURL: URL
-    let outboxURL: URL
-    let inboxURL: URL
     let eventsURL: URL
 
     init(baseURL: URL? = nil) {
         let applicationSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        bridgeFolderURL = baseURL ?? applicationSupport.appendingPathComponent("markjason/AgentBridge", isDirectory: true)
-        historyFolderURL = bridgeFolderURL.appendingPathComponent("history", isDirectory: true)
-        outboxURL = bridgeFolderURL.appendingPathComponent("outbox.jsonl")
-        inboxURL = bridgeFolderURL.appendingPathComponent("inbox.jsonl")
+        reviewFolderURL = baseURL ?? applicationSupport.appendingPathComponent("markjason/ExternalChangeReview", isDirectory: true)
+        historyFolderURL = reviewFolderURL.appendingPathComponent("history", isDirectory: true)
         eventsURL = historyFolderURL.appendingPathComponent("events.jsonl")
 
         encoder = JSONEncoder()
@@ -180,23 +176,17 @@ final class BridgeHistoryStore {
 
     func ensureFolders() {
         try? fileManager.createDirectory(at: historyFolderURL, withIntermediateDirectories: true)
-        if !fileManager.fileExists(atPath: outboxURL.path) {
-            fileManager.createFile(atPath: outboxURL.path, contents: nil)
-        }
-        if !fileManager.fileExists(atPath: inboxURL.path) {
-            fileManager.createFile(atPath: inboxURL.path, contents: nil)
-        }
         if !fileManager.fileExists(atPath: eventsURL.path) {
             fileManager.createFile(atPath: eventsURL.path, contents: nil)
         }
     }
 
-    func recordChange(path: String, oldText: String, newText: String, source: String, retentionDays: Int) -> AgentBridgeHistoryEvent {
+    func recordChange(path: String, oldText: String, newText: String, source: String, retentionDays: Int) -> ExternalChangeHistoryEvent {
         ensureFolders()
 
-        let diff = AgentBridgeUnifiedDiff.make(old: oldText, new: newText, path: path)
+        let diff = ExternalChangeUnifiedDiff.make(old: oldText, new: newText, path: path)
         let snapshotFileName = writeSnapshotIfSmall(newText)
-        let event = AgentBridgeHistoryEvent(
+        let event = ExternalChangeHistoryEvent(
             id: UUID(),
             type: "file_changed",
             path: path,
@@ -209,15 +199,6 @@ final class BridgeHistoryStore {
         appendJSONLine(event, to: eventsURL)
         pruneHistory(retentionDays: retentionDays)
         return event
-    }
-
-    func appendOutbound(_ payload: [String: Any]) {
-        ensureFolders()
-        guard JSONSerialization.isValidJSONObject(payload),
-              let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
-              let line = String(data: data, encoding: .utf8) else { return }
-        appendLine(line, to: outboxURL)
-        trimJSONLFile(outboxURL, maxBytes: 2_000_000)
     }
 
     private func writeSnapshotIfSmall(_ text: String) -> String? {
@@ -259,10 +240,10 @@ final class BridgeHistoryStore {
 
         let retained = raw
             .split(separator: "\n", omittingEmptySubsequences: true)
-            .compactMap { line -> (String, AgentBridgeHistoryEvent)? in
+            .compactMap { line -> (String, ExternalChangeHistoryEvent)? in
                 let string = String(line)
                 guard let data = string.data(using: .utf8),
-                      let event = try? decoder.decode(AgentBridgeHistoryEvent.self, from: data),
+                      let event = try? decoder.decode(ExternalChangeHistoryEvent.self, from: data),
                       event.timestamp >= cutoff else { return nil }
                 return (string, event)
             }
@@ -289,11 +270,4 @@ final class BridgeHistoryStore {
         }
     }
 
-    private func trimJSONLFile(_ url: URL, maxBytes: Int) {
-        guard let data = try? Data(contentsOf: url), data.count > maxBytes else { return }
-        let suffix = data.suffix(maxBytes)
-        guard let raw = String(data: suffix, encoding: .utf8) else { return }
-        let lines = raw.split(separator: "\n", omittingEmptySubsequences: true).dropFirst()
-        try? (lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
-    }
 }

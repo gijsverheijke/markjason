@@ -10,9 +10,9 @@ struct SyntaxTextView: NSViewRepresentable {
     var additionalTopInset: CGFloat = 0
     var initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil
     var initialScrollPercentage: CGFloat? = nil
-    var bridgeReview: AgentBridgeInlineReview? = nil
+    var externalChangeReview: ExternalChangeInlineReview? = nil
 
-    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0, initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil, initialScrollPercentage: CGFloat? = nil, bridgeReview: AgentBridgeInlineReview? = nil) {
+    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0, initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil, initialScrollPercentage: CGFloat? = nil, externalChangeReview: ExternalChangeInlineReview? = nil) {
         self._text = text
         self.language = language
         self.reloadToken = reloadToken
@@ -21,7 +21,7 @@ struct SyntaxTextView: NSViewRepresentable {
         self.additionalTopInset = additionalTopInset
         self.initialScrollAnchor = initialScrollAnchor
         self.initialScrollPercentage = initialScrollPercentage
-        self.bridgeReview = bridgeReview
+        self.externalChangeReview = externalChangeReview
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -56,7 +56,7 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.delegate = context.coordinator
 
         // Editor settings
-        textView.isEditable = isEditable && bridgeReview == nil
+        textView.isEditable = isEditable && externalChangeReview == nil
         textView.isSelectable = true
         textView.allowsUndo = true
         textView.isRichText = false
@@ -92,8 +92,8 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.language = language
 
         // Set initial text (without highlighting to avoid blocking)
-        textView.bridgeReview = bridgeReview
-        textView.setTextWithoutNotification(bridgeReview?.displayText ?? text)
+        textView.externalChangeReview = externalChangeReview
+        textView.setTextWithoutNotification(externalChangeReview?.displayText ?? text)
 
         scrollView.contentView.postsBoundsChangedNotifications = true
         scrollView.documentView = textView
@@ -143,29 +143,29 @@ struct SyntaxTextView: NSViewRepresentable {
             textView.applyHighlighting()
         }
 
-        let oldReviewId = textView.bridgeReview?.id
-        let newReviewId = bridgeReview?.id
+        let oldReviewId = textView.externalChangeReview?.id
+        let newReviewId = externalChangeReview?.id
         if oldReviewId != newReviewId {
-            textView.bridgeReview = bridgeReview
-            textView.isEditable = isEditable && bridgeReview == nil
-            textView.setTextWithoutNotification(bridgeReview?.displayText ?? text)
+            textView.externalChangeReview = externalChangeReview
+            textView.isEditable = isEditable && externalChangeReview == nil
+            textView.setTextWithoutNotification(externalChangeReview?.displayText ?? text)
             textView.applyHighlighting()
             textView.postAccessibilityValueChanged()
             return
         }
 
-        textView.isEditable = isEditable && bridgeReview == nil
+        textView.isEditable = isEditable && externalChangeReview == nil
 
         // Force refresh after an external reload, even if the editor is "editing".
         if context.coordinator.lastReloadToken != reloadToken {
             context.coordinator.lastReloadToken = reloadToken
-            textView.setTextWithoutNotification(bridgeReview?.displayText ?? text)
+            textView.setTextWithoutNotification(externalChangeReview?.displayText ?? text)
             textView.applyHighlighting()
             textView.postAccessibilityValueChanged()
         }
 
         // Only update text if it's different and not currently being edited (or force update is set)
-        let visibleText = bridgeReview?.displayText ?? text
+        let visibleText = externalChangeReview?.displayText ?? text
         let textDiffers = textView.currentText != visibleText
         let shouldUpdate = textDiffers && (!context.coordinator.isEditing || context.coordinator.forceNextUpdate)
         if shouldUpdate {
@@ -618,7 +618,7 @@ struct SyntaxTextView: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? SyntaxHighlightingTextView else { return }
-            guard parent.bridgeReview == nil else { return }
+            guard parent.externalChangeReview == nil else { return }
 
             let newText = textView.currentText
             if parent.text != newText {
@@ -629,14 +629,14 @@ struct SyntaxTextView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
-            return parent.isEditable && parent.bridgeReview == nil
+            return parent.isEditable && parent.externalChangeReview == nil
         }
     }
 }
 
 class SyntaxHighlightingTextView: NSTextView {
     var language: String = "markdown"
-    var bridgeReview: AgentBridgeInlineReview?
+    var externalChangeReview: ExternalChangeInlineReview?
 
     private var highlightWorkItem: DispatchWorkItem?
 
@@ -929,8 +929,8 @@ class SyntaxHighlightingTextView: NSTextView {
         }
     }
 
-    func applyBridgeReviewStyles() {
-        guard let review = bridgeReview,
+    func applyExternalChangeReviewStyles() {
+        guard let review = externalChangeReview,
               let textStorage = textStorage,
               !review.lineRoles.isEmpty else { return }
 
@@ -959,20 +959,20 @@ class SyntaxHighlightingTextView: NSTextView {
                     .foregroundColor: Theme.errorColor.nsColor.withAlphaComponent(0.9),
                     .backgroundColor: Theme.errorColor.nsColor.withAlphaComponent(0.16)
                 ], range: range)
-                applyBridgePrefixStyle(in: range)
+                applyExternalChangePrefixStyle(in: range)
             case .inserted:
                 textStorage.addAttributes([
                     .foregroundColor: Theme.successColor.nsColor.withAlphaComponent(0.95),
                     .backgroundColor: Theme.successColor.nsColor.withAlphaComponent(0.14)
                 ], range: range)
-                applyBridgePrefixStyle(in: range)
+                applyExternalChangePrefixStyle(in: range)
             }
 
             location = range.location + range.length
         }
     }
 
-    private func applyBridgePrefixStyle(in lineRange: NSRange) {
+    private func applyExternalChangePrefixStyle(in lineRange: NSRange) {
         guard let textStorage = textStorage,
               lineRange.length >= 2 else { return }
         textStorage.addAttributes([
@@ -1037,8 +1037,8 @@ class SyntaxHighlightingTextView: NSTextView {
             applyFindHighlights(ranges: findHighlightRanges, currentIndex: findHighlightCurrentIndex)
         }
 
-        if bridgeReview != nil {
-            applyBridgeReviewStyles()
+        if externalChangeReview != nil {
+            applyExternalChangeReviewStyles()
         }
     }
     
