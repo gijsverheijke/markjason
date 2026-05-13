@@ -108,7 +108,7 @@ Expected behavior:
 - All columns aligned correctly with box-drawing borders
 
 ### Files Modified
-- `/Users/gijsmini/projects/markjason/markjason/markjason/Services/TableRenderer.swift`
+- `markjason/markjason/Services/TableRenderer.swift`
   - Added `visualWidth()` method (65 lines)
   - Added `isEastAsianWide()` helper (25 lines)
   - Added `isZeroWidth()` helper (15 lines)
@@ -533,3 +533,9 @@ Used `Timer.scheduledTimer(withTimeInterval:repeats:)` instead of `DispatchQueue
 - Keep external-change actions close to the status copy and omit the filename in the inline banner; the active tab already supplies file context.
 - Avoid accent-filled CTAs for inline editor state. Reserve primary/secondary button styles for dialogs and welcome flows.
 - External-change review is advisory, not blocking: load the latest disk text into the editor immediately, keep the diff available only as an optional review affordance, and clear the pending review when the user continues editing.
+
+## 2026-05-13 - Public Docs Cleanup
+
+- Keep public docs durable: user, contributor, release, and design documentation belongs in the repo; chat transcripts, stale plans, and one-off research logs should stay out.
+- The app repository should not carry a stale root `appcast.xml`; the live Sparkle feed is an official release asset in the landing repository.
+- Avoid personal machine paths in tracked docs. Use repository-relative paths or named variables for maintainer-only workflows.

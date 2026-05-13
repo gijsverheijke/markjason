@@ -1,51 +1,66 @@
 # markjason Release Process
 
-## ⚠️ IMPORTANT: Two-Phase Release
+This guide is for maintainers publishing the official macOS build. It assumes
+access to the Apple Developer ID certificate, notarization profile, Sparkle
+private key, and the official GitHub release repository.
 
-**Phase 1: Build** — Clawd builds, signs, notarizes the DMG  
-**Phase 2: Release** — Clawd uploads and updates landing page  
+The source repository no longer carries a root `appcast.xml`. The live Sparkle
+feed is published as a release asset in `gijsverheijke/markjason-landing`, and
+the app checks:
 
-**STOP between phases.** Gijs must test the DMG before Phase 2.  
-Never build AND release in one go. Always wait for explicit approval.
+```text
+https://github.com/gijsverheijke/markjason-landing/releases/latest/download/appcast.xml
+```
 
----
+## Release Rules
 
-## Phase 1: Build & Notarize
+- Create one versioned GitHub release per app version.
+- Publish the release only after both `markjason-$VERSION.dmg` and `appcast.xml`
+  are attached to the draft.
+- Increment both the marketing version and build number before building.
+- Keep build artifacts outside the source checkout.
+- Do not publish a release before the notarized DMG has been installed and
+  tested locally.
 
-### 1. Pull latest & check version
+## Variables
+
+Set these paths for your machine before running the commands below:
 
 ```bash
-cd ~/projects/markjason/markjason
-git pull
+VERSION=X.XX
+APP_REPO=/path/to/markjason
+LANDING_REPO=/path/to/markjason-landing
+BUILD_DIR=/path/to/release-work/markjason-$VERSION
+SIGN_UPDATE=/path/to/Sparkle/bin/sign_update
+TEAM_ID=YOUR_TEAM_ID
+SIGNING_IDENTITY="Developer ID Application: Your Name ($TEAM_ID)"
+NOTARY_PROFILE=notarytool
+```
+
+## 1. Build and Notarize
+
+Check that the project version matches the release:
+
+```bash
+cd "$APP_REPO/markjason"
+git pull --ff-only
 grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" markjason.xcodeproj/project.pbxproj | head -4
 ```
 
-### 2. Create release folder
-
-Build artifacts go in a dedicated folder, NOT inside the markjason repo.
+Archive the app:
 
 ```bash
-VERSION=X.XX  # e.g. 0.29
-mkdir -p ~/projects/markjason-$VERSION
-```
+mkdir -p "$BUILD_DIR"
 
-### 3. Archive
-
-```bash
-cd ~/projects/markjason/markjason
 xcodebuild -scheme markjason -configuration Release \
-  -archivePath ~/projects/markjason-$VERSION/markjason.xcarchive archive \
-  CODE_SIGN_IDENTITY="Developer ID Application: Geleijn Cornelis Verheijke (MB5DVTQ3VK)" \
-  DEVELOPMENT_TEAM=MB5DVTQ3VK
+  -archivePath "$BUILD_DIR/markjason.xcarchive" archive \
+  CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
+  DEVELOPMENT_TEAM="$TEAM_ID"
 ```
 
-### 4. Export (includes notarization)
+Create `ExportOptions.plist` in `BUILD_DIR`:
 
-Write ExportOptions.plist to the release folder, then export:
-
-```bash
-cd ~/projects/markjason-$VERSION
-cat > ExportOptions.plist <<'PLIST'
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -53,178 +68,97 @@ cat > ExportOptions.plist <<'PLIST'
     <key>method</key>
     <string>developer-id</string>
     <key>teamID</key>
-    <string>MB5DVTQ3VK</string>
+    <string>YOUR_TEAM_ID</string>
 </dict>
 </plist>
-PLIST
+```
+
+Export, package, sign, notarize, and staple the DMG:
+
+```bash
+cd "$BUILD_DIR"
 
 xcodebuild -exportArchive \
   -archivePath markjason.xcarchive \
   -exportPath markjason-export \
   -exportOptionsPlist ExportOptions.plist
-```
 
-### 5. Create DMG
-
-```bash
-cd ~/projects/markjason-$VERSION
 mkdir -p dmg-staging
 cp -R markjason-export/markjason.app dmg-staging/
 ln -sf /Applications dmg-staging/Applications
-hdiutil create -volname "markjason" -srcfolder dmg-staging -ov -format UDZO markjason-$VERSION.dmg
+hdiutil create -volname "markjason" -srcfolder dmg-staging -ov -format UDZO "markjason-$VERSION.dmg"
 rm -rf dmg-staging
+
+codesign --force --sign "$SIGNING_IDENTITY" "markjason-$VERSION.dmg"
+xcrun notarytool submit "markjason-$VERSION.dmg" --keychain-profile "$NOTARY_PROFILE" --wait
+xcrun stapler staple "markjason-$VERSION.dmg"
 ```
 
-### 6. Sign & notarize DMG
+Install and launch the DMG locally before continuing.
+
+## 2. Prepare Sparkle Appcast
+
+Generate the Sparkle signature:
 
 ```bash
-cd ~/projects/markjason-$VERSION
-codesign --force --sign "Developer ID Application: Geleijn Cornelis Verheijke (MB5DVTQ3VK)" markjason-$VERSION.dmg
-xcrun notarytool submit markjason-$VERSION.dmg --keychain-profile "notarytool" --wait
-xcrun stapler staple markjason-$VERSION.dmg
+"$SIGN_UPDATE" "$BUILD_DIR/markjason-$VERSION.dmg"
 ```
 
-### 7. STOP — Hand DMG to Gijs for testing
+Update `LANDING_REPO/appcast.xml` with:
 
-Tell Gijs the DMG is ready at `~/projects/markjason-$VERSION/markjason-$VERSION.dmg`.  
-**Do not proceed to Phase 2 until Gijs says "go ahead" or "release it".**
+- `sparkle:version`: the app build number (`CFBundleVersion`)
+- `sparkle:shortVersionString`: the marketing version
+- `pubDate`: the release date
+- `sparkle:edSignature`: value from `sign_update`
+- `length`: value from `sign_update`
+- enclosure URL:
+  `https://github.com/gijsverheijke/markjason-landing/releases/download/$VERSION/markjason-$VERSION.dmg`
 
----
+## 3. Publish GitHub Release
 
-## Phase 2: Release (after Gijs approves)
-
-### 1. Create a versioned GitHub release
-
-Create one GitHub release per app version. Do **not** upload new DMGs into the old
-legacy `0.27` release anymore.
-
-Critical Sparkle rule: every new release that can become GitHub's **Latest** release
-must include `appcast.xml`, because installed apps check:
-
-```text
-https://github.com/gijsverheijke/markjason-landing/releases/latest/download/appcast.xml
-```
-
-If the newest release does not contain `appcast.xml`, auto-updates can break.
-
-Create the release as a draft first so the DMG and appcast can be uploaded before it
-becomes latest:
+Create the release as a draft:
 
 ```bash
-VERSION=X.XX  # e.g. 0.34
 gh release create "$VERSION" \
   --repo gijsverheijke/markjason-landing \
   --title "markjason $VERSION" \
-  --notes-file ~/projects/markjason/releasenotes/v$VERSION.md \
+  --notes-file "$APP_REPO/releasenotes/v$VERSION.md" \
   --draft
 ```
 
-### 2. Upload DMG to the draft release
+Upload the required assets:
 
 ```bash
-VERSION=X.XX
-gh release upload "$VERSION" ~/projects/markjason-$VERSION/markjason-$VERSION.dmg \
+gh release upload "$VERSION" "$BUILD_DIR/markjason-$VERSION.dmg" \
+  --repo gijsverheijke/markjason-landing --clobber
+
+gh release upload "$VERSION" "$LANDING_REPO/appcast.xml" \
   --repo gijsverheijke/markjason-landing --clobber
 ```
 
-### 3. Generate Sparkle signature
+Verify the draft contains both assets:
 
 ```bash
-~/projects/markjason/tools/sparkle/bin/sign_update ~/projects/markjason-$VERSION/markjason-$VERSION.dmg
-```
-
-Save the `edSignature` and `length` values. This is not a new GitHub-release
-requirement; Sparkle already requires it for every rebuilt DMG.
-
-### 4. Update appcast.xml
-
-Edit `~/projects/markjason-landing/appcast.xml` with new version, build number, date, signature, length.
-
-Download URL format: `https://github.com/gijsverheijke/markjason-landing/releases/download/$VERSION/markjason-$VERSION.dmg`
-
-Example for 0.34:
-
-```xml
-<enclosure
-    url="https://github.com/gijsverheijke/markjason-landing/releases/download/0.34/markjason-0.34.dmg"
-    sparkle:edSignature="..."
-    length="..."
-    type="application/octet-stream" />
-```
-
-Upload `appcast.xml` to the **same versioned draft release**:
-
-```bash
-VERSION=X.XX
-gh release upload "$VERSION" ~/projects/markjason-landing/appcast.xml \
-  --repo gijsverheijke/markjason-landing --clobber
-```
-
-### 5. Publish the draft release
-
-Only publish after both required assets are present:
-
-```bash
-VERSION=X.XX
 gh release view "$VERSION" --repo gijsverheijke/markjason-landing \
   --json assets --jq '.assets[].name'
 ```
 
-Required output includes:
-
-```text
-markjason-X.XX.dmg
-appcast.xml
-```
-
-Then publish:
+Publish the draft:
 
 ```bash
-VERSION=X.XX
 gh release edit "$VERSION" --repo gijsverheijke/markjason-landing --draft=false
 ```
 
-### 6. Update landing page & README
+## 4. Verify
 
-In `~/projects/markjason-landing/`:
-- `index.html`: search/replace old version → new version, old DMG filename → new
-- `README.md`: update download link
-- Use the versioned release URL: `https://github.com/gijsverheijke/markjason-landing/releases/download/$VERSION/markjason-$VERSION.dmg`
+- DMG downloads from the official site.
+- Latest appcast downloads from the Sparkle feed URL above.
+- App opens without a Gatekeeper warning.
+- About window shows the expected version.
+- Sparkle update works from the previous public version.
 
-### 7. Commit & push
+## Legacy Note
 
-```bash
-cd ~/projects/markjason-landing
-git add -A
-git commit -m "Release vX.XX"
-git push
-```
-
-### 8. Verify
-
-- [ ] DMG downloads from markjason.sh
-- [ ] `https://github.com/gijsverheijke/markjason-landing/releases/latest/download/appcast.xml` downloads the new appcast
-- [ ] App opens without Gatekeeper warning
-- [ ] Version shows correctly in app's About
-- [ ] Sparkle update path works from previous version
-
----
-
-## File Locations
-
-| File | Location |
-|------|----------|
-| Sparkle sign tool | `~/projects/markjason/tools/sparkle/bin/sign_update` |
-| Landing page | `~/projects/markjason-landing/index.html` |
-| README | `~/projects/markjason-landing/README.md` |
-| Appcast | `~/projects/markjason-landing/appcast.xml` |
-| GitHub repo | `gijsverheijke/markjason-landing` |
-| Release tag | One tag per version, e.g. `0.34` |
-| Notarytool profile | `notarytool` (in keychain) |
-| Signing identity | `Developer ID Application: Geleijn Cornelis Verheijke (MB5DVTQ3VK)` |
-
-## Legacy release note
-
-Versions 0.27 through 0.33 were uploaded as assets on the legacy `0.27` release.
-Do not delete or move those assets. The release title was renamed to avoid implying
-that 0.27 is the latest app version. Starting with 0.34, use versioned releases.
+Versions 0.27 through 0.33 were uploaded as assets on the legacy `0.27`
+release. Do not delete or move those assets. Starting with 0.34, use versioned
+releases.
