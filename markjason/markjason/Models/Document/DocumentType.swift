@@ -6,6 +6,10 @@ enum DocumentType: String, CaseIterable {
     case jsonc
     case env
 
+    var usesFullFilenameInNamingUI: Bool {
+        self == .env
+    }
+
     var utType: UTType {
         switch self {
         case .markdown:
@@ -62,6 +66,57 @@ enum DocumentType: String, CaseIterable {
         self == .json || self == .jsonc
     }
 
+    var defaultNamingInput: String {
+        usesFullFilenameInNamingUI ? ".env" : "Untitled"
+    }
+
+    func editableFilename(for url: URL) -> String {
+        if usesFullFilenameInNamingUI {
+            return url.lastPathComponent
+        }
+        return url.deletingPathExtension().lastPathComponent
+    }
+
+    func resolvedFilename(from input: String) -> String {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if usesFullFilenameInNamingUI {
+            if DocumentType.isEnvFilename(trimmed) {
+                return trimmed
+            }
+            return "\(trimmed).\(fileExtension)"
+        }
+        return "\(trimmed).\(fileExtension)"
+    }
+
+    func validateNamingInput(_ input: String) -> String? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return "Filename cannot be empty"
+        }
+
+        if trimmed == "." || trimmed == ".." {
+            return "Filename is not valid"
+        }
+
+        let invalidChars = CharacterSet(charactersIn: "/\\:*?\"<>|")
+        if trimmed.unicodeScalars.contains(where: { invalidChars.contains($0) }) {
+            return "Filename contains invalid characters"
+        }
+
+        if !usesFullFilenameInNamingUI && trimmed.hasPrefix(".") {
+            return "Filename cannot start with a dot"
+        }
+
+        return nil
+    }
+
+    static func isEnvFilename(_ filename: String) -> Bool {
+        let lowercase = filename.lowercased()
+        return lowercase == ".env"
+            || lowercase.hasPrefix(".env.")
+            || lowercase.hasSuffix(".env")
+    }
+
     static func from(utType: UTType?) -> DocumentType {
         guard let utType = utType else { return .markdown }
 
@@ -98,7 +153,7 @@ enum DocumentType: String, CaseIterable {
 
     static func from(url: URL) -> DocumentType {
         let ext = url.pathExtension
-        if url.lastPathComponent.lowercased().hasPrefix(".env") {
+        if isEnvFilename(url.lastPathComponent) {
             return .env
         }
         return from(fileExtension: ext)

@@ -1,0 +1,28 @@
+markjason
+Copyright 2026 Gijs Verheijke
+
+This product includes software and other materials developed by third parties.
+Their licenses remain unchanged.
+
+Third-party components
+
+- Sparkle
+  https://github.com/sparkle-project/Sparkle
+  Licensed under a permissive MIT-style license.
+
+- swift-markdown
+  https://github.com/apple/swift-markdown
+  Licensed under the Apache License, Version 2.0.
+
+- swift-cmark
+  https://github.com/swiftlang/swift-cmark
+  Licensed under a BSD-style license.
+
+- iA Writer fonts
+  Copyright 2018 Information Architects Inc. with Reserved Font Name "iA Writer".
+  Based on IBM Plex Typeface, Copyright 2017 IBM Corp. with Reserved Font Name "Plex".
+  Licensed under the SIL Open Font License, Version 1.1.
+
+The markjason name, logo, icon, product identity, website, screenshots, and other
+brand assets are not licensed under the Apache License, Version 2.0. See
+TRADEMARKS.md for brand usage terms and ASSET_LICENSE.md for asset licensing notes.

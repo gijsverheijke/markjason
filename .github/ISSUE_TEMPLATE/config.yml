@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security report
+    url: https://gijsverheijke.com
+    about: Please report security-sensitive issues privately. See SECURITY.md first.
+  - name: markjason website
+    url: https://markjason.sh
+    about: Official markjason website.

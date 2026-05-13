@@ -122,7 +122,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return true
         }
 
-        if filename.hasPrefix(".env") {
+        if DocumentType.isEnvFilename(filename) {
             logger.info("✅ Accepted env-style file: \(url.path)")
             return true
         }
@@ -200,7 +200,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let url = URL(fileURLWithPath: path)
         let ext = url.pathExtension.lowercased()
         let filename = url.lastPathComponent.lowercased()
-        guard ext == "md" || ext == "markdown" || ext == "json" || ext == "env" || filename.hasPrefix(".env") else {
+        guard ext == "md" || ext == "markdown" || ext == "json" || ext == "env" || DocumentType.isEnvFilename(filename) else {
             return nil
         }
         return url

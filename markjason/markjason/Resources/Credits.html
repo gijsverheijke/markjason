@@ -21,7 +21,9 @@ a:hover {
 .made-by {
     margin-bottom: 8px;
 }
-.links {
+.links,
+.license,
+.third-party {
     font-size: 10px;
 }
 .links a {
@@ -29,6 +31,15 @@ a:hover {
 }
 .divider {
     color: #52525b;
+}
+.third-party {
+    margin-top: 10px;
+}
+ul {
+    display: inline-block;
+    margin: 4px auto 0;
+    padding-left: 18px;
+    text-align: left;
 }
 </style>
 </head>
@@ -39,5 +50,15 @@ a:hover {
     <span class="divider">·</span>
     <a href="https://github.com/gijsverheijke/markjason-landing/issues">Feedback</a>
 </p>
+<p class="license">Source code licensed under the Apache License 2.0.</p>
+<div class="third-party">
+    <p>Includes third-party components under their own licenses:</p>
+    <ul>
+        <li>Sparkle, MIT-style license</li>
+        <li>swift-markdown, Apache License 2.0</li>
+        <li>swift-cmark, BSD-style license</li>
+        <li>iA Writer fonts, SIL Open Font License 1.1</li>
+    </ul>
+</div>
 </body>
 </html>
