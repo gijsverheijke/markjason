@@ -510,12 +510,13 @@ Used `Timer.scheduledTimer(withTimeInterval:repeats:)` instead of `DispatchQueue
 - For singleton watcher services with mutable callback state, prefer `@MainActor` and clear/rebind callback ownership carefully to avoid stale listeners in previews/tests.
 - Keep debounce configurable; ~350ms is a good initial value for a ~500ms UX target, then tune based on real folder churn.
 
-## 2026-04-24 - Agent Bridge V1
+## 2026-04-24 - External Change Review V1
 
-- Keep bridge history and diff generation outside SwiftUI body code; cache `AgentBridgeHistoryEvent` values and let views render precomputed diffs.
+- Keep external-change history and diff generation outside SwiftUI body code; cache `ExternalChangeHistoryEvent` values and let views render precomputed diffs.
 - For external reload UX, preserve the protected editor identity rule: `reloadToken` is passed into `SyntaxTextView`, never used as SwiftUI `.id()`.
-- `BridgeHistoryStore` is testable with an injected base folder, which avoids touching the real `~/Library/Application Support/markjason/AgentBridge` during unit tests.
-- Bridge file tracking should update on successful `DocumentManager.writeDocument` so polling does not mistake a human save for an external change.
-- Inline bridge review should render through `SyntaxTextView` as a read-only review buffer with inserted/deleted line roles, not as a floating SwiftUI diff panel outside the document content.
+- `ExternalChangeHistoryStore` is testable with an injected base folder, which avoids touching the real `~/Library/Application Support/markjason/ExternalChangeReview` during unit tests.
+- External-change file tracking should update on successful `DocumentManager.writeDocument` so polling does not mistake a human save for an external change.
+- Inline external-change review should render through `SyntaxTextView` as a read-only review buffer with inserted/deleted line roles, not as a floating SwiftUI diff panel outside the document content.
 - Inline review still needs visible local actions; keep Accept External, Keep Local, and Dismiss adjacent to the editor content so pointer users are not forced to discover menu-only commands.
-- Do not expose a per-file Bridge watch toggle in the primary editor toolbar. Open supported files are bridge-tracked by default; the tab pending-change marker is the right per-file signal.
+- Do not expose a per-file watch toggle in the primary editor toolbar. Open supported files are tracked by default; the tab unseen-change marker is the right per-file signal.
+- The review state needs separate pending, visible, and unseen flags: selecting a tab clears only unseen state, while the pending diff remains available until Accept External or Keep Local resolves it.

@@ -57,24 +57,6 @@ class AppSettings {
         }
     }
 
-    var agentBridgeEnabled: Bool {
-        didSet {
-            UserDefaults.standard.set(agentBridgeEnabled, forKey: "agentBridgeEnabled")
-        }
-    }
-
-    var agentBridgeExternalChangeMode: String {
-        didSet {
-            UserDefaults.standard.set(agentBridgeExternalChangeMode, forKey: "agentBridgeExternalChangeMode")
-        }
-    }
-
-    var agentBridgeHistoryRetentionDays: Int {
-        didSet {
-            UserDefaults.standard.set(agentBridgeHistoryRetentionDays, forKey: "agentBridgeHistoryRetentionDays")
-        }
-    }
-
     /// Security-scoped bookmark for last folder used to create a file
     var lastCreatedFolderBookmark: Data? {
         didSet {
@@ -127,9 +109,6 @@ class AppSettings {
         self.envReadMode = UserDefaults.standard.bool(forKey: "envReadMode")
         self.hasSeenOnboarding = UserDefaults.standard.bool(forKey: "hasSeenOnboarding")
         self.outlineAutoOpen = UserDefaults.standard.object(forKey: "outlineAutoOpen") as? Bool ?? true
-        self.agentBridgeEnabled = UserDefaults.standard.object(forKey: "agentBridgeEnabled") as? Bool ?? false
-        self.agentBridgeExternalChangeMode = UserDefaults.standard.string(forKey: "agentBridgeExternalChangeMode") ?? "showDiff"
-        self.agentBridgeHistoryRetentionDays = UserDefaults.standard.object(forKey: "agentBridgeHistoryRetentionDays") as? Int ?? 7
         self.lastCreatedFolderBookmark = UserDefaults.standard.data(forKey: "lastCreatedFolderBookmark")
 
         if let path = UserDefaults.standard.string(forKey: "lastOpenedFolderPath") {

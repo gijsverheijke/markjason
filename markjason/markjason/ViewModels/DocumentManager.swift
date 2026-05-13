@@ -99,6 +99,7 @@ class DocumentManager {
 
                 // Set initial file tracking values for external change detection
                 self?.updateFileTracking(for: document)
+                ExternalChangeReviewService.shared.prime(document: document, force: true)
 
                 // Start file watcher if this is the selected document
                 if self?.selectedDocumentId == document.id {
@@ -571,13 +572,17 @@ class DocumentManager {
     /// begin → write → updateTracking → end sequence is atomic from its perspective.
     /// No race conditions possible.
     @discardableResult
-    func writeDocument(id: UUID, to url: URL? = nil, closeAfter: Bool = false, completion: ((Bool) -> Void)? = nil) -> Bool {
+    func writeDocument(id: UUID, to url: URL? = nil, closeAfter: Bool = false, allowExternalOverwrite: Bool = false, completion: ((Bool) -> Void)? = nil) -> Bool {
         guard let document = document(byId: id) else {
             completion?(false)
             return false
         }
         guard let targetURL = url ?? document.url else {
             saveDocumentAs(id: id)
+            completion?(false)
+            return false
+        }
+        guard allowExternalOverwrite || !ExternalChangeReviewService.shared.hasBlockingPendingChange(for: document, targetURL: targetURL) else {
             completion?(false)
             return false
         }
@@ -597,7 +602,7 @@ class DocumentManager {
                 document.originalHash = textToSave.hashValue
             }
             updateFileTracking(for: document)
-            AgentBridgeService.shared.noteHumanSaved(document: document)
+            ExternalChangeReviewService.shared.noteHumanSaved(document: document)
             FileWatcherService.shared.endInternalSave(documentId: id)
 
             if closeAfter { forceCloseDocument(id: id) }

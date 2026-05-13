@@ -4,7 +4,7 @@ struct DocumentTabBar: View {
     @Bindable var documentManager: DocumentManager
     @State private var showCloseAllConfirmation = false
     @State private var visibleTabCount: Int = 0
-    @State private var bridgeService = AgentBridgeService.shared
+    @State private var externalChangeService = ExternalChangeReviewService.shared
 
     private var hasUnsavedDocuments: Bool {
         documentManager.openDocuments.contains { $0.hasUnsavedChanges }
@@ -52,7 +52,7 @@ struct DocumentTabBar: View {
                             isSelected: documentManager.selectedDocumentId == doc.id,
                             isCompact: isCompact,
                             tabWidth: tabWidth,
-                            hasBridgeChange: bridgeService.hasPendingChange(url: doc.url),
+                            hasUnseenExternalChange: externalChangeService.hasUnseenChange(url: doc.url),
                             onSelect: {
                                 documentManager.selectedDocumentId = doc.id
                             },
@@ -196,7 +196,7 @@ struct DocumentTab: View, Equatable {
     let isSelected: Bool
     let isCompact: Bool
     let tabWidth: CGFloat
-    let hasBridgeChange: Bool
+    let hasUnseenExternalChange: Bool
     let onSelect: () -> Void
     let onClose: () -> Void
     let onRename: () -> Void
@@ -211,7 +211,7 @@ struct DocumentTab: View, Equatable {
         lhs.document.displayName == rhs.document.displayName &&
         lhs.document.hasUnsavedChanges == rhs.document.hasUnsavedChanges &&
         lhs.document.documentType == rhs.document.documentType &&
-        lhs.hasBridgeChange == rhs.hasBridgeChange
+        lhs.hasUnseenExternalChange == rhs.hasUnseenExternalChange
     }
 
     private var canRename: Bool {
@@ -265,7 +265,7 @@ struct DocumentTab: View, Equatable {
             Spacer(minLength: 4)
 
             // Unsaved indicator or close button
-            if hasBridgeChange && !isHovering {
+            if hasUnseenExternalChange && !isHovering {
                 Circle()
                     .fill(Theme.ledGradient(color: .warning, radius: 3))
                     .frame(width: 6, height: 6)

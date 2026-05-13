@@ -5,7 +5,7 @@ struct JSONEditorView: View {
     let validationResult: JSONValidationResult
     var documentId: UUID?
     var language: String = "json"
-    var bridgeReview: AgentBridgeInlineReview? = nil
+    var externalChangeReview: ExternalChangeInlineReview? = nil
     
     var initialSmartPasteAction: String? = nil
     var initialSmartPasteChanges: [String]? = nil
@@ -25,7 +25,7 @@ struct JSONEditorView: View {
                         language: language,
                         documentId: documentId,
                         additionalTopInset: topInset,
-                        bridgeReview: bridgeReview
+                        externalChangeReview: externalChangeReview
                     )
                     .background(Theme.editorBackgroundColor)
                 }

@@ -157,30 +157,30 @@ struct MarkjasonApp: App {
                 .keyboardShortcut("d", modifiers: .command)
                 .disabled(documentManager.selectedDocument?.url == nil)
 
-                Button("Accept Bridge Change") {
-                    NotificationCenter.default.post(name: .acceptBridgeChange, object: nil)
+                Button("Accept External Change") {
+                    NotificationCenter.default.post(name: .acceptExternalChange, object: nil)
                 }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled({
                     guard let doc = documentManager.selectedDocument else { return true }
-                    return AgentBridgeService.shared.pendingChange(for: doc) == nil
+                    return ExternalChangeReviewService.shared.visibleReview(for: doc) == nil
                 }())
 
-                Button("Keep Local Bridge Change") {
-                    NotificationCenter.default.post(name: .keepLocalBridgeChange, object: nil)
+                Button("Keep Local Version") {
+                    NotificationCenter.default.post(name: .keepLocalExternalChange, object: nil)
                 }
                 .disabled({
                     guard let doc = documentManager.selectedDocument else { return true }
-                    return AgentBridgeService.shared.pendingChange(for: doc) == nil
+                    return ExternalChangeReviewService.shared.visibleReview(for: doc) == nil
                 }())
 
-                Button("Dismiss Bridge Diff") {
-                    NotificationCenter.default.post(name: .dismissBridgeDiff, object: nil)
+                Button("Hide External Change Review") {
+                    NotificationCenter.default.post(name: .hideExternalChangeReview, object: nil)
                 }
                 .keyboardShortcut(.escape, modifiers: [])
                 .disabled({
                     guard let doc = documentManager.selectedDocument else { return true }
-                    return AgentBridgeService.shared.pendingChange(for: doc) == nil
+                    return ExternalChangeReviewService.shared.visibleReview(for: doc) == nil
                 }())
 
                 Divider()
@@ -282,9 +282,6 @@ struct MarkjasonApp: App {
 
 struct SettingsView: View {
     @AppStorage("autoSaveEnabled") private var autoSaveEnabled = true
-    @AppStorage("agentBridgeEnabled") private var agentBridgeEnabled = false
-    @AppStorage("agentBridgeExternalChangeMode") private var agentBridgeExternalChangeMode = AgentBridgeExternalChangeMode.showDiff.rawValue
-    @AppStorage("agentBridgeHistoryRetentionDays") private var agentBridgeHistoryRetentionDays = 7
     
     private let updater: SPUUpdater
     @State private var automaticallyChecksForUpdates: Bool
@@ -301,36 +298,6 @@ struct SettingsView: View {
         Form {
             Section("General") {
                 Toggle("Auto-save documents", isOn: $autoSaveEnabled)
-            }
-
-            Section("Agent Bridge") {
-                Toggle("Agent Bridge enabled", isOn: $agentBridgeEnabled)
-                    .onChange(of: agentBridgeEnabled) { _, newValue in
-                        AppSettings.shared.agentBridgeEnabled = newValue
-                        AgentBridgeService.shared.startIfNeeded()
-                    }
-
-                Picker("External changes", selection: $agentBridgeExternalChangeMode) {
-                    ForEach(AgentBridgeExternalChangeMode.allCases) { mode in
-                        Text(mode.label).tag(mode.rawValue)
-                    }
-                }
-                .onChange(of: agentBridgeExternalChangeMode) { _, newValue in
-                    AppSettings.shared.agentBridgeExternalChangeMode = newValue
-                }
-
-                Picker("History retention", selection: $agentBridgeHistoryRetentionDays) {
-                    Text("7 days").tag(7)
-                    Text("30 days").tag(30)
-                }
-                .onChange(of: agentBridgeHistoryRetentionDays) { _, newValue in
-                    AppSettings.shared.agentBridgeHistoryRetentionDays = newValue
-                }
-
-                Button("Reveal Bridge Folder") {
-                    BridgeHistoryStore.shared.ensureFolders()
-                    NSWorkspace.shared.open(AgentBridgeService.shared.bridgeFolderURL)
-                }
             }
             
             Section("Updates") {

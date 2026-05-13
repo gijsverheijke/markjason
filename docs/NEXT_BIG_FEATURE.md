@@ -4,26 +4,24 @@ Three potential directions for the next major feature. Each builds on markjason'
 
 ---
 
-## Option 1: Agent Bridge (CLI + Notifications)
+## Option 1: External Change Review
 
-**Status:** Spec exists → `docs/PLAN_AGENT_BRIDGE.md`
+**Status:** Folded into the core editor experience.
 
-**What:** Two-way file awareness between humans and agents. Agents edit files, humans see diffs and get notified. Humans edit files, agents get triggered via hooks. Plus a CLI companion (`markjason notify`, `markjason watch`).
+**What:** Open supported files are tracked automatically. When another process edits a file, markjason offers a calm inline review with clear accept-external or keep-local actions.
 
 **Why it's compelling:**
 - Builds directly on what markjason already does well (live file sync)
-- Nobody else has a lightweight human-agent notification layer
-- Unique positioning: "markjason is the human interface for agent workflows"
-- CLI gives agents a reason to integrate with markjason
-- Foundation for other features (remote editing could layer on top of the hook/CLI system)
+- Protects local edits from silent external overwrites
+- Keeps external edits visible without adding IDE-style source-control machinery
 
-**Phases (from existing spec):**
-1. Enhanced external change detection (diffs, not just "reload?")
-2. Outbound hooks (JSONL, shell exec, webhooks on save, with debounce/hotkey trigger)
-3. Agent-optimized views (richer rendering for task registry JSON files)
-4. CLI companion
+**Scope:**
+1. Detect external changes for open markdown, JSON/JSONC, and env files
+2. Show an unobtrusive "Show external changes" action
+3. Render inline diffs in the existing editor surface
+4. Keep tab indicators limited to unseen external changes
 
-**Risk:** Could over-engineer the hook system. Keep Phase 1 tight and ship it.
+**Risk:** Do not expand this into a hook system, background daemon, or source-control clone. Keep it local and review-focused.
 
 **Audience:** Anyone using AI coding agents (Claude Code, Codex, Cursor, OpenClaw setups)
 
@@ -45,7 +43,7 @@ Three potential directions for the next major feature. Each builds on markjason'
 **Implementation approaches:**
 - **A: Mount-based** — User mounts remote filesystem (SMB/NFS/SSHFS via Tailscale), markjason opens files normally. Zero app changes, but setup friction.
 - **B: Built-in SSH/SFTP** — markjason connects to remote hosts directly. Browse files, open, edit, save back. Richer UX but significant engineering.
-- **C: Companion agent** — Small daemon on the remote machine that syncs files to a local folder. markjason edits locally, daemon pushes changes back. Combines with Agent Bridge hooks.
+- **C: Companion sync service** — Small daemon on the remote machine that syncs files to a local folder. markjason edits locally, daemon pushes changes back.
 - **D: Tailscale API** — Use Tailscale's file sending or Taildrop. Limited but zero-config.
 
 **Risk:** Approach B is a lot of work and edges toward IDE territory. Approach C is more aligned with markjason's philosophy (stay lightweight, delegate the heavy lifting).
@@ -83,14 +81,14 @@ Three potential directions for the next major feature. Each builds on markjason'
 
 ## Recommendation
 
-~~**Ship order if doing all three:** Agent Bridge → Remote Editing → Terminal (maybe never)~~
+~~**Ship order if doing all three:** External Change Review → Remote Editing → Terminal (maybe never)~~
 
 ### Decision (2026-03-25): Fork cmux
 
 **All three options collapse into one move:** fork cmux (manaflow-ai/cmux), merge markjason's editor into it as a panel type, go open source under AGPL.
 
 - **Terminal:** Done. cmux IS a Ghostty-powered terminal multiplexer.
-- **Agent Bridge:** Builds on cmux's existing Unix socket API + markjason's file watching.
+- **External Change Review:** Builds on markjason's file watching and inline review UI.
 - **Remote Editing:** Future phase, not blocked by this decision.
 
 See **`PLAN_CMUX_FORK.md`** for the full plan.
