@@ -51,8 +51,6 @@ This is a shortcut-focused app. Mouse users should learn shortcuts naturally.
 | `designguide/design.md` | Design philosophy & references |
 | `designguide/darkmodetips.md` | Dark mode design rules |
 | `BRAND.md` | Positioning, tone, target users |
-| `TODO.md` | Current bugs and polish items |
-| `MASTER_PLAN.md` | Current status and next steps
 
 ---
 
@@ -153,5 +151,3 @@ The keyboard shortcuts system has been **broken multiple times** by agents who "
 ## Building features
 
 You are expected to complete your work. Run build to verify the work builds, fix any errors, then build again. Do not stop until all your assigned work is completed. 
-
-You will always write concise learnings to LEARNINGS.md to make life easier for future AI agents. 
