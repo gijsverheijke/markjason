@@ -263,6 +263,9 @@ struct MarkdownRenderedText: NSViewRepresentable {
         private var focusEditorObserver: NSObjectProtocol?
         private var lastFindRanges: [NSRange] = []
         private var lastFindIndex: Int = 0
+        private struct RenderResult: @unchecked Sendable {
+            let attributedString: NSAttributedString
+        }
 
         deinit {
             renderTask?.cancel()
@@ -503,24 +506,31 @@ struct MarkdownRenderedText: NSViewRepresentable {
             isRendering = true
 
             let charWidth = lastAvailableCharWidth
-            renderTask = Task { [weak self] in
+            renderTask = Task { [weak self, markdown, restoreScroll, charWidth] in
                 guard !Task.isCancelled else {
-                    await MainActor.run { self?.isRendering = false }
+                    await self?.finishRendering()
                     return
                 }
 
                 let rendered = MarkdownRenderer.shared.render(markdown, availableCharWidth: charWidth)
 
                 guard !Task.isCancelled else {
-                    await MainActor.run { self?.isRendering = false }
+                    await self?.finishRendering()
                     return
                 }
 
-                nonisolated(unsafe) let sendableRendered = rendered
-                await MainActor.run { [weak self] in
-                    self?.isRendering = false
-                    self?.applyRenderedContent(sendableRendered, restoreScroll: restoreScroll)
-                }
+                await self?.finishRendering(
+                    RenderResult(attributedString: rendered),
+                    restoreScroll: restoreScroll
+                )
+            }
+        }
+
+        @MainActor
+        private func finishRendering(_ result: RenderResult? = nil, restoreScroll: Bool = false) {
+            isRendering = false
+            if let result {
+                applyRenderedContent(result.attributedString, restoreScroll: restoreScroll)
             }
         }
 
@@ -583,12 +593,11 @@ struct MarkdownRenderedText: NSViewRepresentable {
                 return
             }
 
+            needsInitialFadeIn = false
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.2
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 scrollView.animator().alphaValue = 1
-            } completionHandler: { [weak self] in
-                self?.needsInitialFadeIn = false
             }
         }
 

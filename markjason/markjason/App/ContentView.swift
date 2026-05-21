@@ -10,259 +10,265 @@ struct ContentView: View {
     @State private var externalChangeService = ExternalChangeReviewService.shared
 
     var body: some View {
-        @Bindable var bindableManager = documentManager
-
-        ZStack {
-            // Main content wrapped in HStack for sidepanel layout
-            HStack(spacing: 0) {
-                // Left: Main content (sidebar + editor)
-                VStack(spacing: 0) {
-                    // Tab bar - always visible at top
-                    DocumentTabBar(documentManager: documentManager)
-
-                    // Main content with sidebar
-                    NavigationSplitView(columnVisibility: $columnVisibility) {
-                        FileBrowserView(
-                            controller: fileTreeController
-                        )
-                        .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
-                    } detail: {
-                        // Cache all open document views - just toggle visibility for instant switching
-                        GeometryReader { _ in
-                            VStack(spacing: 0) {
-                                ZStack {
-                                    // Keep ALL document views alive in the stack
-                                    ForEach(documentManager.openDocuments) { document in
-                                        DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
-                                            // NOTE: .equatable() removed - it breaks onChange(of: document.text)
-                                            // because Equatable compares reference type properties that are always equal
-                                            .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                            .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
-                                            .allowsHitTesting(document.id == documentManager.selectedDocumentId)
-                                    }
-
-                                    // Welcome view when no documents
-                                    if documentManager.openDocuments.isEmpty {
-                                        WelcomeView(onOpenFolder: {
-                                            fileTreeController.openFolderPicker()
-                                        }, onNewDocument: {
-                                            documentManager.newDocument()
-                                        })
-                                    }
-                                }
-                            }
-                        } // GeometryReader
-                    }
-                }
-
-                // Right: Help sidepanel (pushes content)
-                if activeHelpPanel != nil {
-                    HelpSidepanelView(activePanel: $activeHelpPanel)
-                        .transition(.move(edge: .trailing))
-                }
-            }
-
-            // CMD+K Search overlay
-            if searchOverlayViewModel.isVisible {
-                SearchOverlayView(viewModel: searchOverlayViewModel)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
-            }
-
-            // Help anchor (⌘/ and ⇧⌘M hints) in bottom-right - hidden when panel is open
-            if activeHelpPanel == nil && !searchOverlayViewModel.isVisible {
-                HelpAnchor(
-                    onKeyboardShortcuts: {
-                        withAnimation(Theme.quickAnimation) {
-                            activeHelpPanel = .keyboardShortcuts
-                        }
-                    },
-                    onMarkdownHelp: {
-                        withAnimation(Theme.quickAnimation) {
-                            activeHelpPanel = .markdownSyntax
-                        }
-                    }
-                )
-            }
-
-            // First-run onboarding overlay
-            if showFirstRunOnboarding {
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
-                    .onTapGesture {
-                        AppSettings.shared.hasSeenOnboarding = true
-                        showFirstRunOnboarding = false
-                    }
-
-                FirstRunOnboarding(isPresented: $showFirstRunOnboarding)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
-            }
-
-            // Unsaved changes dialog overlay
-            if documentManager.unsavedChangesState.isPresented {
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
-
-                UnsavedChangesDialog(
+        contentRoot
+            .animation(Theme.quickAnimation, value: showFirstRunOnboarding)
+            .animation(Theme.quickAnimation, value: activeHelpPanel)
+            .animation(Theme.quickAnimation, value: searchOverlayViewModel.isVisible)
+            .animation(Theme.quickAnimation, value: documentManager.unsavedChangesState.isPresented)
+            .background(Theme.backgroundColor)
+            .sheet(isPresented: fileNamingPresented) {
+                FileNamingDialog(
                     state: Binding(
-                        get: { documentManager.unsavedChangesState },
-                        set: { documentManager.unsavedChangesState = $0 }
+                        get: { documentManager.fileNamingState },
+                        set: { documentManager.fileNamingState = $0 }
                     ),
-                    onSave: {
-                        documentManager.handleUnsavedChangesSave()
-                    },
-                    onDontSave: {
-                        documentManager.handleUnsavedChangesDontSave()
+                    onConfirm: { filename in
+                        switch documentManager.fileNamingState.mode {
+                        case .create:
+                            documentManager.confirmFileCreation(filename: filename)
+                        case .rename:
+                            documentManager.confirmRename(newFilename: filename)
+                        }
                     },
                     onCancel: {
-                        documentManager.handleUnsavedChangesCancel()
+                        documentManager.cancelFileNaming()
                     }
                 )
-                .clipShape(RoundedRectangle(cornerRadius: Theme.mediumRadius))
-                .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
+            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                handleDrop(providers: providers)
+            }
+            .onChange(of: documentManager.selectedDocumentId) { _, newId in
+                handleSelectedDocumentChange(newId: newId)
+            }
+            .onChange(of: documentManager.openDocuments.compactMap { $0.url?.standardizedFileURL.path }) { _, _ in
+                externalChangeService.syncOpenDocuments(documentManager.openDocuments)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
+                if let url = notification.object as? URL {
+                    documentManager.openDocument(at: url)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleMarkdownGuide)) { _ in
+                toggleHelpPanel(.markdownSyntax)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleKeyboardShortcutsGuide)) { _ in
+                toggleHelpPanel(.keyboardShortcuts)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleSearchOverlay)) { _ in
+                if searchOverlayViewModel.isVisible {
+                    searchOverlayViewModel.hide()
+                } else {
+                    searchOverlayViewModel.show()
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleSidebar)) { _ in
+                withAnimation(Theme.defaultAnimation) {
+                    columnVisibility = columnVisibility == .all ? .detailOnly : .all
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .folderOpened)) { _ in
+                withAnimation(Theme.defaultAnimation) {
+                    columnVisibility = .all
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                checkSelectedDocumentForExternalChange(startService: true)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+                checkSelectedDocumentForExternalChange(startService: false)
+            }
+            .onAppear {
+                externalChangeService.startIfNeeded()
+                externalChangeService.syncOpenDocuments(documentManager.openDocuments)
+                configureExternalChangeCallbacks()
+
+                if let document = documentManager.selectedDocument {
+                    FileWatcherService.shared.startWatching(document: document)
+                    externalChangeService.markSeen(for: document)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .acceptExternalChange)) { notification in
+                guard let document = documentForExternalChangeCommand(notification) else { return }
+                acceptExternalChange(for: document)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .keepLocalExternalChange)) { notification in
+                guard let document = documentForExternalChangeCommand(notification) else { return }
+                keepLocalExternalChange(for: document)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .undoExternalChangeResolution)) { notification in
+                guard let document = documentForExternalChangeCommand(notification) else { return }
+                undoExternalChangeResolution(for: document)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .dismissExternalChangeNotice)) { notification in
+                guard let document = documentForExternalChangeCommand(notification) else { return }
+                externalChangeService.dismissNotice(for: document)
+            }
+    }
+
+    private var fileNamingPresented: Binding<Bool> {
+        Binding(
+            get: { documentManager.fileNamingState.isPresented },
+            set: { documentManager.fileNamingState.isPresented = $0 }
+        )
+    }
+
+    private var contentRoot: some View {
+        ZStack {
+            mainLayout
+            searchOverlay
+            helpAnchorOverlay
+            firstRunOnboardingOverlay
+            unsavedChangesOverlay
+        }
+    }
+
+    private var mainLayout: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                DocumentTabBar(documentManager: documentManager)
+                splitView
             }
 
+            if activeHelpPanel != nil {
+                HelpSidepanelView(activePanel: $activeHelpPanel)
+                    .transition(.move(edge: .trailing))
+            }
         }
-        .animation(Theme.quickAnimation, value: showFirstRunOnboarding)
-        .animation(Theme.quickAnimation, value: activeHelpPanel)
-        .animation(Theme.quickAnimation, value: searchOverlayViewModel.isVisible)
-        .animation(Theme.quickAnimation, value: documentManager.unsavedChangesState.isPresented)
-        .background(Theme.backgroundColor)
-        .sheet(isPresented: $bindableManager.fileNamingState.isPresented) {
-            FileNamingDialog(
-                state: Binding(
-                    get: { documentManager.fileNamingState },
-                    set: { documentManager.fileNamingState = $0 }
-                ),
-                onConfirm: { filename in
-                    switch documentManager.fileNamingState.mode {
-                    case .create:
-                        documentManager.confirmFileCreation(filename: filename)
-                    case .rename:
-                        documentManager.confirmRename(newFilename: filename)
-                    }
+    }
+
+    private var splitView: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            FileBrowserView(controller: fileTreeController)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 400)
+        } detail: {
+            GeometryReader { _ in
+                VStack(spacing: 0) {
+                    documentStack
+                }
+            }
+        }
+    }
+
+    private var documentStack: some View {
+        ZStack {
+            ForEach(documentManager.openDocuments) { document in
+                DocumentEditorView(document: document, isSelected: document.id == documentManager.selectedDocumentId)
+                    .opacity(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                    .zIndex(document.id == documentManager.selectedDocumentId ? 1 : 0)
+                    .allowsHitTesting(document.id == documentManager.selectedDocumentId)
+            }
+
+            if documentManager.openDocuments.isEmpty {
+                WelcomeView(onOpenFolder: {
+                    fileTreeController.openFolderPicker()
+                }, onNewDocument: {
+                    documentManager.newDocument()
+                })
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var searchOverlay: some View {
+        if searchOverlayViewModel.isVisible {
+            SearchOverlayView(viewModel: searchOverlayViewModel)
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        }
+    }
+
+    @ViewBuilder
+    private var helpAnchorOverlay: some View {
+        if activeHelpPanel == nil && !searchOverlayViewModel.isVisible {
+            HelpAnchor(
+                onKeyboardShortcuts: {
+                    toggleHelpPanel(.keyboardShortcuts)
                 },
-                onCancel: {
-                    documentManager.cancelFileNaming()
+                onMarkdownHelp: {
+                    toggleHelpPanel(.markdownSyntax)
                 }
             )
         }
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            handleDrop(providers: providers)
-        }
-        .onChange(of: documentManager.selectedDocumentId) { oldId, newId in
-            // Stop watching old document
-            FileWatcherService.shared.stopWatching()
+    }
 
-            if newId != nil,
-               let document = documentManager.selectedDocument {
-                // Check if file changed while inactive (when switching tabs)
-                if documentManager.checkFileChanged(document: document) {
-                    handleExternalChange(document: document)
+    @ViewBuilder
+    private var firstRunOnboardingOverlay: some View {
+        if showFirstRunOnboarding {
+            Color.black.opacity(0.4)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    AppSettings.shared.hasSeenOnboarding = true
+                    showFirstRunOnboarding = false
                 }
 
-                // Start watching new document
-                FileWatcherService.shared.startWatching(document: document)
-                externalChangeService.syncOpenDocuments(documentManager.openDocuments)
-                externalChangeService.markSeen(for: document)
+            FirstRunOnboarding(isPresented: $showFirstRunOnboarding)
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        }
+    }
+
+    @ViewBuilder
+    private var unsavedChangesOverlay: some View {
+        if documentManager.unsavedChangesState.isPresented {
+            Color.black.opacity(0.4)
+                .ignoresSafeArea()
+
+            UnsavedChangesDialog(
+                state: Binding(
+                    get: { documentManager.unsavedChangesState },
+                    set: { documentManager.unsavedChangesState = $0 }
+                ),
+                onSave: {
+                    documentManager.handleUnsavedChangesSave()
+                },
+                onDontSave: {
+                    documentManager.handleUnsavedChangesDontSave()
+                },
+                onCancel: {
+                    documentManager.handleUnsavedChangesCancel()
+                }
+            )
+            .clipShape(RoundedRectangle(cornerRadius: Theme.mediumRadius))
+            .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
+            .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        }
+    }
+
+    private func toggleHelpPanel(_ panel: HelpPanelContent) {
+        withAnimation(Theme.quickAnimation) {
+            activeHelpPanel = activeHelpPanel == panel ? nil : panel
+        }
+    }
+
+    private func handleSelectedDocumentChange(newId: UUID?) {
+        FileWatcherService.shared.stopWatching()
+
+        if newId != nil,
+           let document = documentManager.selectedDocument {
+            if documentManager.checkFileChanged(document: document) {
+                handleExternalChange(document: document)
             }
 
-            // CRITICAL: Transfer focus to the newly selected tab's editor
-            // This prevents keyboard shortcuts from going to the wrong document
-            if let newId = newId {
-                DispatchQueue.main.async {
-                    NotificationCenter.default.post(name: .focusEditor, object: newId)
-                }
-            }
-        }
-        .onChange(of: documentManager.openDocuments.compactMap { $0.url?.standardizedFileURL.path }) { _, _ in
+            FileWatcherService.shared.startWatching(document: document)
             externalChangeService.syncOpenDocuments(documentManager.openDocuments)
+            externalChangeService.markSeen(for: document)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .openDocument)) { notification in
-            if let url = notification.object as? URL {
-                documentManager.openDocument(at: url)
+
+        if let newId = newId {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .focusEditor, object: newId)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleMarkdownGuide)) { _ in
-            withAnimation(Theme.quickAnimation) {
-                if activeHelpPanel == .markdownSyntax {
-                    activeHelpPanel = nil
-                } else {
-                    activeHelpPanel = .markdownSyntax
-                }
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleKeyboardShortcutsGuide)) { _ in
-            withAnimation(Theme.quickAnimation) {
-                if activeHelpPanel == .keyboardShortcuts {
-                    activeHelpPanel = nil
-                } else {
-                    activeHelpPanel = .keyboardShortcuts
-                }
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleSearchOverlay)) { _ in
-            if searchOverlayViewModel.isVisible {
-                searchOverlayViewModel.hide()
-            } else {
-                searchOverlayViewModel.show()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleSidebar)) { _ in
-            withAnimation(Theme.defaultAnimation) {
-                columnVisibility = columnVisibility == .all ? .detailOnly : .all
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .folderOpened)) { _ in
-            // Auto-open sidebar when a folder is opened
-            withAnimation(Theme.defaultAnimation) {
-                columnVisibility = .all
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+    }
+
+    private func checkSelectedDocumentForExternalChange(startService: Bool) {
+        if startService {
             externalChangeService.startIfNeeded()
             externalChangeService.syncOpenDocuments(documentManager.openDocuments)
-            // Check for file changes when app becomes active (user switched back from another app)
-            if let document = documentManager.selectedDocument {
-                if documentManager.checkFileChanged(document: document) {
-                    handleExternalChange(document: document)
-                }
-            }
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-            // Extra safety: check for changes when the window becomes key
-            if let document = documentManager.selectedDocument {
-                if documentManager.checkFileChanged(document: document) {
-                    handleExternalChange(document: document)
-                }
-            }
-        }
-        .onAppear {
-            externalChangeService.startIfNeeded()
-            externalChangeService.syncOpenDocuments(documentManager.openDocuments)
-            configureExternalChangeCallbacks()
 
-            // Start watching the initially selected document if any
-            if let document = documentManager.selectedDocument {
-                FileWatcherService.shared.startWatching(document: document)
-                externalChangeService.markSeen(for: document)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .acceptExternalChange)) { notification in
-            guard let document = documentForExternalChangeCommand(notification) else { return }
-            acceptExternalChange(for: document)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .keepLocalExternalChange)) { notification in
-            guard let document = documentForExternalChangeCommand(notification) else { return }
-            keepLocalExternalChange(for: document)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .undoExternalChangeResolution)) { notification in
-            guard let document = documentForExternalChangeCommand(notification) else { return }
-            undoExternalChangeResolution(for: document)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .dismissExternalChangeNotice)) { notification in
-            guard let document = documentForExternalChangeCommand(notification) else { return }
-            externalChangeService.dismissNotice(for: document)
+        if let document = documentManager.selectedDocument,
+           documentManager.checkFileChanged(document: document) {
+            handleExternalChange(document: document)
         }
     }
 
