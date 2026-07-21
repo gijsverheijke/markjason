@@ -36,6 +36,7 @@ final class ExternalChangeReviewService {
     private var openFilePaths: Set<String> = []
     private var knownFingerprints: [String: ExternalChangeFileFingerprint] = [:]
     private var knownTextByPath: [String: String] = [:]
+    private var fingerprintRequestTokens: [String: UUID] = [:]
     private var pollTimer: Timer?
     private var isPolling = false
 
@@ -62,6 +63,11 @@ final class ExternalChangeReviewService {
 
     func syncOpenDocuments(_ documents: [OpenDocument]) {
         let paths = Set(documents.compactMap { $0.url?.standardizedFileURL.path })
+        let removedPaths = openFilePaths.subtracting(paths)
+        for path in removedPaths {
+            fingerprintRequestTokens[path] = nil
+            knownFingerprints[path] = nil
+        }
         openFilePaths = paths
         externalChangeNoticesByPath = externalChangeNoticesByPath.filter { paths.contains($0.key) }
         unseenChangedPaths = unseenChangedPaths.intersection(paths)
@@ -73,7 +79,12 @@ final class ExternalChangeReviewService {
         }
     }
 
-    func prime(document: OpenDocument, force: Bool = false) {
+    func prime(
+        document: OpenDocument,
+        force: Bool = false,
+        modificationDate: Date? = nil,
+        size: Int? = nil
+    ) {
         guard !document.isLoading,
               let url = document.url,
               isSupported(url: url) else { return }
@@ -81,8 +92,22 @@ final class ExternalChangeReviewService {
         guard externalChangeNoticesByPath[path] == nil else { return }
         if force || knownTextByPath[path] == nil {
             knownTextByPath[path] = document.text
-            knownFingerprints[path] = fingerprint(for: url)
         }
+        if force || knownFingerprints[path] == nil {
+            if modificationDate != nil || size != nil {
+                knownFingerprints[path] = ExternalChangeFileFingerprint(
+                    modificationDate: modificationDate,
+                    size: size
+                )
+            } else {
+                refreshFingerprint(for: url, path: path)
+            }
+        }
+    }
+
+    func hasKnownFingerprint(for document: OpenDocument) -> Bool {
+        guard let path = document.url?.standardizedFileURL.path else { return false }
+        return knownFingerprints[path] != nil
     }
 
     func isTracked(url: URL?) -> Bool {
@@ -132,7 +157,25 @@ final class ExternalChangeReviewService {
         guard let url = document.url, isTracked(url: url) else { return }
         let path = url.standardizedFileURL.path
         knownTextByPath[path] = document.text
-        knownFingerprints[path] = fingerprint(for: url)
+        refreshFingerprint(for: url, path: path)
+        unseenChangedPaths.remove(path)
+        visibleReviewPaths.remove(path)
+        externalChangeNoticesByPath.removeValue(forKey: path)
+    }
+
+    func noteHumanSaved(document: OpenDocument, modificationDate: Date?, size: Int?) {
+        guard let url = document.url, isTracked(url: url) else { return }
+        let path = url.standardizedFileURL.path
+        fingerprintRequestTokens[path] = nil
+        knownTextByPath[path] = document.text
+        if modificationDate == nil && size == nil {
+            knownFingerprints[path] = nil
+        } else {
+            knownFingerprints[path] = ExternalChangeFileFingerprint(
+                modificationDate: modificationDate,
+                size: size
+            )
+        }
         unseenChangedPaths.remove(path)
         visibleReviewPaths.remove(path)
         externalChangeNoticesByPath.removeValue(forKey: path)
@@ -155,7 +198,7 @@ final class ExternalChangeReviewService {
             if let existing = self.externalChangeNoticesByPath[path],
                existing.newText == newText {
                 DispatchQueue.main.async {
-                    self.knownFingerprints[path] = self.fingerprint(for: url)
+                    self.refreshFingerprint(for: url, path: path)
                     completion(existing)
                 }
                 return
@@ -165,7 +208,7 @@ final class ExternalChangeReviewService {
                 DispatchQueue.main.async {
                     self.resolutionUndoByPath.removeValue(forKey: path)
                     self.knownTextByPath[path] = newText
-                    self.knownFingerprints[path] = self.fingerprint(for: url)
+                    self.refreshFingerprint(for: url, path: path)
                     self.clearNotice(path: path)
                     completion(nil)
                 }
@@ -195,7 +238,7 @@ final class ExternalChangeReviewService {
                         )
                     )
                     self.knownTextByPath[path] = newText
-                    self.knownFingerprints[path] = self.fingerprint(for: url)
+                    self.refreshFingerprint(for: url, path: path)
                     self.externalChangeNoticesByPath[path] = notice
                     self.unseenChangedPaths.insert(path)
                     self.visibleReviewPaths.remove(path)
@@ -212,7 +255,7 @@ final class ExternalChangeReviewService {
         guard let url = document.url else { return }
         let path = url.standardizedFileURL.path
         knownTextByPath[path] = document.text
-        knownFingerprints[path] = fingerprint(for: url)
+        refreshFingerprint(for: url, path: path)
     }
 
     func acceptNotice(
@@ -238,7 +281,7 @@ final class ExternalChangeReviewService {
         }
         clearNotice(path: path)
         knownTextByPath[path] = document.text
-        knownFingerprints[path] = fingerprint(for: url)
+        refreshFingerprint(for: url, path: path)
     }
 
     func keepLocalContent(
@@ -264,7 +307,7 @@ final class ExternalChangeReviewService {
             resolutionUndoByPath.removeValue(forKey: path)
         }
         knownTextByPath[path] = document.text
-        knownFingerprints[path] = fingerprint(for: url)
+        refreshFingerprint(for: url, path: path)
         clearNotice(path: path)
     }
 
@@ -274,7 +317,7 @@ final class ExternalChangeReviewService {
         resolutionUndoByPath.removeValue(forKey: path)
         clearNotice(path: path)
         knownTextByPath[path] = document.text
-        knownFingerprints[path] = fingerprint(for: url)
+        refreshFingerprint(for: url, path: path)
     }
 
     func dismissNoticeAfterUserEdit(for document: OpenDocument) {
@@ -298,23 +341,38 @@ final class ExternalChangeReviewService {
     private func poll() {
         guard !isPolling else { return }
         isPolling = true
-        defer { isPolling = false }
-
-        for path in openFilePaths {
-            let url = URL(fileURLWithPath: path)
-            guard isSupported(url: url), let current = fingerprint(for: url) else { continue }
-
-            if knownFingerprints[path] == nil {
-                if let document = DocumentManager.shared.openDocuments.first(where: { $0.url?.standardizedFileURL.path == path }) {
-                    prime(document: document)
-                }
-                continue
+        let paths = openFilePaths
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self else { return }
+            let fingerprints = paths.compactMap { path -> (String, ExternalChangeFileFingerprint)? in
+                let url = URL(fileURLWithPath: path)
+                guard self.isSupported(url: url), let value = self.fingerprint(for: url) else { return nil }
+                return (path, value)
             }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                defer { self.isPolling = false }
+                for (path, current) in fingerprints {
+                    let document = DocumentManager.shared.openDocuments.first {
+                        $0.url?.standardizedFileURL.path == path
+                    }
+                    if let document,
+                       FileWatcherService.shared.isInternalSaveInProgress(documentId: document.id) {
+                        continue
+                    }
+                    if self.knownFingerprints[path] == nil {
+                        if let document {
+                            self.prime(document: document, modificationDate: current.modificationDate, size: current.size)
+                        }
+                        continue
+                    }
 
-            guard knownFingerprints[path] != current,
-                  let document = DocumentManager.shared.openDocuments.first(where: { $0.url?.standardizedFileURL.path == path }) else { continue }
+                    guard self.knownFingerprints[path] != current,
+                          let document else { continue }
 
-            recordExternalChange(for: document) { _ in }
+                    self.recordExternalChange(for: document) { _ in }
+                }
+            }
         }
     }
 
@@ -345,6 +403,21 @@ final class ExternalChangeReviewService {
             modificationDate: attrs[.modificationDate] as? Date,
             size: attrs[.size] as? Int
         )
+    }
+
+    private func refreshFingerprint(for url: URL, path: String) {
+        let token = UUID()
+        fingerprintRequestTokens[path] = token
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let value = self?.fingerprint(for: url)
+            DispatchQueue.main.async { [weak self] in
+                guard let self,
+                      self.openFilePaths.contains(path),
+                      self.fingerprintRequestTokens[path] == token else { return }
+                self.fingerprintRequestTokens[path] = nil
+                self.knownFingerprints[path] = value
+            }
+        }
     }
 
     private func isSupported(url: URL) -> Bool {

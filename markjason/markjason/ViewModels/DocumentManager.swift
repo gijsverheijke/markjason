@@ -2,6 +2,92 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
+/// Coordinates reads through File Provider before touching the file contents. Providers such
+/// as pCloud may need to hydrate an item while the coordination is in progress.
+final class CoordinatedFileReadOperation: Operation, @unchecked Sendable {
+    struct Output {
+        let data: Data
+        let securityScopedAccess: Bool
+        let bookmarkData: Data?
+        let modificationDate: Date?
+        let fileSize: Int?
+        let fileDescriptor: Int32
+    }
+
+    private let url: URL
+    private let coordinator = NSFileCoordinator(filePresenter: nil)
+    private let beforeReading: (() -> Void)?
+    private let completion: (Result<Output, Error>?) -> Void
+
+    init(
+        url: URL,
+        beforeReading: (() -> Void)? = nil,
+        completion: @escaping (Result<Output, Error>?) -> Void
+    ) {
+        self.url = url
+        self.beforeReading = beforeReading
+        self.completion = completion
+    }
+
+    override func cancel() {
+        coordinator.cancel()
+        super.cancel()
+    }
+
+    override func main() {
+        guard !isCancelled else { completion(nil); return }
+        let didStartAccessing = url.startAccessingSecurityScopedResource()
+        var coordinationError: NSError?
+        var result: Result<Output, Error>?
+
+        coordinator.coordinate(readingItemAt: url, options: [], error: &coordinationError) { coordinatedURL in
+            guard !self.isCancelled else { return }
+            self.beforeReading?()
+            guard !self.isCancelled else { return }
+            do {
+                let data = try Data(contentsOf: coordinatedURL, options: [.mappedIfSafe])
+                let bookmarkData = try? coordinatedURL.bookmarkData(
+                    options: .withSecurityScope,
+                    includingResourceValuesForKeys: nil,
+                    relativeTo: nil
+                )
+                let attributes = try? FileManager.default.attributesOfItem(atPath: coordinatedURL.path)
+                result = .success(Output(
+                    data: data,
+                    securityScopedAccess: didStartAccessing,
+                    bookmarkData: bookmarkData,
+                    modificationDate: attributes?[.modificationDate] as? Date,
+                    fileSize: attributes?[.size] as? Int,
+                    fileDescriptor: open(coordinatedURL.path, O_EVTONLY)
+                ))
+            } catch {
+                result = .failure(error)
+            }
+        }
+
+        if result == nil, let coordinationError {
+            result = .failure(coordinationError)
+        }
+        if isCancelled {
+            if case .success(let output) = result, output.fileDescriptor >= 0 {
+                close(output.fileDescriptor)
+            }
+            result = nil
+        }
+        if didStartAccessing, result?.isSuccess != true {
+            url.stopAccessingSecurityScopedResource()
+        }
+        completion(result)
+    }
+}
+
+private extension Result {
+    var isSuccess: Bool {
+        if case .success = self { return true }
+        return false
+    }
+}
+
 /// Manages multiple open documents as tabs
 @Observable
 class DocumentManager {
@@ -18,6 +104,14 @@ class DocumentManager {
 
     /// O(1) lookup index for documents by ID
     private var documentsById: [UUID: OpenDocument] = [:]
+    private let fileReadQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.name = "com.markjason.cloud-file-reads"
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+    private var fileReadOperations: [UUID: CoordinatedFileReadOperation] = [:]
+    var fileAttributesProvider: (URL) -> (Date?, Int?)? = DocumentManager.readFileAttributes
 
     var selectedDocument: OpenDocument? {
         guard let id = selectedDocumentId else { return nil }
@@ -43,9 +137,6 @@ class DocumentManager {
             return
         }
 
-        SidebarStore.shared.addRecent(url: url, isDirectory: false)
-        let didStartAccessing = url.startAccessingSecurityScopedResource()
-
         // Create placeholder document immediately for responsive UI
         let documentType = DocumentType.from(url: url)
         let document = OpenDocument(
@@ -57,32 +148,53 @@ class DocumentManager {
         document.loadToken = UUID()
         let loadToken = document.loadToken
         
-        // Keep security-scoped access for the lifetime of the document (needed for saving)
-        if didStartAccessing {
-            document.securityScopedURL = url
-        }
-
         openDocuments.append(document)
         selectedDocumentId = document.id
 
-        // Read file content on background queue
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let data = try? Data(contentsOf: url),
-                  let text = String(data: data, encoding: .utf8) else {
-                DispatchQueue.main.async {
-                    print("Failed to read file: \(url)")
-                    document.isLoading = false
-                    // Only release if we failed - otherwise keep for saving
-                    if didStartAccessing {
-                        document.securityScopedURL = nil
+        let operation = CoordinatedFileReadOperation(url: url) { [weak self, weak document] result in
+            DispatchQueue.main.async {
+                guard let self, let document else {
+                    if case .success(let output) = result {
+                        if output.securityScopedAccess { url.stopAccessingSecurityScopedResource() }
+                        if output.fileDescriptor >= 0 { close(output.fileDescriptor) }
+                    }
+                    return
+                }
+                self.fileReadOperations[document.id] = nil
+                guard document.loadToken == loadToken,
+                      self.openDocuments.contains(where: { $0.id == document.id }) else {
+                    if case .success(let output) = result, output.securityScopedAccess {
                         url.stopAccessingSecurityScopedResource()
                     }
+                    if case .success(let output) = result, output.fileDescriptor >= 0 {
+                        close(output.fileDescriptor)
+                    }
+                    return
                 }
-                return
-            }
 
-            DispatchQueue.main.async { [weak self] in
-                guard document.loadToken == loadToken else { return }
+                guard case .success(let output) = result else {
+                    document.isLoading = false
+                    if result != nil {
+                        document.loadError = "This file could not be downloaded or read. Check that it is available offline, then try again."
+                    }
+                    return
+                }
+                guard let text = String(data: output.data, encoding: .utf8) else {
+                    if output.securityScopedAccess { url.stopAccessingSecurityScopedResource() }
+                    if output.fileDescriptor >= 0 { close(output.fileDescriptor) }
+                    document.isLoading = false
+                    document.loadError = "This file isn’t valid UTF-8 text."
+                    return
+                }
+
+                if output.securityScopedAccess {
+                    document.securityScopedURL = url
+                }
+                SidebarStore.shared.addRecent(
+                    url: url,
+                    isDirectory: false,
+                    preparedBookmarkData: output.bookmarkData
+                )
                 if document.isLoading && !document.hasUnsavedChanges {
                     document.text = text
                     document.originalHash = text.hashValue
@@ -90,16 +202,67 @@ class DocumentManager {
                 document.isLoading = false
 
                 // Set initial file tracking values for external change detection
-                self?.updateFileTracking(for: document)
-                ExternalChangeReviewService.shared.prime(document: document, force: true)
+                document.lastKnownModificationDate = output.modificationDate
+                document.lastKnownFileSize = output.fileSize
+                ExternalChangeReviewService.shared.prime(
+                    document: document,
+                    force: true,
+                    modificationDate: output.modificationDate,
+                    size: output.fileSize
+                )
 
                 // Start file watcher if this is the selected document
-                if self?.selectedDocumentId == document.id {
-                    FileWatcherService.shared.startWatching(document: document)
+                if self.selectedDocumentId == document.id {
+                    FileWatcherService.shared.startWatching(
+                        document: document,
+                        preparedFileDescriptor: output.fileDescriptor
+                    )
+                } else if output.fileDescriptor >= 0 {
+                    close(output.fileDescriptor)
                 }
 
-                // DON'T release security access here - we need it for saving!
-                // It will be released in OpenDocument.deinit when the tab is closed
+            }
+        }
+        fileReadOperations[document.id] = operation
+        fileReadQueue.addOperation(operation)
+    }
+
+    func retryOpenDocument(id: UUID) {
+        guard let document = document(byId: id), let url = document.url else { return }
+        forceCloseDocument(id: id)
+        openDocument(at: url)
+    }
+
+    func checkFileChanged(document: OpenDocument, completion: @escaping (Bool) -> Void) {
+        guard let url = document.url else { completion(false); return }
+        let requestToken = UUID()
+        document.fileChangeCheckToken = requestToken
+        let knownDate = document.lastKnownModificationDate
+        let knownSize = document.lastKnownFileSize
+        DispatchQueue.global(qos: .utility).async {
+            let attributes = self.getFileAttributes(url: url)
+            let changed: Bool
+            if let (date, size) = attributes {
+                let dateChanged = if let knownDate, let date { date > knownDate } else { false }
+                let sizeChanged = if let knownSize, let size { size != knownSize } else { false }
+                changed = dateChanged || sizeChanged
+            } else {
+                changed = false
+            }
+            DispatchQueue.main.async {
+                guard document.fileChangeCheckToken == requestToken,
+                      document.url?.standardizedFileURL == url.standardizedFileURL,
+                      !FileWatcherService.shared.isInternalSaveInProgress(documentId: document.id) else {
+                    completion(false)
+                    return
+                }
+                if knownDate == nil, knownSize == nil, let (date, size) = attributes {
+                    document.lastKnownModificationDate = date
+                    document.lastKnownFileSize = size
+                    completion(false)
+                } else {
+                    completion(changed)
+                }
             }
         }
     }
@@ -448,6 +611,7 @@ class DocumentManager {
     func forceCloseDocument(id: UUID) {
         guard let index = openDocuments.firstIndex(where: { $0.id == id }) else { return }
 
+        fileReadOperations.removeValue(forKey: id)?.cancel()
         openDocuments.remove(at: index)
 
         // Select another document if we closed the selected one
@@ -495,6 +659,8 @@ class DocumentManager {
 
     /// Close all open documents
     func closeAllDocuments() {
+        fileReadOperations.values.forEach { $0.cancel() }
+        fileReadOperations.removeAll()
         openDocuments.removeAll()
         selectedDocumentId = nil
     }
@@ -547,9 +713,8 @@ class DocumentManager {
     }
 
     /// The single centralized method for writing document content to disk.
-    /// Synchronous on main thread — watcher also fires on main, so the entire
-    /// begin → write → updateTracking → end sequence is atomic from its perspective.
-    /// No race conditions possible.
+    /// The write is synchronous; watcher suppression remains active until a background
+    /// post-write metadata snapshot establishes both tracking baselines on the main thread.
     @discardableResult
     func writeDocument(id: UUID, to url: URL? = nil, closeAfter: Bool = false, allowExternalOverwrite: Bool = false, completion: ((Bool) -> Void)? = nil) -> Bool {
         guard let document = document(byId: id) else {
@@ -576,9 +741,26 @@ class DocumentManager {
             if document.text == textToSave {
                 document.originalHash = textToSave.hashValue
             }
-            updateFileTracking(for: document)
-            ExternalChangeReviewService.shared.noteHumanSaved(document: document)
-            FileWatcherService.shared.endInternalSave(documentId: id)
+            let baselineToken = UUID()
+            document.saveBaselineRequestToken = baselineToken
+            DispatchQueue.global(qos: .utility).async { [weak self, weak document] in
+                let attributes = self?.getFileAttributes(url: targetURL)
+                DispatchQueue.main.async {
+                    defer { FileWatcherService.shared.endInternalSave(documentId: id) }
+                    guard let document,
+                          document.saveBaselineRequestToken == baselineToken,
+                          document.url?.standardizedFileURL == targetURL.standardizedFileURL else { return }
+                    let modDate = attributes?.0
+                    let size = attributes?.1
+                    document.lastKnownModificationDate = modDate
+                    document.lastKnownFileSize = size
+                    ExternalChangeReviewService.shared.noteHumanSaved(
+                        document: document,
+                        modificationDate: modDate,
+                        size: size
+                    )
+                }
+            }
 
             if closeAfter { forceCloseDocument(id: id) }
             completion?(true)
@@ -652,6 +834,10 @@ class DocumentManager {
 
     /// Get file attributes (modification date and size) for a URL
     func getFileAttributes(url: URL) -> (Date?, Int?)? {
+        fileAttributesProvider(url)
+    }
+
+    private static func readFileAttributes(url: URL) -> (Date?, Int?)? {
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else {
             return nil
         }
@@ -698,9 +884,11 @@ class DocumentManager {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let data = try? Data(contentsOf: url),
                   let text = String(data: data, encoding: .utf8) else { return }
+            let attributes = self?.getFileAttributes(url: url)
 
             DispatchQueue.main.async {
-                guard document.reloadRequestToken == requestToken else { return }
+                guard document.reloadRequestToken == requestToken,
+                      document.url?.standardizedFileURL == url.standardizedFileURL else { return }
 
                 // Mark as reloading to suppress auto-save
                 NotificationCenter.default.post(name: .documentWillReload, object: id)
@@ -711,7 +899,7 @@ class DocumentManager {
                 document.reloadToken = UUID()
 
                 // Update file tracking
-                if let (modDate, size) = self?.getFileAttributes(url: url) {
+                if let (modDate, size) = attributes {
                     document.lastKnownModificationDate = modDate
                     document.lastKnownFileSize = size
                 }
@@ -730,10 +918,20 @@ class DocumentManager {
 
     /// Update file tracking attributes for a document (call after save or reload)
     func updateFileTracking(for document: OpenDocument) {
-        guard let url = document.url,
-              let (modDate, size) = getFileAttributes(url: url) else { return }
-        document.lastKnownModificationDate = modDate
-        document.lastKnownFileSize = size
+        guard let url = document.url else { return }
+        let requestToken = UUID()
+        document.fileTrackingRequestToken = requestToken
+        DispatchQueue.global(qos: .utility).async { [weak self, weak document] in
+            let attributes = self?.getFileAttributes(url: url)
+            DispatchQueue.main.async {
+                guard let document,
+                      document.fileTrackingRequestToken == requestToken,
+                      document.url?.standardizedFileURL == url.standardizedFileURL,
+                      let (modDate, size) = attributes else { return }
+                document.lastKnownModificationDate = modDate
+                document.lastKnownFileSize = size
+            }
+        }
     }
 }
 
@@ -747,6 +945,7 @@ class OpenDocument: Identifiable {
     var hasUnsavedChanges: Bool = false
     var originalHash: Int
     var isLoading: Bool = false
+    var loadError: String?
     var loadToken: UUID = UUID()
     var isRenderMode: Bool = AppSettings.shared.markdownPreviewMode
 
@@ -764,6 +963,9 @@ class OpenDocument: Identifiable {
     var reloadToken: UUID = UUID()
     /// Tracks the latest reload request to prevent stale reloads from overwriting newer content.
     var reloadRequestToken: UUID = UUID()
+    var fileTrackingRequestToken: UUID = UUID()
+    var fileChangeCheckToken: UUID = UUID()
+    var saveBaselineRequestToken: UUID = UUID()
     var needsRenamePrompt: Bool = false
     var suggestEnvExtension: Bool = false
     

@@ -290,6 +290,141 @@ final class FileItemTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: tempDir.appendingPathComponent("bad/name").path))
     }
 
+    func testCoordinatedFileReadLoadsHydratedTextFile() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("coordinated-read-\(UUID().uuidString).md")
+        try "# Cloud file".write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let completed = expectation(description: "coordinated read")
+
+        let operation = CoordinatedFileReadOperation(url: url) { result in
+            guard case .success(let output) = result else {
+                XCTFail("Expected coordinated read to succeed")
+                completed.fulfill()
+                return
+            }
+            XCTAssertEqual(String(data: output.data, encoding: .utf8), "# Cloud file")
+            if output.securityScopedAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+            if output.fileDescriptor >= 0 {
+                close(output.fileDescriptor)
+            }
+            completed.fulfill()
+        }
+        OperationQueue().addOperation(operation)
+        wait(for: [completed], timeout: 2)
+    }
+
+    func testCoordinatedFileReadReportsUnavailableFile() {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("unavailable-\(UUID().uuidString).md")
+        let completed = expectation(description: "failed coordinated read")
+
+        let operation = CoordinatedFileReadOperation(url: url) { result in
+            guard case .failure = result else {
+                XCTFail("Expected unavailable file to fail")
+                completed.fulfill()
+                return
+            }
+            completed.fulfill()
+        }
+        OperationQueue().addOperation(operation)
+        wait(for: [completed], timeout: 2)
+    }
+
+    func testInvalidUTF8OpenClosesPreparedFileDescriptor() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("invalid-utf8-\(UUID().uuidString).md")
+        try Data([0xFF, 0xFE, 0xFD]).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        func openDescriptorsForTestFile() -> Int {
+            let entries = (try? FileManager.default.contentsOfDirectory(atPath: "/dev/fd")) ?? []
+            return entries.filter { entry in
+                let descriptorPath = "/dev/fd/\(entry)"
+                return (try? FileManager.default.destinationOfSymbolicLink(atPath: descriptorPath)) == url.path
+            }.count
+        }
+        let descriptorsBefore = openDescriptorsForTestFile()
+
+        documentManager.openDocument(at: url)
+        let failed = expectation(description: "invalid UTF-8 rejected")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            XCTAssertEqual(self.documentManager.openDocuments.first?.loadError, "This file isn’t valid UTF-8 text.")
+            failed.fulfill()
+        }
+        wait(for: [failed], timeout: 2)
+        XCTAssertEqual(openDescriptorsForTestFile(), descriptorsBefore)
+    }
+
+    func testFailedOpenCanRetryAfterFileBecomesAvailable() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("retry-cloud-\(UUID().uuidString).md")
+        defer { try? FileManager.default.removeItem(at: url) }
+        documentManager.openDocument(at: url)
+        let initiallyFailed = expectation(description: "initial open fails")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            XCTAssertNotNil(self.documentManager.openDocuments.first?.loadError)
+            initiallyFailed.fulfill()
+        }
+        wait(for: [initiallyFailed], timeout: 2)
+
+        try "# Available now".write(to: url, atomically: true, encoding: .utf8)
+        guard let failedID = documentManager.openDocuments.first?.id else {
+            return XCTFail("Expected failed document")
+        }
+        documentManager.retryOpenDocument(id: failedID)
+        let retried = expectation(description: "retry succeeds")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            let document = self.documentManager.openDocuments.first
+            XCTAssertNil(document?.loadError)
+            XCTAssertEqual(document?.text, "# Available now")
+            retried.fulfill()
+        }
+        wait(for: [retried], timeout: 2)
+    }
+
+    func testCancelledCoordinatedFileReadDoesNotDeliverAResult() {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cancelled-\(UUID().uuidString).md")
+        let completed = expectation(description: "cancelled coordinated read does not call back")
+        completed.isInverted = true
+        let operation = CoordinatedFileReadOperation(url: url) { result in
+            XCTFail("Cancelled operation unexpectedly delivered \(String(describing: result))")
+            completed.fulfill()
+        }
+        operation.cancel()
+        OperationQueue().addOperation(operation)
+        wait(for: [completed], timeout: 0.2)
+    }
+
+    func testInFlightCoordinatedFileReadCancellationDoesNotDeliverResources() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("in-flight-cancel-\(UUID().uuidString).md")
+        try "cancel me".write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let enteredRead = expectation(description: "entered coordinated accessor")
+        let releaseRead = DispatchSemaphore(value: 0)
+        let completed = expectation(description: "cancelled in-flight operation completes")
+
+        let operation = CoordinatedFileReadOperation(
+            url: url,
+            beforeReading: {
+                enteredRead.fulfill()
+                releaseRead.wait()
+            },
+            completion: { result in
+                XCTAssertNil(result)
+                completed.fulfill()
+            }
+        )
+        OperationQueue().addOperation(operation)
+        wait(for: [enteredRead], timeout: 2)
+        operation.cancel()
+        releaseRead.signal()
+        wait(for: [completed], timeout: 2)
+    }
+
     func testDocumentManagerRenamesEnvFileToDotfileVariant() throws {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("env-rename-\(UUID().uuidString)")
