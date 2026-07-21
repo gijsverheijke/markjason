@@ -6,17 +6,19 @@ struct SyntaxTextView: NSViewRepresentable {
     let language: String
     let reloadToken: UUID
     let isEditable: Bool
+    let fontSize: CGFloat
     var documentId: UUID?
     var additionalTopInset: CGFloat = 0
     var initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil
     var initialScrollPercentage: CGFloat? = nil
     var externalChangeReview: ExternalChangeInlineReview? = nil
 
-    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, documentId: UUID? = nil, additionalTopInset: CGFloat = 0, initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil, initialScrollPercentage: CGFloat? = nil, externalChangeReview: ExternalChangeInlineReview? = nil) {
+    init(text: Binding<String>, language: String, reloadToken: UUID = UUID(), isEditable: Bool = true, fontSize: CGFloat = AppSettings.defaultEditorFontSize, documentId: UUID? = nil, additionalTopInset: CGFloat = 0, initialScrollAnchor: (sourceLine: Int, offsetWithinLine: CGFloat)? = nil, initialScrollPercentage: CGFloat? = nil, externalChangeReview: ExternalChangeInlineReview? = nil) {
         self._text = text
         self.language = language
         self.reloadToken = reloadToken
         self.isEditable = isEditable
+        self.fontSize = fontSize
         self.documentId = documentId
         self.additionalTopInset = additionalTopInset
         self.initialScrollAnchor = initialScrollAnchor
@@ -87,7 +89,8 @@ struct SyntaxTextView: NSViewRepresentable {
         textView.usesFindBar = false
 
         // Set typing attributes to match syntax highlighting font
-        textView.typingAttributes = SyntaxHighlightingTextView.baseAttributes
+        textView.editorFontSize = fontSize
+        textView.typingAttributes = textView.baseAttributes
 
         textView.language = language
 
@@ -136,6 +139,11 @@ struct SyntaxTextView: NSViewRepresentable {
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = scrollView.documentView as? SyntaxHighlightingTextView else { return }
         context.coordinator.parent = self
+
+        if textView.editorFontSize != fontSize {
+            textView.editorFontSize = fontSize
+            textView.applyHighlighting()
+        }
 
         // Update language if needed
         if textView.language != language {
@@ -637,13 +645,20 @@ struct SyntaxTextView: NSViewRepresentable {
 class SyntaxHighlightingTextView: NSTextView {
     var language: String = "markdown"
     var externalChangeReview: ExternalChangeInlineReview?
+    var editorFontSize: CGFloat = AppSettings.defaultEditorFontSize
 
     private var highlightWorkItem: DispatchWorkItem?
 
     // Base attributes with generous line height
-    static let baseFont: NSFont = {
-        NSFont(name: "iAWriterMonoS-Regular", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
-    }()
+    var baseFont: NSFont {
+        NSFont(name: "iAWriterMonoS-Regular", size: editorFontSize)
+            ?? NSFont.monospacedSystemFont(ofSize: editorFontSize, weight: .regular)
+    }
+
+    var boldFont: NSFont {
+        NSFont(name: "iAWriterMonoS-Bold", size: editorFontSize)
+            ?? NSFont.monospacedSystemFont(ofSize: editorFontSize, weight: .bold)
+    }
     static let baseTextColor = NSColor(red: 0.91, green: 0.89, blue: 0.87, alpha: 1) // Warm off-white
     
     static let baseParagraphStyle: NSParagraphStyle = {
@@ -653,11 +668,13 @@ class SyntaxHighlightingTextView: NSTextView {
         return style.copy() as! NSParagraphStyle
     }()
     
-    static let baseAttributes: [NSAttributedString.Key: Any] = [
-        .font: baseFont,
-        .foregroundColor: baseTextColor,
-        .paragraphStyle: baseParagraphStyle
-    ]
+    var baseAttributes: [NSAttributedString.Key: Any] {
+        [
+            .font: baseFont,
+            .foregroundColor: Self.baseTextColor,
+            .paragraphStyle: Self.baseParagraphStyle
+        ]
+    }
 
     var currentText: String {
         return textStorage?.string ?? ""
@@ -879,7 +896,7 @@ class SyntaxHighlightingTextView: NSTextView {
     func setTextWithoutNotification(_ newText: String) {
         let selectedRange = self.selectedRange()
 
-        let attributed = NSAttributedString(string: newText, attributes: Self.baseAttributes)
+        let attributed = NSAttributedString(string: newText, attributes: baseAttributes)
 
         textStorage?.beginEditing()
         textStorage?.replaceCharacters(in: NSRange(location: 0, length: textStorage?.length ?? 0), with: attributed)
@@ -976,7 +993,7 @@ class SyntaxHighlightingTextView: NSTextView {
         guard let textStorage = textStorage,
               lineRange.length >= 2 else { return }
         textStorage.addAttributes([
-            .font: Theme.editorNSFontBold
+            .font: boldFont
         ], range: NSRange(location: lineRange.location, length: 2))
     }
 
@@ -1000,14 +1017,14 @@ class SyntaxHighlightingTextView: NSTextView {
 
         let text = textStorage.string
         guard !text.isEmpty else {
-            self.typingAttributes = Self.baseAttributes
+            self.typingAttributes = baseAttributes
             return
         }
 
         let selectedRange = self.selectedRange()
         let scrollPosition = enclosingScrollView?.documentVisibleRect.origin ?? .zero
 
-        let highlighted = SyntaxHighlighter.shared.highlight(code: text, language: language)
+        let highlighted = SyntaxHighlighter.highlight(code: text, language: language, fontSize: editorFontSize)
 
         textStorage.beginEditing()
 
@@ -1025,7 +1042,7 @@ class SyntaxHighlightingTextView: NSTextView {
 
         textStorage.endEditing()
 
-        self.typingAttributes = Self.baseAttributes
+        self.typingAttributes = baseAttributes
 
         if selectedRange.location <= text.count {
             setSelectedRange(selectedRange)

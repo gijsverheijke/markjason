@@ -6,6 +6,22 @@ import AppKit
 final class SyntaxHighlighter {
     static let shared = SyntaxHighlighter()
 
+    private static let sizedHighlightersLock = NSLock()
+    private static var sizedHighlighters: [Int: SyntaxHighlighter] = [:]
+
+    static func highlight(code: String, language: String, fontSize: CGFloat) -> NSAttributedString {
+        let sizeKey = Int((fontSize * 100).rounded())
+        let highlighter: SyntaxHighlighter = sizedHighlightersLock.withLock {
+            if let existing = sizedHighlighters[sizeKey] {
+                return existing
+            }
+            let created = SyntaxHighlighter(fontSize: fontSize)
+            sizedHighlighters[sizeKey] = created
+            return created
+        }
+        return highlighter.highlight(code: code, language: language)
+    }
+
     // MARK: - Cache
 
     private let cache = LRUCache<Int, NSAttributedString>(capacity: 10)
@@ -91,17 +107,21 @@ final class SyntaxHighlighter {
     private let codeNumber: NSRegularExpression             // numeric literals
     private let codeKeyword: NSRegularExpression            // common keywords across languages
 
-    private init() {
+    private init(fontSize: CGFloat = 15) {
         // Use iA Writer Mono font family
-        monoFont = NSFont(name: "iAWriterMonoS-Regular", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
-        monoBoldFont = NSFont(name: "iAWriterMonoS-Bold", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .bold)
-        monoItalicFont = NSFont(name: "iAWriterMonoS-Italic", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
-        
-        // Scaled fonts for headers (H1=24pt, H2=20pt, H3=18pt, H4-6=16pt)
-        h1Font = NSFont(name: "iAWriterMonoS-Bold", size: 24) ?? NSFont.monospacedSystemFont(ofSize: 24, weight: .bold)
-        h2Font = NSFont(name: "iAWriterMonoS-Bold", size: 20) ?? NSFont.monospacedSystemFont(ofSize: 20, weight: .bold)
-        h3Font = NSFont(name: "iAWriterMonoS-Bold", size: 18) ?? NSFont.monospacedSystemFont(ofSize: 18, weight: .bold)
-        h456Font = NSFont(name: "iAWriterMonoS-Bold", size: 16) ?? NSFont.monospacedSystemFont(ofSize: 16, weight: .bold)
+        monoFont = NSFont(name: "iAWriterMonoS-Regular", size: fontSize) ?? NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        monoBoldFont = NSFont(name: "iAWriterMonoS-Bold", size: fontSize) ?? NSFont.monospacedSystemFont(ofSize: fontSize, weight: .bold)
+        monoItalicFont = NSFont(name: "iAWriterMonoS-Italic", size: fontSize) ?? NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
+
+        // Preserve the existing heading hierarchy as the base font changes.
+        let h1Size = fontSize * 1.6
+        let h2Size = fontSize * (4.0 / 3.0)
+        let h3Size = fontSize * 1.2
+        let h456Size = fontSize * (16.0 / 15.0)
+        h1Font = NSFont(name: "iAWriterMonoS-Bold", size: h1Size) ?? NSFont.monospacedSystemFont(ofSize: h1Size, weight: .bold)
+        h2Font = NSFont(name: "iAWriterMonoS-Bold", size: h2Size) ?? NSFont.monospacedSystemFont(ofSize: h2Size, weight: .bold)
+        h3Font = NSFont(name: "iAWriterMonoS-Bold", size: h3Size) ?? NSFont.monospacedSystemFont(ofSize: h3Size, weight: .bold)
+        h456Font = NSFont(name: "iAWriterMonoS-Bold", size: h456Size) ?? NSFont.monospacedSystemFont(ofSize: h456Size, weight: .bold)
         
         // Pre-compile all markdown patterns (more specific heading patterns)
         mdH1 = try! NSRegularExpression(pattern: #"^#\s+.*$"#, options: .anchorsMatchLines)

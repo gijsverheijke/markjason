@@ -6,6 +6,7 @@ struct JSONEditorView: View {
     var documentId: UUID?
     var language: String = "json"
     var reloadToken: UUID = UUID()
+    var fontSize: CGFloat = AppSettings.defaultEditorFontSize
     var externalChangeReview: ExternalChangeInlineReview? = nil
     
     var initialSmartPasteAction: String? = nil
@@ -25,6 +26,7 @@ struct JSONEditorView: View {
                         text: $text,
                         language: language,
                         reloadToken: reloadToken,
+                        fontSize: fontSize,
                         documentId: documentId,
                         additionalTopInset: topInset,
                         externalChangeReview: externalChangeReview

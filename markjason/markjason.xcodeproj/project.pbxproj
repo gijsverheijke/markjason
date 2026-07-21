@@ -94,6 +94,7 @@
 		AAASRCHRW001 /* SearchResultRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHRW002 /* SearchResultRow.swift */; };
 		AAASRCHVM001 /* SearchOverlayViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAASRCHVM002 /* SearchOverlayViewModel.swift */; };
 		BBB00001001 /* AutoSaveServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002001 /* AutoSaveServiceTests.swift */; };
+		BBB00001015 /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002015 /* AppSettingsTests.swift */; };
 		BBB00001002 /* FileItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002002 /* FileItemTests.swift */; };
 		BBB00001003 /* JSONValidatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002003 /* JSONValidatorTests.swift */; };
 		BBB00001004 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002004 /* SnapshotTests.swift */; };
@@ -215,6 +216,7 @@
 		AAASRCHRW002 /* SearchResultRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultRow.swift; sourceTree = "<group>"; };
 		AAASRCHVM002 /* SearchOverlayViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchOverlayViewModel.swift; sourceTree = "<group>"; };
 		BBB00002001 /* AutoSaveServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoSaveServiceTests.swift; sourceTree = "<group>"; };
+		BBB00002015 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
 		BBB00002002 /* FileItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileItemTests.swift; sourceTree = "<group>"; };
 		BBB00002003 /* JSONValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValidatorTests.swift; sourceTree = "<group>"; };
 		BBB00002004 /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
@@ -529,6 +531,7 @@
 		BBB00005001 /* markjasonTests */ = {
 			isa = PBXGroup;
 			children = (
+				BBB00002015 /* AppSettingsTests.swift */,
 				BBB00002001 /* AutoSaveServiceTests.swift */,
 				BBB00002002 /* FileItemTests.swift */,
 				BBB00002003 /* JSONValidatorTests.swift */,
@@ -879,6 +882,7 @@ fi
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BBB00001015 /* AppSettingsTests.swift in Sources */,
 				BBB00001001 /* AutoSaveServiceTests.swift in Sources */,
 				BBB00001002 /* FileItemTests.swift in Sources */,
 				BBB00001003 /* JSONValidatorTests.swift in Sources */,

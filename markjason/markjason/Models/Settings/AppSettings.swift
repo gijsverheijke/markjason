@@ -5,6 +5,14 @@ import SwiftUI
 class AppSettings {
     static let shared = AppSettings()
 
+    static let defaultEditorFontSize: CGFloat = 14
+    static let minimumEditorFontSize: CGFloat = 10
+    static let maximumEditorFontSize: CGFloat = 24
+    static let editorFontSizeStep: CGFloat = 1
+
+    private static let editorFontSizeKey = "editorFontSize"
+    private let userDefaults: UserDefaults
+
     var autoSaveEnabled: Bool {
         didSet {
             UserDefaults.standard.set(autoSaveEnabled, forKey: "autoSaveEnabled")
@@ -57,6 +65,32 @@ class AppSettings {
         }
     }
 
+    private(set) var editorFontSize: CGFloat {
+        didSet {
+            userDefaults.set(Double(editorFontSize), forKey: Self.editorFontSizeKey)
+        }
+    }
+
+    var canIncreaseEditorFontSize: Bool {
+        editorFontSize < Self.maximumEditorFontSize
+    }
+
+    var canDecreaseEditorFontSize: Bool {
+        editorFontSize > Self.minimumEditorFontSize
+    }
+
+    func increaseEditorFontSize() {
+        editorFontSize = Self.normalizedEditorFontSize(editorFontSize + Self.editorFontSizeStep)
+    }
+
+    func decreaseEditorFontSize() {
+        editorFontSize = Self.normalizedEditorFontSize(editorFontSize - Self.editorFontSizeStep)
+    }
+
+    func resetEditorFontSize() {
+        editorFontSize = Self.defaultEditorFontSize
+    }
+
     /// Security-scoped bookmark for last folder used to create a file
     var lastCreatedFolderBookmark: Data? {
         didSet {
@@ -101,7 +135,8 @@ class AppSettings {
         }
     }
 
-    private init() {
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
         self.autoSaveEnabled = UserDefaults.standard.object(forKey: "autoSaveEnabled") as? Bool ?? true
         self.hasLaunchedBefore = UserDefaults.standard.bool(forKey: "hasLaunchedBefore")
         self.markdownPreviewMode = UserDefaults.standard.bool(forKey: "markdownPreviewMode")
@@ -110,11 +145,21 @@ class AppSettings {
         self.hasSeenOnboarding = UserDefaults.standard.bool(forKey: "hasSeenOnboarding")
         self.outlineAutoOpen = UserDefaults.standard.object(forKey: "outlineAutoOpen") as? Bool ?? true
         self.lastCreatedFolderBookmark = UserDefaults.standard.data(forKey: "lastCreatedFolderBookmark")
+        let persistedFontSize = userDefaults.object(forKey: Self.editorFontSizeKey) as? NSNumber
+        self.editorFontSize = Self.normalizedEditorFontSize(
+            persistedFontSize.map { CGFloat(truncating: $0) } ?? Self.defaultEditorFontSize
+        )
 
         if let path = UserDefaults.standard.string(forKey: "lastOpenedFolderPath") {
             self.lastOpenedFolderURL = URL(fileURLWithPath: path)
         } else {
             self.lastOpenedFolderURL = nil
         }
+    }
+
+    private static func normalizedEditorFontSize(_ value: CGFloat) -> CGFloat {
+        guard value.isFinite else { return defaultEditorFontSize }
+        let stepped = (value / editorFontSizeStep).rounded() * editorFontSizeStep
+        return min(max(stepped, minimumEditorFontSize), maximumEditorFontSize)
     }
 }
