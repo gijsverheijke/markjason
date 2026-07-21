@@ -5,9 +5,14 @@ enum DocumentType: String, CaseIterable {
     case json
     case jsonc
     case env
+    /// Generic plain-text / source-code file (any extension recognized by
+    /// `CodeLanguageRegistry`). Markdown, JSON, JSONC, and .env keep their
+    /// dedicated cases — this case is only used for the broader "all text
+    /// files and key coding languages" support layer.
+    case text
 
     var usesFullFilenameInNamingUI: Bool {
-        self == .env
+        self == .env || self == .text
     }
 
     var utType: UTType {
@@ -20,6 +25,8 @@ enum DocumentType: String, CaseIterable {
             return UTType(filenameExtension: "jsonc") ?? .json
         case .env:
             return UTType(filenameExtension: "env") ?? .plainText
+        case .text:
+            return .plainText
         }
     }
 
@@ -33,6 +40,8 @@ enum DocumentType: String, CaseIterable {
             return "JSONC"
         case .env:
             return "Env"
+        case .text:
+            return "Text"
         }
     }
 
@@ -46,6 +55,8 @@ enum DocumentType: String, CaseIterable {
             return "jsonc"
         case .env:
             return "env"
+        case .text:
+            return "txt"
         }
     }
 
@@ -59,7 +70,19 @@ enum DocumentType: String, CaseIterable {
             return "jsonc"
         case .env:
             return "bash"
+        case .text:
+            return "plaintext"
         }
+    }
+
+    /// Language hint passed to the syntax highlighter. For `.text`, this resolves
+    /// the URL through `CodeLanguageRegistry` to pick the best language; other
+    /// cases return their fixed `highlightrLanguage`.
+    func languageHint(for url: URL?) -> String {
+        if self == .text, let url, let lang = CodeLanguageRegistry.language(for: url) {
+            return lang.identifier
+        }
+        return highlightrLanguage
     }
 
     var isJSONLike: Bool {
@@ -67,7 +90,14 @@ enum DocumentType: String, CaseIterable {
     }
 
     var defaultNamingInput: String {
-        usesFullFilenameInNamingUI ? ".env" : "Untitled"
+        switch self {
+        case .env:
+            return ".env"
+        case .text:
+            return "Untitled.txt"
+        default:
+            return "Untitled"
+        }
     }
 
     func editableFilename(for url: URL) -> String {
@@ -79,13 +109,27 @@ enum DocumentType: String, CaseIterable {
 
     func resolvedFilename(from input: String) -> String {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        if usesFullFilenameInNamingUI {
+        switch self {
+        case .env:
             if DocumentType.isEnvFilename(trimmed) {
                 return trimmed
             }
             return "\(trimmed).\(fileExtension)"
+        case .text:
+            if CodeLanguageRegistry.isRecognizedFilename(trimmed) {
+                return trimmed
+            }
+            let extensionValue = URL(fileURLWithPath: trimmed).pathExtension
+            if extensionValue.isEmpty {
+                return "\(trimmed).\(fileExtension)"
+            }
+            if CodeLanguageRegistry.isRecognizedExtension(extensionValue) {
+                return trimmed
+            }
+            return "\((trimmed as NSString).deletingPathExtension).\(fileExtension)"
+        default:
+            return "\(trimmed).\(fileExtension)"
         }
-        return "\(trimmed).\(fileExtension)"
     }
 
     func validateNamingInput(_ input: String) -> String? {
@@ -120,6 +164,14 @@ enum DocumentType: String, CaseIterable {
     static func from(utType: UTType?) -> DocumentType {
         guard let utType = utType else { return .markdown }
 
+        if utType.identifier == "sh.markjason.env" {
+            return .env
+        }
+
+        if utType.identifier == "net.daringfireball.markdown" || utType.identifier == "sh.markjason.mdx" {
+            return .markdown
+        }
+
         if utType.conforms(to: .json) {
             // Check if it's specifically a JSONC type
             if utType.identifier == "sh.markjason.jsonc" {
@@ -131,6 +183,10 @@ enum DocumentType: String, CaseIterable {
         // Check for JSONC UTType
         if utType.identifier == "sh.markjason.jsonc" {
             return .jsonc
+        }
+
+        if utType.conforms(to: .sourceCode) || utType.conforms(to: .text) || utType.conforms(to: .plainText) {
+            return .text
         }
         
         return .markdown
@@ -147,16 +203,38 @@ enum DocumentType: String, CaseIterable {
         case "env":
             return .env
         default:
+            if CodeLanguageRegistry.isRecognizedExtension(fileExtension) {
+                return .text
+            }
             return .markdown
         }
     }
 
     static func from(url: URL) -> DocumentType {
-        let ext = url.pathExtension
-        if isEnvFilename(url.lastPathComponent) {
-            return .env
+        openableType(for: url) ?? .markdown
+    }
+
+    /// Returns the supported document type for a URL, or nil when markjason
+    /// should not offer/open the file.
+    static func openableType(for url: URL) -> DocumentType? {
+        let filename = url.lastPathComponent.lowercased()
+        if isEnvFilename(filename) { return .env }
+        let ext = url.pathExtension.lowercased()
+        switch ext {
+        case "md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn",
+             "json", "jsonc", "env":
+            return from(fileExtension: ext)
+        default:
+            break
         }
-        return from(fileExtension: ext)
+        return CodeLanguageRegistry.language(for: url) == nil ? nil : .text
+    }
+
+    /// Returns true if the URL is one of the file types markjason can open
+    /// (Markdown, JSON, JSONC, .env, or any text/code file recognized by
+    /// `CodeLanguageRegistry`).
+    static func isOpenable(url: URL) -> Bool {
+        openableType(for: url) != nil
     }
 
     /// Detect document type from content (used for clipboard paste)

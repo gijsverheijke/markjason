@@ -35,11 +35,6 @@ class DocumentManager {
 
     private init() {}
 
-    /// Strip quarantine xattr from downloaded files to avoid Gatekeeper warnings
-    private func stripQuarantine(from url: URL) {
-        try? (url as NSURL).setResourceValue(nil, forKey: URLResourceKey(rawValue: "NSURLQuarantinePropertiesKey"))
-    }
-
     /// Open a document from URL
     func openDocument(at url: URL) {
         // Check if already open
@@ -69,9 +64,6 @@ class DocumentManager {
 
         openDocuments.append(document)
         selectedDocumentId = document.id
-
-        // Strip quarantine attribute from downloaded files (only on initial open, not reload)
-        stripQuarantine(from: url)
 
         // Read file content on background queue
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -618,16 +610,34 @@ class DocumentManager {
         guard let document = document(byId: id) else { return }
 
         let panel = NSSavePanel()
-        if document.documentType == .markdown {
+        switch document.documentType {
+        case .markdown:
             if let mdType = UTType(filenameExtension: "md") {
                 panel.allowedContentTypes = [mdType]
             }
-        } else {
+        case .json, .jsonc:
             if let jsoncType = UTType(filenameExtension: "jsonc") {
                 panel.allowedContentTypes = [.json, jsoncType]
             } else {
                 panel.allowedContentTypes = [.json]
             }
+        case .env:
+            if let envType = UTType(filenameExtension: "env") {
+                panel.allowedContentTypes = [envType, .plainText]
+            } else {
+                panel.allowedContentTypes = [.plainText]
+            }
+        case .text:
+            // Allow saving with the original extension (if any) or any plain-text type.
+            var types: [UTType] = []
+            if let url = document.url,
+               let existing = UTType(filenameExtension: url.pathExtension),
+               existing != .data {
+                types.append(existing)
+            }
+            types.append(.plainText)
+            types.append(.sourceCode)
+            panel.allowedContentTypes = types
         }
         panel.nameFieldStringValue = document.displayName
 
@@ -767,9 +777,8 @@ class OpenDocument: Identifiable {
     var displayName: String {
         if let url = url {
             return url.lastPathComponent
-        } else {
-            return "Untitled.\(documentType == .markdown ? "md" : "json")"
         }
+        return "Untitled.\(documentType.fileExtension)"
     }
 
     // MARK: - Outline State

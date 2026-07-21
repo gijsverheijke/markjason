@@ -176,6 +176,8 @@ class FileTreeController {
             initialContent = "{\n  // JSONC with comments\n}"
         case .env:
             initialContent = ""
+        case .text:
+            initialContent = ""
         }
         do {
             try initialContent.write(to: fileURL, atomically: true, encoding: .utf8)

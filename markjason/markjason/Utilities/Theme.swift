@@ -23,6 +23,7 @@ enum Theme {
     static let markdownColor = Color(hex: "8bb8d4")  // Soft blue for .md
     static let jsonColor = Color(hex: "d4a878")      // Soft orange for .json
     static let envColor = Color(hex: "a78bfa")       // Soft purple for .env
+    static let textColor = Color(hex: "9ec59a")      // Soft sage for generic text/code files
 
     // MARK: - Editor Colors (reuse base colors to avoid redundant allocations)
     static let editorBackgroundColor = backgroundColor         // Match primary background

@@ -1,4 +1,5 @@
 import XCTest
+import AppKit
 @testable import markjason
 
 final class FileItemTests: XCTestCase {
@@ -67,6 +68,74 @@ final class FileItemTests: XCTestCase {
 
         XCTAssertEqual(item.fileType, .json)
         XCTAssertTrue(item.isSupportedFile)
+    }
+
+    func testCodeFileDetectionUsesGenericTextType() {
+        let tempDir = FileManager.default.temporaryDirectory
+
+        let swiftURL = tempDir.appendingPathComponent("Feature.swift")
+        FileManager.default.createFile(atPath: swiftURL.path, contents: nil)
+        defer { try? FileManager.default.removeItem(at: swiftURL) }
+
+        let item = FileItem(url: swiftURL)
+
+        XCTAssertEqual(item.fileType, .text)
+        XCTAssertTrue(item.isSupportedFile)
+        XCTAssertEqual(DocumentType.openableType(for: swiftURL), .text)
+    }
+
+    func testSpecialTextFilenameDetection() {
+        let tempDir = FileManager.default.temporaryDirectory
+
+        let dockerfileURL = tempDir.appendingPathComponent("Dockerfile")
+        let gitignoreURL = tempDir.appendingPathComponent(".gitignore")
+        FileManager.default.createFile(atPath: dockerfileURL.path, contents: nil)
+        FileManager.default.createFile(atPath: gitignoreURL.path, contents: nil)
+        defer {
+            try? FileManager.default.removeItem(at: dockerfileURL)
+            try? FileManager.default.removeItem(at: gitignoreURL)
+        }
+
+        let item = FileItem(url: dockerfileURL)
+        let dotfileItem = FileItem(url: gitignoreURL)
+
+        XCTAssertEqual(item.fileType, .text)
+        XCTAssertTrue(item.isSupportedFile)
+        XCTAssertEqual(DocumentType.from(url: dockerfileURL), .text)
+        XCTAssertEqual(dotfileItem.fileType, .text)
+        XCTAssertTrue(dotfileItem.isSupportedFile)
+        XCTAssertEqual(DocumentType.openableType(for: gitignoreURL), .text)
+    }
+
+    func testTextNamingPreservesSupportedExtensionAndNormalizesUnsupportedExtension() {
+        XCTAssertEqual(DocumentType.text.defaultNamingInput, "Untitled.txt")
+        XCTAssertEqual(DocumentType.text.editableFilename(for: URL(fileURLWithPath: "/tmp/server.py")), "server.py")
+        XCTAssertEqual(DocumentType.text.resolvedFilename(from: "server.py"), "server.py")
+        XCTAssertEqual(DocumentType.text.resolvedFilename(from: "notes"), "notes.txt")
+        XCTAssertEqual(DocumentType.text.resolvedFilename(from: "Dockerfile"), "Dockerfile")
+        XCTAssertEqual(DocumentType.text.resolvedFilename(from: "payload.xyz"), "payload.txt")
+        XCTAssertEqual(DocumentType.openableType(for: URL(fileURLWithPath: "/tmp/payload.txt")), .text)
+    }
+
+    func testGenericHighlightingDoesNotTreatCommentMarkersInsideStringsAsComments() {
+        let source = #"const endpoint = "https://example.com/api";"#
+        let highlighted = SyntaxHighlighter.shared.highlight(code: source, language: "javascript")
+        let stringRange = (source as NSString).range(of: #""https://example.com/api""#)
+        let expectedColor = highlighted.attribute(.foregroundColor, at: stringRange.location, effectiveRange: nil) as? NSColor
+
+        for index in stringRange.location..<NSMaxRange(stringRange) {
+            XCTAssertEqual(highlighted.attribute(.foregroundColor, at: index, effectiveRange: nil) as? NSColor, expectedColor)
+        }
+    }
+
+    func testCSSHexColorIsNotHighlightedAsAHashComment() {
+        let source = "color: #fff;"
+        let highlighted = SyntaxHighlighter.shared.highlight(code: source, language: "css")
+        let hashIndex = (source as NSString).range(of: "#").location
+        let hashColor = highlighted.attribute(.foregroundColor, at: hashIndex, effectiveRange: nil) as? NSColor
+        let propertyColor = highlighted.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+
+        XCTAssertEqual(hashColor, propertyColor)
     }
 
     func testUnsupportedFile() {

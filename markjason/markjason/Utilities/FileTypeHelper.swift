@@ -21,6 +21,9 @@ enum FileTypeHelper {
             if DocumentType.isEnvFilename(filename) {
                 return "key.fill"
             }
+            if CodeLanguageRegistry.isRecognized(url: url) {
+                return "chevron.left.forwardslash.chevron.right"
+            }
             return "doc"
         }
     }
@@ -42,6 +45,9 @@ enum FileTypeHelper {
         default:
             if DocumentType.isEnvFilename(filename) {
                 return "key.fill"
+            }
+            if CodeLanguageRegistry.isRecognized(url: url) {
+                return "chevron.left.forwardslash.chevron.right"
             }
             return "doc.fill"
         }
@@ -71,6 +77,8 @@ enum FileTypeHelper {
         default:
             if DocumentType.isEnvFilename(filename) {
                 baseColor = Theme.envColor
+            } else if CodeLanguageRegistry.isRecognized(url: url) {
+                baseColor = Theme.textColor
             } else {
                 return opacity < 1.0 ? Theme.tertiaryTextColor : Theme.secondaryTextColor
             }

@@ -80,6 +80,17 @@ final class SyntaxHighlighter {
     private let envQuotedValue: NSRegularExpression
     private let envUnquotedValue: NSRegularExpression
 
+    // Pre-compiled regex patterns for the generic code highlighter
+    private let codeLineCommentSlash: NSRegularExpression  // // line comments
+    private let codeLineCommentHash: NSRegularExpression   // # line comments (only when not preceded by `0x`/`\`)
+    private let codeLineCommentDash: NSRegularExpression   // -- line comments (SQL, Haskell, Lua)
+    private let codeBlockComment: NSRegularExpression       // /* … */ block comments
+    private let codeDoubleString: NSRegularExpression       // "…" strings (no multi-line)
+    private let codeSingleString: NSRegularExpression       // '…' strings
+    private let codeBacktickString: NSRegularExpression     // `…` strings (Go, JS template literals)
+    private let codeNumber: NSRegularExpression             // numeric literals
+    private let codeKeyword: NSRegularExpression            // common keywords across languages
+
     private init() {
         // Use iA Writer Mono font family
         monoFont = NSFont(name: "iAWriterMonoS-Regular", size: 15) ?? NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
@@ -149,6 +160,37 @@ final class SyntaxHighlighter {
         envEquals = try! NSRegularExpression(pattern: #"="#)
         envQuotedValue = try! NSRegularExpression(pattern: #"=(["\']).*?\1$"#, options: .anchorsMatchLines)
         envUnquotedValue = try! NSRegularExpression(pattern: #"=([^"'\s#][^\n#]*)$"#, options: .anchorsMatchLines)
+
+        // Pre-compile generic code patterns (broad cross-language heuristics — won't be
+        // perfect for any single language but provides useful color cues for most).
+        codeLineCommentSlash = try! NSRegularExpression(pattern: #"//[^\n]*"#)
+        codeLineCommentHash = try! NSRegularExpression(pattern: #"(?<![A-Za-z0-9_])#[^\n]*"#)
+        codeLineCommentDash = try! NSRegularExpression(pattern: #"--[^\n]*"#)
+        codeBlockComment = try! NSRegularExpression(pattern: #"/\*[\s\S]*?\*/"#)
+        codeDoubleString = try! NSRegularExpression(pattern: #""(?:\\.|[^"\\\n])*""#)
+        codeSingleString = try! NSRegularExpression(pattern: #"'(?:\\.|[^'\\\n])*'"#)
+        codeBacktickString = try! NSRegularExpression(pattern: #"`[^`\n]*`"#)
+        codeNumber = try! NSRegularExpression(pattern: #"\b-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b"#)
+        // Broad keyword set drawn from common imperative / functional / scripting languages.
+        // We intentionally include duplicates across languages — the highlighter is a hint,
+        // not a parser.
+        let keywords = [
+            "abstract", "and", "as", "assert", "async", "await", "begin", "boolean", "break",
+            "case", "catch", "class", "const", "continue", "def", "default", "defer", "delete",
+            "do", "double", "echo", "elif", "else", "elseif", "end", "enum", "except", "extends",
+            "extern", "false", "final", "finally", "float", "fn", "for", "foreach", "from", "func",
+            "function", "global", "goto", "if", "impl", "implements", "import", "in", "include",
+            "init", "instanceof", "int", "interface", "is", "lambda", "let", "long", "match",
+            "module", "mut", "namespace", "new", "nil", "none", "not", "null", "object", "or",
+            "package", "pass", "print", "private", "protected", "protocol", "public", "raise",
+            "readonly", "ref", "require", "return", "self", "set", "short", "sizeof", "static",
+            "struct", "subclass", "super", "switch", "synchronized", "template", "then", "this",
+            "throw", "throws", "trait", "true", "try", "type", "typealias", "typedef", "typeof",
+            "undefined", "union", "unless", "until", "use", "using", "val", "var", "virtual",
+            "void", "volatile", "when", "where", "while", "with", "yield"
+        ]
+        let pattern = "\\b(?:" + keywords.joined(separator: "|") + ")\\b"
+        codeKeyword = try! NSRegularExpression(pattern: pattern)
     }
 
     func highlight(code: String, language: String) -> NSAttributedString {
@@ -168,7 +210,12 @@ final class SyntaxHighlighter {
         case "jsonc": result = highlightJSONC(code)
         case "markdown": result = highlightMarkdown(code)
         case "env", "bash": result = highlightEnv(code)
-        default: result = plainText(code)
+        case "plaintext", "text", "log", "diff", "csv", "rst", "org", "adoc", "tex", "bibtex":
+            // Pure text formats — no highlighting, just monospace.
+            result = plainText(code)
+        default:
+            // Anything else recognized as a code language gets the generic highlighter.
+            result = highlightCode(code, language: language)
         }
         
         cache.set(cacheKey, value: result)
@@ -444,6 +491,71 @@ final class SyntaxHighlighter {
             .font: monoFont,
             .foregroundColor: Colors.text
         ])
+    }
+
+    /// Generic regex-based code highlighter for languages without a dedicated
+    /// per-language pass. Highlights common cross-language constructs: comments,
+    /// strings, numbers, and a broad set of keywords. Comments and strings are
+    /// applied last so they paint over any keyword/number matches inside them.
+    func highlightCode(_ code: String, language: String = "") -> NSAttributedString {
+        let attributed = NSMutableAttributedString(string: code)
+        let fullRange = NSRange(location: 0, length: attributed.length)
+
+        attributed.addAttribute(.font, value: monoFont, range: fullRange)
+        attributed.addAttribute(.foregroundColor, value: Colors.text, range: fullRange)
+
+        // Keywords and numbers first so subsequent passes can override.
+        applyRegexWithFont(codeKeyword, to: attributed, color: Colors.keyword, font: monoBoldFont)
+        applyRegex(codeNumber, to: attributed, color: Colors.number)
+
+        applyCodeStringsAndComments(code, language: language, to: attributed)
+
+        return attributed
+    }
+
+    /// Applies strings and comments in lexical order. The earliest token owns an
+    /// overlapping range, so `//` inside a quoted URL remains a string while a
+    /// quote inside a real comment remains part of that comment.
+    private func applyCodeStringsAndComments(_ code: String, language: String, to attributed: NSMutableAttributedString) {
+        struct Token {
+            let range: NSRange
+            let color: NSColor
+        }
+
+        var tokens: [Token] = []
+        func collect(_ regex: NSRegularExpression, color: NSColor) {
+            let range = NSRange(location: 0, length: attributed.length)
+            regex.enumerateMatches(in: code, range: range) { match, _, _ in
+                if let matchRange = match?.range {
+                    tokens.append(Token(range: matchRange, color: color))
+                }
+            }
+        }
+
+        collect(codeDoubleString, color: Colors.string)
+        collect(codeSingleString, color: Colors.string)
+        collect(codeBacktickString, color: Colors.string)
+
+        let slashLanguages: Set<String> = ["", "javascript", "typescript", "swift", "objectivec", "go", "rust", "java", "kotlin", "scala", "groovy", "dart", "csharp", "cpp", "c", "zig", "php", "scss", "less", "vue", "svelte"]
+        let hashLanguages: Set<String> = ["python", "ruby", "shell", "powershell", "perl", "yaml", "toml", "ini", "dockerfile", "makefile", "cmake", "r", "julia", "nim", "crystal", "nginx"]
+        let dashLanguages: Set<String> = ["sql", "haskell", "lua"]
+        let blockLanguages: Set<String> = ["", "html", "xml", "css", "scss", "less", "vue", "svelte", "javascript", "typescript", "swift", "objectivec", "go", "rust", "java", "kotlin", "scala", "groovy", "dart", "csharp", "cpp", "c", "zig", "php", "sql", "solidity"]
+
+        if slashLanguages.contains(language) { collect(codeLineCommentSlash, color: Colors.comment) }
+        if hashLanguages.contains(language) { collect(codeLineCommentHash, color: Colors.comment) }
+        if dashLanguages.contains(language) { collect(codeLineCommentDash, color: Colors.comment) }
+        if blockLanguages.contains(language) { collect(codeBlockComment, color: Colors.comment) }
+
+        tokens.sort {
+            if $0.range.location == $1.range.location { return $0.range.length > $1.range.length }
+            return $0.range.location < $1.range.location
+        }
+
+        var claimedEnd = 0
+        for token in tokens where token.range.location >= claimedEnd {
+            attributed.addAttribute(.foregroundColor, value: token.color, range: token.range)
+            claimedEnd = NSMaxRange(token.range)
+        }
     }
 
     private func applyRegex(_ regex: NSRegularExpression, to attributed: NSMutableAttributedString, color: NSColor, backgroundColor: NSColor? = nil) {

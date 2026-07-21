@@ -68,6 +68,7 @@
 		AAA00001101 /* PDFExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA00002101 /* PDFExporter.swift */; };
 		AAA0000F001 /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA0000F002 /* ButtonStyles.swift */; };
 		AAA0000G001 /* FileTypeHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA0000G002 /* FileTypeHelper.swift */; };
+		AAACLR001 /* CodeLanguageRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAACLR002 /* CodeLanguageRegistry.swift */; };
 		AAA193B0A18103 /* JSONReadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62102 /* JSONReadView.swift */; };
 		AAA193B0A18104 /* FindBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62103 /* FindBarView.swift */; };
 		AAA193B0A18105 /* EditorFindOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA1EEB4F62104 /* EditorFindOverlay.swift */; };
@@ -188,6 +189,7 @@
 		AAA00002101 /* PDFExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFExporter.swift; sourceTree = "<group>"; };
 		AAA0000F002 /* ButtonStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ButtonStyles.swift; sourceTree = "<group>"; };
 		AAA0000G002 /* FileTypeHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTypeHelper.swift; sourceTree = "<group>"; };
+		AAACLR002 /* CodeLanguageRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeLanguageRegistry.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62102 /* JSONReadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONReadView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62103 /* FindBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindBarView.swift; sourceTree = "<group>"; };
 		AAA1EEB4F62104 /* EditorFindOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFindOverlay.swift; sourceTree = "<group>"; };
@@ -395,6 +397,7 @@
 			isa = PBXGroup;
 			children = (
 				AAA0000F002 /* ButtonStyles.swift */,
+				AAACLR002 /* CodeLanguageRegistry.swift */,
 				AAA00002034 /* Constants.swift */,
 				AAA0000G002 /* FileTypeHelper.swift */,
 				AAA00002036B /* HoverStyles.swift */,
@@ -838,6 +841,7 @@ fi
 				AAA00001035 /* Theme.swift in Sources */,
 				AAA00001036B /* HoverStyles.swift in Sources */,
 				AAA0000F001 /* ButtonStyles.swift in Sources */,
+				AAACLR001 /* CodeLanguageRegistry.swift in Sources */,
 				AAA0000G001 /* FileTypeHelper.swift in Sources */,
 				AAAJPHS001 /* JSONPasteHelper.swift in Sources */,
 				AAAJSHS001 /* JSONSortHelper.swift in Sources */,

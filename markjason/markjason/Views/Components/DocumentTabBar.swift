@@ -227,6 +227,8 @@ struct DocumentTab: View, Equatable {
             return Theme.jsonColor
         case .env:
             return Theme.envColor
+        case .text:
+            return Theme.textColor
         }
     }
 

@@ -32,21 +32,9 @@ class FileItem: Identifiable, Hashable {
             self.fileType = nil
             self.isSupportedFile = false
         } else {
-            let ext = url.pathExtension.lowercased()
-            let filename = url.lastPathComponent.lowercased()
-            if ext == "md" || ext == "markdown" || ext == "mdx" || ext == "mdoc" || ext == "mdown" || ext == "mkd" || ext == "mkdn" {
-                self.fileType = .markdown
-                self.isSupportedFile = true
-            } else if ext == "json" {
-                self.fileType = .json
-                self.isSupportedFile = true
-            } else if ext == "env" || DocumentType.isEnvFilename(filename) {
-                self.fileType = .env
-                self.isSupportedFile = true
-            } else {
-                self.fileType = nil
-                self.isSupportedFile = false
-            }
+            let documentType = DocumentType.openableType(for: url)
+            self.fileType = documentType
+            self.isSupportedFile = documentType != nil
         }
     }
 

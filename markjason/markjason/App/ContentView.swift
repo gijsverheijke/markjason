@@ -397,9 +397,7 @@ struct ContentView: View {
                     return
                 }
 
-                let ext = url.pathExtension.lowercased()
-                let filename = url.lastPathComponent.lowercased()
-                if ext == "md" || ext == "markdown" || ext == "json" || ext == "jsonc" || ext == "env" || DocumentType.isEnvFilename(filename) {
+                if DocumentType.isOpenable(url: url) {
                     DispatchQueue.main.async {
                         documentManager.openDocument(at: url)
                     }
@@ -756,6 +754,14 @@ struct DocumentEditorView: View {
             } else {
                 syntaxEditor(language: "bash", externalChangeReview: externalChangeReview)
             }
+        case .text:
+            // Generic plain-text / code editor — no read-mode toggle, no JSON validation.
+            // Language hint is resolved per-URL by CodeLanguageRegistry so the syntax
+            // highlighter can pick the closest match (falls back to "plaintext").
+            syntaxEditor(
+                language: document.documentType.languageHint(for: document.url),
+                externalChangeReview: externalChangeReview
+            )
         }
     }
 
