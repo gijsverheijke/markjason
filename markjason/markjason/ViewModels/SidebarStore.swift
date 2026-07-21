@@ -49,7 +49,16 @@ class SidebarStore {
     }
 
     func addRecent(url: URL, isDirectory: Bool) {
-        let bookmarkData = makeBookmarkData(for: url)
+        addRecent(url: url, isDirectory: isDirectory, bookmarkData: makeBookmarkData(for: url))
+    }
+
+    /// Records a recent item using bookmark data already prepared off the main thread.
+    /// A nil prepared bookmark deliberately stays nil rather than retrying provider access here.
+    func addRecent(url: URL, isDirectory: Bool, preparedBookmarkData: Data?) {
+        addRecent(url: url, isDirectory: isDirectory, bookmarkData: preparedBookmarkData)
+    }
+
+    private func addRecent(url: URL, isDirectory: Bool, bookmarkData: Data?) {
         if let index = recents.firstIndex(where: { $0.path == url.path }) {
             var existing = recents.remove(at: index)
             existing.lastAccess = Date()

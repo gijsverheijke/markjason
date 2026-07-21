@@ -151,6 +151,124 @@ final class FileWatcherServiceTests: XCTestCase {
         // Note: This may still trigger due to DispatchSource events
         // The real filtering happens in handleExternalChange which checks hasUnsavedChanges
     }
+
+    func testInternalSaveSuppressionCoversDelayedPostWriteBaseline() {
+        let fileURL = createTempFile(content: "# Original\n")
+        guard let document = openDocumentAndWait(at: fileURL) else {
+            return XCTFail("Failed to open document")
+        }
+        ExternalChangeReviewService.shared.syncOpenDocuments([document])
+        FileWatcherService.shared.startWatching(document: document)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2))
+
+        let originalProvider = documentManager.fileAttributesProvider
+        let metadataStarted = expectation(description: "post-write metadata started")
+        let releaseMetadata = DispatchSemaphore(value: 0)
+        let fulfillmentLock = NSLock()
+        var didFulfillMetadataStarted = false
+        documentManager.fileAttributesProvider = { url in
+            fulfillmentLock.lock()
+            if !didFulfillMetadataStarted {
+                didFulfillMetadataStarted = true
+                metadataStarted.fulfill()
+            }
+            fulfillmentLock.unlock()
+            releaseMetadata.wait()
+            return originalProvider(url)
+        }
+        defer {
+            for _ in 0..<10 { releaseMetadata.signal() }
+            documentManager.fileAttributesProvider = originalProvider
+        }
+
+        var callbackReceived = false
+        FileWatcherService.shared.onFileChanged = { _ in callbackReceived = true }
+        document.text = "# Saved internally\n"
+        XCTAssertTrue(documentManager.writeDocument(id: document.id))
+        wait(for: [metadataStarted], timeout: 2)
+        XCTAssertTrue(FileWatcherService.shared.isInternalSaveInProgress(documentId: document.id))
+
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
+        XCTAssertFalse(callbackReceived)
+        XCTAssertNil(ExternalChangeReviewService.shared.externalChangeNotice(for: document))
+
+        for _ in 0..<10 { releaseMetadata.signal() }
+        let deadline = Date(timeIntervalSinceNow: 2)
+        while FileWatcherService.shared.isInternalSaveInProgress(documentId: document.id), Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        XCTAssertFalse(FileWatcherService.shared.isInternalSaveInProgress(documentId: document.id))
+        XCTAssertFalse(callbackReceived)
+        XCTAssertNil(ExternalChangeReviewService.shared.externalChangeNotice(for: document))
+    }
+
+    func testMissingPostWriteMetadataClearsBothBaselinesWithoutExternalNotice() {
+        let fileURL = createTempFile(content: "# Original\n")
+        guard let document = openDocumentAndWait(at: fileURL) else {
+            return XCTFail("Failed to open document")
+        }
+        ExternalChangeReviewService.shared.syncOpenDocuments([document])
+        FileWatcherService.shared.startWatching(document: document)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2))
+
+        let originalProvider = documentManager.fileAttributesProvider
+        let metadataRequested = expectation(description: "missing metadata requested")
+        let lock = NSLock()
+        var fulfilled = false
+        documentManager.fileAttributesProvider = { _ in
+            lock.lock()
+            if !fulfilled {
+                fulfilled = true
+                metadataRequested.fulfill()
+            }
+            lock.unlock()
+            return nil
+        }
+        defer { documentManager.fileAttributesProvider = originalProvider }
+
+        document.text = "# Saved with unavailable metadata\n"
+        XCTAssertTrue(documentManager.writeDocument(id: document.id))
+        wait(for: [metadataRequested], timeout: 2)
+        let deadline = Date(timeIntervalSinceNow: 2)
+        while FileWatcherService.shared.isInternalSaveInProgress(documentId: document.id), Date() < deadline {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+
+        XCTAssertFalse(FileWatcherService.shared.isInternalSaveInProgress(documentId: document.id))
+        XCTAssertNil(document.lastKnownModificationDate)
+        XCTAssertNil(document.lastKnownFileSize)
+        XCTAssertNil(ExternalChangeReviewService.shared.externalChangeNotice(for: document))
+
+        // The first real observations must prime both independent baselines.
+        documentManager.fileAttributesProvider = originalProvider
+        let documentPrimed = expectation(description: "document metadata primed")
+        documentManager.checkFileChanged(document: document) { changed in
+            XCTAssertFalse(changed)
+            documentPrimed.fulfill()
+        }
+        wait(for: [documentPrimed], timeout: 2)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 2.3))
+        XCTAssertNotNil(document.lastKnownModificationDate)
+        XCTAssertNotNil(document.lastKnownFileSize)
+        XCTAssertTrue(ExternalChangeReviewService.shared.hasKnownFingerprint(for: document))
+        XCTAssertNil(ExternalChangeReviewService.shared.externalChangeNotice(for: document))
+
+        var detections = 0
+        let noticeRecorded = expectation(description: "next mutation detected once")
+        FileWatcherService.shared.onFileChanged = { id in
+            guard id == document.id else { return }
+            detections += 1
+            guard detections == 1 else { return }
+            ExternalChangeReviewService.shared.recordExternalChange(for: document) { notice in
+                if notice != nil { noticeRecorded.fulfill() }
+            }
+        }
+        try! "# A genuine external edit\n".write(to: fileURL, atomically: true, encoding: .utf8)
+        wait(for: [noticeRecorded], timeout: 3)
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
+        XCTAssertEqual(detections, 1)
+        XCTAssertNotNil(ExternalChangeReviewService.shared.externalChangeNotice(for: document))
+    }
     
     // MARK: - Test: Debouncing
     

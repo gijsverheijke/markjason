@@ -244,8 +244,8 @@ struct ContentView: View {
 
         if newId != nil,
            let document = documentManager.selectedDocument {
-            if documentManager.checkFileChanged(document: document) {
-                handleExternalChange(document: document)
+            documentManager.checkFileChanged(document: document) { changed in
+                if changed { handleExternalChange(document: document) }
             }
 
             FileWatcherService.shared.startWatching(document: document)
@@ -266,9 +266,10 @@ struct ContentView: View {
             externalChangeService.syncOpenDocuments(documentManager.openDocuments)
         }
 
-        if let document = documentManager.selectedDocument,
-           documentManager.checkFileChanged(document: document) {
-            handleExternalChange(document: document)
+        if let document = documentManager.selectedDocument {
+            documentManager.checkFileChanged(document: document) { changed in
+                if changed { handleExternalChange(document: document) }
+            }
         }
     }
 
@@ -495,6 +496,24 @@ struct DocumentEditorView: View {
 
             if document.isLoading {
                 loadingOverlay
+            } else if let loadError = document.loadError {
+                VStack(spacing: 10) {
+                    Image(systemName: "icloud.slash")
+                        .font(.system(size: 28))
+                    Text("Couldn’t Open File")
+                        .font(.headline)
+                    Text(loadError)
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: 360)
+                    Button("Try Again") {
+                        DocumentManager.shared.retryOpenDocument(id: document.id)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
         }
         .animation(Theme.quickAnimation, value: document.suggestEnvExtension)
