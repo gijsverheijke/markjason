@@ -23,7 +23,14 @@ struct FileNamingDialog: View {
     }
 
     private var filenamePlaceholder: String {
-        documentType == .env ? ".env.local" : "filename"
+        switch documentType {
+        case .env:
+            return ".env.local"
+        case .text:
+            return "filename.txt"
+        default:
+            return "filename"
+        }
     }
 
     private var title: String {
@@ -35,6 +42,7 @@ struct FileNamingDialog: View {
         case .markdown: return "#"
         case .json, .jsonc: return "{}"
         case .env: return "$"
+        case .text: return "T"
         }
     }
 
@@ -43,6 +51,7 @@ struct FileNamingDialog: View {
         case .markdown: return Color(hex: "3b82f6")  // Blue
         case .json, .jsonc: return Color(hex: "f59e0b")      // Orange
         case .env: return Color(hex: "a78bfa")       // Purple
+        case .text: return Theme.textColor           // Sage
         }
     }
 
@@ -251,6 +260,11 @@ struct FileNamingDialog: View {
                     selectedType = .env
                 }
             }
+            TypePickerButton(type: .text, label: ".txt", isSelected: selectedType == .text) {
+                withAnimation(Theme.quickAnimation) {
+                    selectedType = .text
+                }
+            }
         }
         .background(
             RoundedRectangle(cornerRadius: Theme.smallRadius)
@@ -276,19 +290,16 @@ struct FileNamingDialog: View {
         guard oldType != newType else { return currentInput }
         guard !trimmed.isEmpty else { return newType.defaultNamingInput }
 
+        if trimmed == oldType.defaultNamingInput {
+            return newType.defaultNamingInput
+        }
+
         if oldType.usesFullFilenameInNamingUI == newType.usesFullFilenameInNamingUI {
             return currentInput
         }
 
         if newType.usesFullFilenameInNamingUI {
-            if trimmed == oldType.defaultNamingInput {
-                return newType.defaultNamingInput
-            }
             return newType.resolvedFilename(from: trimmed)
-        }
-
-        if trimmed == oldType.defaultNamingInput {
-            return newType.defaultNamingInput
         }
 
         let basename = URL(fileURLWithPath: trimmed).deletingPathExtension().lastPathComponent

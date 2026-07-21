@@ -10,7 +10,8 @@ struct MarkjasonDocument: FileDocument {
             .json,
             UTType(filenameExtension: "md") ?? .plainText,
             UTType(filenameExtension: "markdown") ?? .plainText,
-            .plainText
+            .plainText,
+            .sourceCode
         ]
     }
 

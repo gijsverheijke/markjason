@@ -34,9 +34,10 @@ struct EmptyStateView: View {
         case .markdown: return "doc.text"
         case .json, .jsonc: return "curlybraces"
         case .env: return "key.fill"
+        case .text: return "chevron.left.forwardslash.chevron.right"
         }
     }
-    
+
     @ViewBuilder
     private var hints: some View {
         switch documentType {
@@ -46,6 +47,8 @@ struct EmptyStateView: View {
             jsonHints
         case .env:
             envHints
+        case .text:
+            textHints
         }
     }
 
@@ -84,6 +87,20 @@ struct EmptyStateView: View {
             hintRow("KEY=value", description: "Set a variable")
             hintRow("# comment", description: "Add a comment")
             hintRow("export KEY=value", description: "Export variable")
+        }
+        .font(.system(size: 12, design: .monospaced))
+        .padding()
+        .background(
+            RoundedRectangle(cornerRadius: Theme.mediumRadius)
+                .fill(Theme.tertiaryBackgroundColor)
+        )
+        .padding(.top, Theme.largePadding)
+    }
+
+    private var textHints: some View {
+        VStack(alignment: .leading, spacing: Theme.smallPadding) {
+            Text("Start typing to add content")
+                .foregroundColor(Theme.secondaryTextColor)
         }
         .font(.system(size: 12, design: .monospaced))
         .padding()

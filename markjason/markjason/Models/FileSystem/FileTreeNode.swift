@@ -20,8 +20,6 @@ class FileTreeNode: NSObject {
     /// Stable identity for NSOutlineView persistence
     var persistentID: String { url.path }
 
-    private static let markdownExtensions: Set<String> = ["md", "markdown", "mdx", "mdoc", "mdown", "mkd", "mkdn"]
-
     /// Initialize with pre-fetched isDirectory to avoid N+1 fileExists() calls
     init(url: URL, isDirectory: Bool, isHidden: Bool = false) {
         self.url = url
@@ -33,21 +31,9 @@ class FileTreeNode: NSObject {
             self.fileType = nil
             self.isSupportedFile = false
         } else {
-            let ext = url.pathExtension.lowercased()
-            let filename = url.lastPathComponent.lowercased()
-            if FileTreeNode.markdownExtensions.contains(ext) {
-                self.fileType = .markdown
-                self.isSupportedFile = true
-            } else if ext == "json" {
-                self.fileType = .json
-                self.isSupportedFile = true
-            } else if ext == "env" || DocumentType.isEnvFilename(filename) {
-                self.fileType = .env
-                self.isSupportedFile = true
-            } else {
-                self.fileType = nil
-                self.isSupportedFile = false
-            }
+            let documentType = DocumentType.openableType(for: url)
+            self.fileType = documentType
+            self.isSupportedFile = documentType != nil
         }
 
         super.init()

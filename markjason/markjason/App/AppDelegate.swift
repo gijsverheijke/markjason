@@ -114,19 +114,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return false
         }
 
-        let ext = url.pathExtension.lowercased()
-        let filename = url.lastPathComponent.lowercased()
-
-        if ext == "md" || ext == "markdown" || ext == "json" || ext == "env" {
+        if DocumentType.isOpenable(url: url) {
             logger.info("✅ Accepted file: \(url.path)")
             return true
         }
 
-        if DocumentType.isEnvFilename(filename) {
-            logger.info("✅ Accepted env-style file: \(url.path)")
-            return true
-        }
-
+        let ext = url.pathExtension.lowercased()
         logger.info("❌ Rejected file (unsupported extension '\(ext)'): \(url.path)")
         return false
     }
@@ -198,9 +191,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let path = arguments[openIndex + 1]
         let url = URL(fileURLWithPath: path)
-        let ext = url.pathExtension.lowercased()
-        let filename = url.lastPathComponent.lowercased()
-        guard ext == "md" || ext == "markdown" || ext == "json" || ext == "env" || DocumentType.isEnvFilename(filename) else {
+        guard DocumentType.isOpenable(url: url) else {
             return nil
         }
         return url
