@@ -410,6 +410,7 @@ struct ContentView: View {
 struct DocumentEditorView: View {
     var document: OpenDocument
     let isSelected: Bool
+    @State private var appSettings = AppSettings.shared
     @State private var autoSaveService = AutoSaveService()
     @State private var jsonValidationViewModel = JSONValidationViewModel()
     @State private var isJSONReadMode = false
@@ -756,6 +757,7 @@ struct DocumentEditorView: View {
                     documentId: document.id,
                     language: document.documentType == .jsonc ? "jsonc" : "json",
                     reloadToken: document.reloadToken,
+                    fontSize: appSettings.editorFontSize,
                     externalChangeReview: externalChangeReview,
                     initialSmartPasteAction: document.smartPasteAction,
                     initialSmartPasteChanges: document.smartPasteChanges,
@@ -827,6 +829,7 @@ struct DocumentEditorView: View {
                 ),
                 language: language,
                 reloadToken: document.reloadToken,
+                fontSize: appSettings.editorFontSize,
                 documentId: document.id,
                 additionalTopInset: topInset,
                 initialScrollAnchor: needsScrollRestore ? document.scrollAnchor : nil,

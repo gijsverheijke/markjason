@@ -8,6 +8,7 @@ private let appLogger = Logger(subsystem: "sh.markjason", category: "MarkjasonAp
 struct MarkjasonApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var documentManager = DocumentManager.shared
+    @State private var appSettings = AppSettings.shared
 
     // Sparkle updater for auto-updates
     private let updaterController = UpdaterController()
@@ -91,7 +92,29 @@ struct MarkjasonApp: App {
                 Button("Toggle Sidebar") {
                     NotificationCenter.default.post(name: .toggleSidebar, object: nil)
                 }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+
+                Divider()
+
+                Button("Bigger") {
+                    appSettings.increaseEditorFontSize()
+                }
+                .keyboardShortcut("+", modifiers: .command)
+                .disabled(!appSettings.canIncreaseEditorFontSize)
+
+                Button("Smaller") {
+                    appSettings.decreaseEditorFontSize()
+                }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(!appSettings.canDecreaseEditorFontSize)
+
+                Button("Actual Size") {
+                    appSettings.resetEditorFontSize()
+                }
                 .keyboardShortcut("0", modifiers: .command)
+                .disabled(appSettings.editorFontSize == AppSettings.defaultEditorFontSize)
+
+                Divider()
 
                 Button("Toggle Read Mode") {
                     if let doc = documentManager.selectedDocument {
