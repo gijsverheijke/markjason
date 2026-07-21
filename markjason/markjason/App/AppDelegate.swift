@@ -114,14 +114,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return false
         }
 
-        if DocumentType.isOpenable(url: url) {
-            logger.info("✅ Accepted file: \(url.path)")
-            return true
-        }
-
-        let ext = url.pathExtension.lowercased()
-        logger.info("❌ Rejected file (unsupported extension '\(ext)'): \(url.path)")
-        return false
+        logger.info("✅ Accepted file for content validation: \(url.path)")
+        return true
     }
 
     /// Opens files once the main window is ready, with retries for app launch scenarios
@@ -191,9 +185,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let path = arguments[openIndex + 1]
         let url = URL(fileURLWithPath: path)
-        guard DocumentType.isOpenable(url: url) else {
-            return nil
-        }
         return url
     }
 }
