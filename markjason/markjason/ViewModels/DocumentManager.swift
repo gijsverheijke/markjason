@@ -129,6 +129,26 @@ class DocumentManager {
 
     private init() {}
 
+    /// Presents the standard File > Open panel and routes every selection through
+    /// the same coordinated, security-scoped loading pipeline as all other opens.
+    func openDocumentPicker() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.treatsFilePackagesAsDirectories = false
+        panel.allowedContentTypes = [.data]
+        panel.message = "Choose a JSON or text file"
+        panel.prompt = "Open"
+
+        panel.begin { [weak self] response in
+            guard response == .OK else { return }
+            for url in panel.urls {
+                self?.openDocument(at: url)
+            }
+        }
+    }
+
     /// Open a document from URL
     func openDocument(at url: URL) {
         // Check if already open
@@ -138,7 +158,7 @@ class DocumentManager {
         }
 
         // Create placeholder document immediately for responsive UI
-        let documentType = DocumentType.from(url: url)
+        let documentType = DocumentType.openableType(for: url) ?? .text
         let document = OpenDocument(
             url: url,
             text: "",
@@ -179,7 +199,7 @@ class DocumentManager {
                     }
                     return
                 }
-                guard let text = String(data: output.data, encoding: .utf8) else {
+                guard let text = DocumentType.decodeOpenedText(from: output.data) else {
                     if output.securityScopedAccess { url.stopAccessingSecurityScopedResource() }
                     if output.fileDescriptor >= 0 { close(output.fileDescriptor) }
                     document.isLoading = false
@@ -197,6 +217,7 @@ class DocumentManager {
                 )
                 if document.isLoading && !document.hasUnsavedChanges {
                     document.text = text
+                    document.documentType = DocumentType.typeForOpenedContent(at: url, text: text)
                     document.originalHash = text.hashValue
                 }
                 document.isLoading = false

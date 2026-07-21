@@ -151,6 +151,43 @@ final class FileItemTests: XCTestCase {
         XCTAssertFalse(item.isSupportedFile)
     }
 
+    func testUnknownExtensionUsesJSONBehaviorForValidJSONContent() {
+        let url = URL(fileURLWithPath: "/tmp/settings.custom-config")
+
+        XCTAssertNil(DocumentType.openableType(for: url))
+        XCTAssertEqual(
+            DocumentType.typeForOpenedContent(at: url, text: #"{"enabled":true}"#),
+            .json
+        )
+        XCTAssertEqual(DocumentType.typeForOpenedContent(at: url, text: "42"), .json)
+    }
+
+    func testUnknownExtensionUsesTextBehaviorForOrdinaryUTF8Content() {
+        let url = URL(fileURLWithPath: "/tmp/notes.custom-format")
+
+        XCTAssertEqual(
+            DocumentType.typeForOpenedContent(at: url, text: "ordinary UTF-8 text \u{2014} 你好"),
+            .text
+        )
+        XCTAssertEqual(
+            DocumentType.decodeOpenedText(from: Data("first\tcolumn\nsecond\r\n".utf8)),
+            "first\tcolumn\nsecond\r\n"
+        )
+    }
+
+    func testUTF8BinaryControlPayloadIsNotOrdinaryText() {
+        XCTAssertNil(DocumentType.decodeOpenedText(from: Data([0x01, 0x02, 0x03])))
+        XCTAssertNil(DocumentType.decodeOpenedText(from: Data([0x7F])))
+    }
+
+    func testKnownExtensionBehaviorWinsOverContentSniffing() {
+        let markdownURL = URL(fileURLWithPath: "/tmp/readme.md")
+        let textURL = URL(fileURLWithPath: "/tmp/example.swift")
+
+        XCTAssertEqual(DocumentType.typeForOpenedContent(at: markdownURL, text: #"{"json":true}"#), .markdown)
+        XCTAssertEqual(DocumentType.typeForOpenedContent(at: textURL, text: #"{"json":true}"#), .text)
+    }
+
     func testLazyLoadChildren() {
         let tempDir = FileManager.default.temporaryDirectory
         let folderURL = tempDir.appendingPathComponent("lazyTestFolder")
@@ -355,6 +392,59 @@ final class FileItemTests: XCTestCase {
         }
         wait(for: [failed], timeout: 2)
         XCTAssertEqual(openDescriptorsForTestFile(), descriptorsBefore)
+    }
+
+    func testUnknownExtensionValidJSONOpensAsJSON() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("custom-json-\(UUID().uuidString).widget")
+        try #"{"name":"markjason"}"#.write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        documentManager.openDocument(at: url)
+        let opened = expectation(description: "unknown extension JSON opens")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            let document = self.documentManager.openDocuments.first
+            XCTAssertNil(document?.loadError)
+            XCTAssertEqual(document?.documentType, .json)
+            XCTAssertEqual(document?.text, #"{"name":"markjason"}"#)
+            opened.fulfill()
+        }
+        wait(for: [opened], timeout: 2)
+    }
+
+    func testUnknownExtensionUTF8TextOpensAsText() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("custom-text-\(UUID().uuidString).widget")
+        try "plain text".write(to: url, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        documentManager.openDocument(at: url)
+        let opened = expectation(description: "unknown extension text opens")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            let document = self.documentManager.openDocuments.first
+            XCTAssertNil(document?.loadError)
+            XCTAssertEqual(document?.documentType, .text)
+            XCTAssertEqual(document?.text, "plain text")
+            opened.fulfill()
+        }
+        wait(for: [opened], timeout: 2)
+    }
+
+    func testUnknownExtensionBinaryContentFailsCleanly() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("binary-\(UUID().uuidString).widget")
+        try Data([0x01, 0x02, 0x03]).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        documentManager.openDocument(at: url)
+        let failed = expectation(description: "binary content rejected")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            let document = self.documentManager.openDocuments.first
+            XCTAssertEqual(document?.loadError, "This file isn’t valid UTF-8 text.")
+            XCTAssertEqual(document?.text, "")
+            failed.fulfill()
+        }
+        wait(for: [failed], timeout: 2)
     }
 
     func testFailedOpenCanRetryAfterFileBecomesAvailable() throws {

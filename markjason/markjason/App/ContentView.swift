@@ -398,10 +398,8 @@ struct ContentView: View {
                     return
                 }
 
-                if DocumentType.isOpenable(url: url) {
-                    DispatchQueue.main.async {
-                        documentManager.openDocument(at: url)
-                    }
+                DispatchQueue.main.async {
+                    documentManager.openDocument(at: url)
                 }
             }
         }

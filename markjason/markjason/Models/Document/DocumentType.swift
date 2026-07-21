@@ -237,6 +237,37 @@ enum DocumentType: String, CaseIterable {
         openableType(for: url) != nil
     }
 
+    /// Classifies content after it has been read successfully. Known extensions keep
+    /// their established behavior; files with unknown extensions become JSON when
+    /// their contents are valid JSON, and plain text otherwise.
+    static func typeForOpenedContent(at url: URL, text: String) -> DocumentType {
+        if let knownType = openableType(for: url) {
+            return knownType
+        }
+
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty,
+           let data = trimmed.data(using: .utf8),
+           (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) != nil {
+            return .json
+        }
+
+        return .text
+    }
+
+    /// Strictly decodes the ordinary text formats markjason edits. UTF-8 alone is
+    /// not enough to identify text because control-byte binary payloads can also be
+    /// valid UTF-8; allow only the control characters used in normal text files.
+    static func decodeOpenedText(from data: Data) -> String? {
+        guard let text = String(data: data, encoding: .utf8) else { return nil }
+
+        let containsBinaryControlCharacter = text.unicodeScalars.contains { scalar in
+            guard scalar.properties.generalCategory == .control else { return false }
+            return scalar.value != 0x09 && scalar.value != 0x0A && scalar.value != 0x0D
+        }
+        return containsBinaryControlCharacter ? nil : text
+    }
+
     /// Detect document type from content (used for clipboard paste)
     /// Defaults to markdown, detects JSON/JSONC if valid
     static func from(content: String) -> DocumentType {

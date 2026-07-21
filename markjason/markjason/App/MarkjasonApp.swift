@@ -44,6 +44,11 @@ struct MarkjasonApp: App {
                 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
 
+                Button("Open…") {
+                    documentManager.openDocumentPicker()
+                }
+                .keyboardShortcut("o", modifiers: .command)
+
                 Divider()
 
                 Button("New Folder") {
